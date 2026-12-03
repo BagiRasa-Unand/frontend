@@ -12,6 +12,7 @@ import '../../features/donasi/presentation/home_screen.dart';
 import '../../features/donasi/presentation/donation_history_screen.dart';
 import '../../features/klaim/presentation/claim_tab_screen.dart';
 import '../../features/klaim/presentation/claim_history_screen.dart';
+import '../../main.dart';
 import '../app_session.dart';
 
 /// 4-tab bottom navigation shell.
@@ -40,6 +41,9 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      notificationService.handlePendingInitialMessage();
+    });
   }
 
   @override

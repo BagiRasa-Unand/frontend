@@ -1,10 +1,13 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../main.dart';
 import '../../donasi/data/food_listing.dart';
 import '../../donasi/data/food_listing_repository.dart';
 import '../../donasi/presentation/listing_detail_screen.dart';
@@ -49,6 +52,8 @@ class _NotificationBodyState extends State<_NotificationBody> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  const _FcmRegistrationCard(),
+                  const SizedBox(height: 12),
                   _NotificationToolbar(repository: repository),
                   const SizedBox(height: 8),
                   _FilterBar(
@@ -156,6 +161,130 @@ class _NotificationBodyState extends State<_NotificationBody> {
         createdAt: now,
         isRead: false,
         refId: listing.id,
+      ),
+    );
+  }
+}
+
+class _FcmRegistrationCard extends StatelessWidget {
+  const _FcmRegistrationCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r16),
+        border: Border.all(color: AppColors.border, width: 1.5),
+        boxShadow: const [
+          BoxShadow(color: AppColors.border, blurRadius: 0, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.notifications_active_outlined,
+                size: 18,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Status Push Notification (FCM)',
+                style: AppTextStyles.cardTitle.copyWith(fontSize: 15),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ValueListenableBuilder<AuthorizationStatus?>(
+            valueListenable: notificationService.authorizationStatus,
+            builder: (context, status, _) {
+              final label = switch (status) {
+                AuthorizationStatus.authorized => 'Diizinkan',
+                AuthorizationStatus.denied => 'Ditolak',
+                AuthorizationStatus.deniedPermanently => 'Ditolak permanen',
+                AuthorizationStatus.provisional => 'Sementara',
+                AuthorizationStatus.notDetermined || null => 'Belum ditentukan',
+              };
+              return Text(
+                'Izin notifikasi: $label',
+                style: AppTextStyles.caption,
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          ValueListenableBuilder<String?>(
+            valueListenable: notificationService.statusNote,
+            builder: (context, note, _) {
+              if (note != null) {
+                return Text(
+                  note,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.amberDark,
+                    fontWeight: FontWeight.w600,
+                  ),
+                );
+              }
+              return ValueListenableBuilder<String?>(
+                valueListenable: notificationService.installationId,
+                builder: (context, id, _) {
+                  if (id == null) {
+                    return Row(
+                      children: [
+                        const SizedBox(
+                          height: 14,
+                          width: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Mendaftarkan perangkat ke FCM...',
+                          style: AppTextStyles.caption,
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Firebase Installation ID (FID):',
+                        style: AppTextStyles.badge.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        id,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: id));
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Installation ID berhasil disalin'),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 16),
+                        label: const Text('Salin Installation ID'),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ],
       ),
     );
   }

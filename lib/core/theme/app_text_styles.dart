@@ -6,6 +6,33 @@ import 'app_colors.dart';
 ///
 /// All styles use **Nunito Sans** via the google_fonts package.
 abstract class AppTextStyles {
+  /// Large page title (Apple "large title") — ExtraBold 30/36, tight tracking
+  static TextStyle get largeTitle => GoogleFonts.nunitoSans(
+        fontSize: 30,
+        height: 36 / 30,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.8,
+        color: AppColors.textPrimary,
+      );
+
+  /// Section title — ExtraBold 20/26, tight tracking
+  static TextStyle get sectionTitle => GoogleFonts.nunitoSans(
+        fontSize: 20,
+        height: 26 / 20,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.4,
+        color: AppColors.textPrimary,
+      );
+
+  /// Hero headline inside a card — ExtraBold 22/28, tight tracking
+  static TextStyle get heroTitle => GoogleFonts.nunitoSans(
+        fontSize: 22,
+        height: 28 / 22,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
+        color: AppColors.textPrimary,
+      );
+
   /// Modal title — ExtraBold 20/28
   static TextStyle get modalTitle => GoogleFonts.nunitoSans(
         fontSize: 20,
@@ -68,21 +95,7 @@ abstract class AppTextStyles {
         // site; the style itself is kept pure so callers can choose to apply it.
       );
 
-  /// Warning callout text — Bold 14/19
-  static TextStyle get warningCallout => GoogleFonts.nunitoSans(
-        fontSize: 14,
-        height: 19 / 14,
-        fontWeight: FontWeight.w700,
-        color: AppColors.warningText,
-      );
 
-  /// Highlight pill text — Bold 14/20
-  static TextStyle get highlightPill => GoogleFonts.nunitoSans(
-        fontSize: 14,
-        height: 20 / 14,
-        fontWeight: FontWeight.w700,
-        color: AppColors.brownDark,
-      );
 
   /// Filter chip text — Bold 12/16
   static TextStyle get chip => GoogleFonts.nunitoSans(
@@ -92,20 +105,7 @@ abstract class AppTextStyles {
         color: AppColors.textPrimary,
       );
 
-  /// Marker pin badge — ExtraBold 10/15, letterSpacing 0.5
-  static TextStyle get pinBadge => GoogleFonts.nunitoSans(
-        fontSize: 10,
-        height: 15 / 10,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.5,
-      );
 
-  /// Card photo badge — Black 9/14
-  static TextStyle get photoTag => GoogleFonts.nunitoSans(
-        fontSize: 9,
-        height: 14 / 9,
-        fontWeight: FontWeight.w900,
-      );
 
   /// Card title — Bold 14/18
   static TextStyle get cardTitle => GoogleFonts.nunitoSans(
@@ -123,14 +123,6 @@ abstract class AppTextStyles {
         color: AppColors.textSecondary,
       );
 
-  /// Mini button / action — Bold 11/14, letterSpacing 0.22
-  static TextStyle get miniButton => GoogleFonts.nunitoSans(
-        fontSize: 11,
-        height: 14 / 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.22,
-        color: AppColors.surface,
-      );
 
   /// Countdown digital timer — ExtraBold 44/55, letterSpacing -1.1
   static TextStyle get countdownTimer => GoogleFonts.nunitoSans(

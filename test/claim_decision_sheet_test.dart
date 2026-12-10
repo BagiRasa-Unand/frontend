@@ -11,12 +11,14 @@ import 'package:first_project/features/klaim/presentation/claim_decision_sheet.d
 import 'package:first_project/features/lokasi/data/pickup_point.dart';
 import 'package:first_project/features/lokasi/data/pickup_point_repository.dart';
 
+import 'helpers/fake_donation_api.dart';
+
 void main() {
   final now = DateTime(2026, 10, 18, 10, 0);
 
   FoodListing makeListing({
     String id = 'food-test',
-    String donorId = kCurrentUserId,
+    String donorId = AppSession.devUserId,
     int remaining = 5,
   }) {
     return FoodListing(
@@ -52,7 +54,7 @@ void main() {
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -100,20 +102,18 @@ void main() {
 
       // Check Texts
       expect(find.text('Terima klaim ini?'), findsOneWidget);
-      expect(find.text('Nasi Ayam Bakar Madu • Stan 04'), findsOneWidget);
       expect(find.text('Budi Santoso'), findsOneWidget);
-      expect(find.text('3 Porsi'), findsOneWidget);
+      expect(find.text('3 porsi · Nasi Ayam Bakar Madu'), findsOneWidget);
 
-      // Callout: real numbers (5 - 3 = 2 porsi)
-      expect(find.text('2 porsi'), findsOneWidget);
-      expect(find.textContaining('Stok berkurang'), findsOneWidget);
+      // Consequence: real numbers (5 - 3 = 2 porsi)
+      expect(find.text('Stok berkurang 3 porsi, sisa 2 porsi.'), findsOneWidget);
 
       // Primary Button
-      expect(find.text('YA, TERIMA KLAIM'), findsOneWidget);
-      expect(find.text('BATAL'), findsOneWidget);
+      expect(find.text('Terima klaim'), findsOneWidget);
+      expect(find.text('Batal'), findsOneWidget);
 
       // Tap YA, TERIMA KLAIM
-      await tester.tap(find.text('YA, TERIMA KLAIM'));
+      await tester.tap(find.text('Terima klaim'));
       await tester.pumpAndSettle();
 
       // Sheet should close and SnackBar appears
@@ -131,7 +131,7 @@ void main() {
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -177,16 +177,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tolak klaim ini?'), findsOneWidget);
-      expect(find.text('Alasan Penolakan (opsional):'), findsOneWidget);
+      expect(find.text('Alasan (opsional)'), findsOneWidget);
       expect(find.text('Porsi sudah habis'), findsOneWidget);
-      expect(find.text('YA, TOLAK'), findsOneWidget);
+      expect(find.text('Tolak klaim'), findsOneWidget);
 
       // Select reason chip
       await tester.tap(find.text('Porsi sudah habis'));
       await tester.pumpAndSettle();
 
       // Tap YA, TOLAK
-      await tester.tap(find.text('YA, TOLAK'));
+      await tester.tap(find.text('Tolak klaim'));
       await tester.pumpAndSettle();
 
       // Sheet closed and snackbar appears
@@ -203,7 +203,7 @@ void main() {
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -249,10 +249,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Batalkan klaim ini?'), findsOneWidget);
-      expect(find.text('YA, BATALKAN'), findsOneWidget);
-      expect(find.text('TETAP KLAIM'), findsOneWidget);
+      expect(find.text('Batalkan klaim'), findsOneWidget);
+      expect(find.text('Tetap klaim'), findsOneWidget);
 
-      await tester.tap(find.text('YA, BATALKAN'));
+      await tester.tap(find.text('Batalkan klaim'));
       await tester.pumpAndSettle();
 
       expect(find.text('Batalkan klaim ini?'), findsNothing);
@@ -262,12 +262,12 @@ void main() {
       expect(updated.status, ClaimStatus.dibatalkan);
     });
 
-    testWidgets('tapping BATAL closes sheet without modifying claim', (tester) async {
+    testWidgets('tapping Batal closes sheet without modifying claim', (tester) async {
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -312,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Terima klaim ini?'), findsOneWidget);
-      await tester.tap(find.text('BATAL'));
+      await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
 
       expect(find.text('Terima klaim ini?'), findsNothing);
@@ -324,7 +324,7 @@ void main() {
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -372,79 +372,12 @@ void main() {
       expect(find.text('Terima klaim ini?'), findsOneWidget);
 
       // Tap YA, TERIMA KLAIM -> will fail because actor is not donor
-      await tester.tap(find.text('YA, TERIMA KLAIM'));
+      await tester.tap(find.text('Terima klaim'));
       await tester.pumpAndSettle();
 
       // Sheet should STILL BE OPEN and show error SnackBar
       expect(find.text('Terima klaim ini?'), findsOneWidget);
       expect(find.byType(SnackBar), findsOneWidget);
-    });
-
-    testWidgets('switcher pills dynamically toggle variant between terima, tolak, batalkan', (tester) async {
-      tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      final foodRepo = FoodListingRepository();
-      final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
-      final pickupRepo = PickupPointRepository();
-
-      final listing = makeListing();
-      foodRepo.add(listing);
-
-      final submitRes = claimRepo.submitClaim(
-        listing: listing,
-        claimantId: 'user-budi',
-        claimantName: 'Budi Santoso',
-        quantity: 1,
-      );
-      final claim = submitRes.claim!;
-
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider.value(value: foodRepo),
-            ChangeNotifierProvider.value(value: claimRepo),
-            ChangeNotifierProvider.value(value: pickupRepo),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => Center(
-                  child: ElevatedButton(
-                    onPressed: () => showClaimDecisionSheet(
-                      context,
-                      claim,
-                      ClaimDecision.accept,
-                    ),
-                    child: const Text('Buka Sheet'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Buka Sheet'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Terima klaim ini?'), findsOneWidget);
-
-      // Tap 2. Tolak
-      await tester.tap(find.text('2. Tolak'));
-      await tester.pumpAndSettle();
-      expect(find.text('Tolak klaim ini?'), findsOneWidget);
-
-      // Tap 3. Batalkan
-      await tester.tap(find.text('3. Batalkan'));
-      await tester.pumpAndSettle();
-      expect(find.text('Batalkan klaim ini?'), findsOneWidget);
-
-      // Tap 1. Terima
-      await tester.tap(find.text('1. Terima'));
-      await tester.pumpAndSettle();
-      expect(find.text('Terima klaim ini?'), findsOneWidget);
     });
   });
 }

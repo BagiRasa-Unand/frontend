@@ -3,6 +3,8 @@ import 'package:first_project/features/donasi/data/food_listing_repository.dart'
 import 'package:first_project/features/donasi/logic/listing_form_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/fake_donation_api.dart';
+
 void main() {
   final now = DateTime(2026, 10, 18, 12);
 
@@ -16,7 +18,7 @@ void main() {
   });
 
   test('create saves a new listing with all remaining quantity', () {
-    final repository = FoodListingRepository();
+    final repository = FoodListingRepository(apiService: FakeDonationApiService());
     final controller = ListingFormController()
       ..setName('Nasi Baru')
       ..setFoodType(FoodType.makananBerat)
@@ -48,7 +50,7 @@ void main() {
       createdAt: now.subtract(const Duration(hours: 1)),
       expiresAt: now.add(const Duration(hours: 1)),
     );
-    final repository = FoodListingRepository()..add(original);
+    final repository = FoodListingRepository(apiService: FakeDonationApiService())..add(original);
     final controller = ListingFormController(listing: original);
 
     controller.setQuantity(1);

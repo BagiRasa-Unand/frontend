@@ -34,40 +34,45 @@ class ClaimHistoryController extends ChangeNotifier {
   Timer? _timer;
   DateTime _now = DateTime.now();
   ClaimHistoryFilter _filter = ClaimHistoryFilter.semua;
-  bool _showEmptyPreview = false;
 
   DateTime get now => _now;
   ClaimHistoryFilter get filter => _filter;
-  bool get showEmptyPreview => _showEmptyPreview;
 
   int get totalSaved => claimRepo.totalAcceptedQuantity(kCurrentUserId);
 
+  /// Levels: 1 = 0–5 portions, 2 = 6–10, 3 = 11–20, then +1 per 10 portions.
   int get level {
-    if (totalSaved < 6) return 1;
-    if (totalSaved < 11) return 2;
-    if (totalSaved < 21) return 3;
-    return 3 + ((totalSaved - 20) ~/ 10);
+    final t = totalSaved;
+    if (t < 6) return 1;
+    if (t < 11) return 2;
+    if (t < 21) return 3;
+    return 4 + (t - 21) ~/ 10;
   }
 
-  int get nextLevelTarget {
-    if (totalSaved < 6) return 6;
-    if (totalSaved < 11) return 11;
-    if (totalSaved < 21) return 20;
-    return 20 + ((level - 2) * 10);
+  /// Portions at which the current level starts.
+  int get currentLevelStart => _levelStart(level);
+
+  /// Portions needed to reach the next level.
+  int get nextLevelTarget => _levelStart(level + 1);
+
+  int get remainingToNextLevel => nextLevelTarget - totalSaved;
+
+  /// 0.0–1.0 progress inside the current level.
+  double get levelProgress {
+    final span = nextLevelTarget - currentLevelStart;
+    return ((totalSaved - currentLevelStart) / span).clamp(0.0, 1.0);
   }
 
-  int get remainingToNextLevel {
-    final target = nextLevelTarget;
-    final rem = target - totalSaved;
-    return rem > 0 ? rem : 1;
-  }
-
-  double get carbonSavedKg => totalSaved * 0.4;
+  static int _levelStart(int level) => switch (level) {
+        1 => 0,
+        2 => 6,
+        3 => 11,
+        _ => 21 + (level - 4) * 10,
+      };
 
   List<Claim> get allClaims => claimRepo.getByClaimant(kCurrentUserId);
 
   List<Claim> get claims {
-    if (_showEmptyPreview) return const [];
     final all = allClaims;
     return switch (_filter) {
       ClaimHistoryFilter.semua => all,
@@ -96,13 +101,6 @@ class ClaimHistoryController extends ChangeNotifier {
   void setFilter(ClaimHistoryFilter f) {
     if (_filter != f) {
       _filter = f;
-      notifyListeners();
-    }
-  }
-
-  void setShowEmptyPreview(bool value) {
-    if (_showEmptyPreview != value) {
-      _showEmptyPreview = value;
       notifyListeners();
     }
   }

@@ -27,6 +27,9 @@ Future<void> main() async {
   );
   debugPrint('✅ Firebase terhubung ke project: ${Firebase.app().options.projectId}');
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  // Restore the saved login first, so repositories created below already
+  // send the user's token on their first requests.
+  await AppSession.instance.restore();
   await notificationService.init();
   // Lock to portrait – BagiRasa is portrait-only (390 × 844 baseline).
   SystemChrome.setPreferredOrientations([

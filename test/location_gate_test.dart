@@ -61,13 +61,11 @@ Widget buildTestWidget({
     ],
     child: MaterialApp(
       home: Scaffold(
-        body: SingleChildScrollView(
-          child: LocationGateView(
-            controller: controller,
-            allowManual: allowManual,
-            onResult: onResult,
-            onCancel: onCancel,
-          ),
+        body: LocationGateView(
+          controller: controller,
+          allowManual: allowManual,
+          onResult: onResult,
+          onCancel: onCancel,
         ),
       ),
     ),
@@ -126,16 +124,16 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check text in permissionNeeded variant
-      expect(find.text('Akses Lokasi Dibutuhkan'), findsOneWidget);
-      expect(find.text('Kenapa Butuh Lokasimu?'), findsOneWidget);
-      expect(find.text('IZINKAN'), findsOneWidget);
-      expect(find.text('Nanti Saja'), findsOneWidget);
-      expect(find.text('Kantin Terdekat'), findsOneWidget);
-      expect(find.text('Estimasi Waktu Tempuh'), findsOneWidget);
-      expect(find.text('Makanan Masih Hangat'), findsOneWidget);
+      expect(find.text('Izinkan akses lokasi'), findsOneWidget);
+      expect(find.text('Izinkan akses lokasi'), findsOneWidget);
+      expect(find.text('Izinkan lokasi'), findsOneWidget);
+      expect(find.text('Nanti saja'), findsOneWidget);
+      expect(find.text('Temukan makanan terdekat'), findsOneWidget);
+      expect(find.text('Hitung rute dan waktu tempuh'), findsOneWidget);
+      expect(find.text('Sampai sebelum batas waktu'), findsOneWidget);
 
       // Tap primary action button (IZINKAN)
-      final buttonFinder = find.text('IZINKAN');
+      final buttonFinder = find.text('Izinkan lokasi');
       await tester.ensureVisible(buttonFinder);
       await tester.tap(buttonFinder);
       await tester.pumpAndSettle();
@@ -163,12 +161,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check text in gpsOff variant
-      expect(find.text('Layanan GPS Nonaktif'), findsOneWidget);
-      expect(find.text('GPS Perangkat Mati'), findsOneWidget);
-      expect(find.text('AKTIFKAN GPS'), findsOneWidget);
+      expect(find.text('GPS sedang mati'), findsOneWidget);
+      expect(find.text('GPS sedang mati'), findsOneWidget);
+      expect(find.text('Aktifkan GPS'), findsOneWidget);
 
       // Tap primary action button (AKTIFKAN GPS)
-      final buttonFinder = find.text('AKTIFKAN GPS');
+      final buttonFinder = find.text('Aktifkan GPS');
       await tester.ensureVisible(buttonFinder);
       await tester.tap(buttonFinder);
       await tester.pumpAndSettle();
@@ -197,12 +195,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check text in deniedForever variant
-      expect(find.text('Izin Lokasi Diblokir'), findsOneWidget);
-      expect(find.text('Izin Lokasi Diperlukan'), findsOneWidget);
-      expect(find.text('BUKA PENGATURAN'), findsOneWidget);
+      expect(find.text('Izin lokasi diblokir'), findsOneWidget);
+      expect(find.text('Izin lokasi diblokir'), findsOneWidget);
+      expect(find.text('Buka pengaturan'), findsOneWidget);
 
       // Tap primary action button (BUKA PENGATURAN)
-      final buttonFinder = find.text('BUKA PENGATURAN');
+      final buttonFinder = find.text('Buka pengaturan');
       await tester.ensureVisible(buttonFinder);
       await tester.tap(buttonFinder);
       await tester.pumpAndSettle();
@@ -267,7 +265,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      final cancelFinder = find.text('Nanti Saja');
+      final cancelFinder = find.text('Nanti saja');
       await tester.ensureVisible(cancelFinder);
       await tester.tap(cancelFinder);
       await tester.pumpAndSettle();

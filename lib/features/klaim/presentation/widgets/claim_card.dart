@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
@@ -12,6 +11,9 @@ import '../../data/claim.dart';
 import '../claim_detail_screen.dart';
 import 'claim_status_badge.dart';
 
+/// One claim as a white card: photo, status, name, pickup point, and one
+/// status line with the action that fits (pickup time, queue, or cancel).
+/// [isHistory] shows the date and the reject/cancel reason instead.
 class ClaimCard extends StatelessWidget {
   const ClaimCard({
     super.key,
@@ -32,720 +34,287 @@ class ClaimCard extends StatelessWidget {
   final VoidCallback? onCancel;
   final bool isHistory;
 
-  String _formatTime(DateTime dt) {
-    final hour = dt.hour.toString().padLeft(2, '0');
-    final minute = dt.minute.toString().padLeft(2, '0');
-    return '$hour:$minute';
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.r20),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => ClaimDetailScreen(claimId: claim.id)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Header(
+                  claim: claim,
+                  listing: listing,
+                  pickupPointName: pickupPoint?.name,
+                  subtitle: isHistory ? _dateText(claim.createdAt, now) : null,
+                ),
+                ..._footer(context),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
-  String _formatHistoryDate(DateTime date, DateTime now) {
-    if (date.year == now.year && date.month == now.month && date.day == now.day) {
-      return 'Hari ini, ${_pad(date.hour)}:${_pad(date.minute)} WIB';
-    }
-    final yesterday = now.subtract(const Duration(days: 1));
-    if (date.year == yesterday.year && date.month == yesterday.month && date.day == yesterday.day) {
-      return 'Kemarin, ${_pad(date.hour)}:${_pad(date.minute)} WIB';
-    }
-    const months = [
-      '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
-    ];
-    final monthStr = (date.month >= 1 && date.month <= 12) ? months[date.month] : '';
-    return '${date.day} $monthStr, ${_pad(date.hour)}:${_pad(date.minute)} WIB';
+  List<Widget> _footer(BuildContext context) {
+    final Widget? line = switch (claim.status) {
+      ClaimStatus.diterima when !isHistory => _PickupLine(
+          deadline: listing.expiresAt,
+          now: now,
+          onOpen: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => CountdownScreen(
+                pickupDeadline: listing.expiresAt,
+                listingName: listing.name,
+                pickupPointName: pickupPoint?.name ?? '',
+                pickupPointId: pickupPoint?.id,
+                merchantName: listing.donorName,
+                orderCode: claim.code,
+              ),
+            ),
+          ),
+        ),
+      ClaimStatus.menunggu => _InfoLine(
+          icon: Icons.hourglass_empty_rounded,
+          text: 'Menunggu persetujuan donatur',
+          onCancel: onCancel,
+        ),
+      ClaimStatus.antre => _InfoLine(
+          icon: Icons.people_outline_rounded,
+          text: 'Antrean ke-${queuePosition ?? 1} · diajukan otomatis jika ada sisa',
+          onCancel: onCancel,
+        ),
+      ClaimStatus.ditolak when isHistory => _InfoLine(
+          icon: Icons.info_outline_rounded,
+          text: claim.rejectReason != null
+              ? 'Alasan: ${claim.rejectReason}'
+              : 'Ditolak oleh donatur',
+        ),
+      ClaimStatus.dibatalkan when isHistory => _InfoLine(
+          icon: Icons.info_outline_rounded,
+          text: claim.cancelReason != null
+              ? 'Alasan: ${claim.cancelReason}'
+              : 'Klaim dibatalkan',
+        ),
+      _ => null,
+    };
+    return line == null ? const [] : [const SizedBox(height: 10), line];
+  }
+
+  String _dateText(DateTime date, DateTime now) {
+    final time = '${_pad(date.hour)}.${_pad(date.minute)}';
+    bool sameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
+    if (sameDay(date, now)) return 'Hari ini, $time';
+    if (sameDay(date, now.subtract(const Duration(days: 1)))) return 'Kemarin, $time';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return '${date.day} ${months[date.month - 1]}, $time';
   }
 
   String _pad(int n) => n.toString().padLeft(2, '0');
+}
 
-  String _formattedClaimCode(String id) {
-    final digits = id.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) return '#BR-8821';
-    final num = int.tryParse(digits) ?? 8821;
-    // Map to realistic 4-digit code
-    final code = (8800 + (num % 200)).toString();
-    return '#BR-$code';
-  }
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.claim,
+    required this.listing,
+    required this.pickupPointName,
+    required this.subtitle,
+  });
+
+  final Claim claim;
+  final FoodListing listing;
+  final String? pickupPointName;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
-    if (isHistory) {
-      return _buildHistoryCard(context);
-    }
-    return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ClaimDetailScreen(claimId: claim.id),
+    final path = listing.photoPath;
+    final details = [
+      '${claim.quantity} ${listing.unit}',
+      if (pickupPointName != null && pickupPointName!.isNotEmpty) pickupPointName!,
+    ].join(' · ');
+
+    return Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.r14),
+          child: SizedBox(
+            width: 64,
+            height: 64,
+            child: path != null && path.isNotEmpty
+                ? buildFoodPhoto(path)
+                : const ColoredBox(
+                    color: AppColors.neutralButton,
+                    child: Icon(Icons.restaurant_rounded, size: 26, color: AppColors.slate),
+                  ),
           ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.r20),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.border,
-              blurRadius: 0,
-              offset: Offset(0, 4),
-            ),
-          ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Top Header Row with Photo & Info ───────────────────────────
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 80x80 Image with quantity overlay
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.r14),
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    color: AppColors.toggleInactive,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (listing.photoPath != null &&
-                            listing.photoPath!.isNotEmpty)
-                          buildFoodPhoto(listing.photoPath!)
-                        else
-                          _buildFallbackPhoto(),
-                        Positioned(
-                          right: 4,
-                          bottom: 4,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.overlay,
-                              borderRadius: BorderRadius.circular(AppRadius.r6),
-                            ),
-                            child: Text(
-                              '${claim.quantity} ${listing.unit}',
-                              style: AppTextStyles.badge.copyWith(
-                                color: AppColors.surface,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Listing Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          ClaimStatusBadge(status: claim.status),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              _formattedClaimCode(claim.id),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.badge.copyWith(
-                                color: AppColors.textSecondary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        listing.name,
-                        style: AppTextStyles.heading.copyWith(
-                          fontSize: 18,
-                          height: 24 / 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.storefront_outlined,
-                            size: 14,
-                            color: AppColors.primaryDeep,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              pickupPoint?.name ?? 'Kantin Rektorat Stand 08',
-                              style: AppTextStyles.caption.copyWith(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            // ── Status-specific Action / Urgency Bar ────────────────────────
-            if (claim.status == ClaimStatus.diterima) ...[
-              _buildDiterimaBar(context),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClaimStatusBadge(status: claim.status),
               const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '250m dari lokasimu',
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+              Text(
+                listing.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.cardTitle
+                    .copyWith(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.2),
               ),
-            ] else if (claim.status == ClaimStatus.menunggu) ...[
-              _buildMenungguBar(),
-            ] else if (claim.status == ClaimStatus.antre) ...[
-              _buildAntreBar(),
+              Text(
+                subtitle ?? details,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption.copyWith(fontSize: 13),
+              ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFallbackPhoto() {
-    return Container(
-      color: AppColors.surfaceWarm,
-      child: const Center(
-        child: Icon(
-          Icons.fastfood_rounded,
-          size: 32,
-          color: AppColors.primary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDiterimaBar(BuildContext context) {
-    final diff = listing.expiresAt.difference(now);
-    final minutesLeft = diff.inMinutes;
-    final timeStr = _formatTime(listing.expiresAt);
-
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: AppColors.creamSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(AppRadius.r8),
-                  ),
-                  child: const Icon(
-                    Icons.alarm_rounded,
-                    size: 18,
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Ambil sebelum $timeStr WIB',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.badge.copyWith(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Text(
-                            minutesLeft > 0
-                                ? 'Sisa $minutesLeft menit'
-                                : 'Waktu habis',
-                            style: AppTextStyles.heading.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.danger,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              color: AppColors.danger,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
-          const SizedBox(width: 8),
-          // "KODE KLAIM" / "LIHAT WAKTU" action button
-          InkWell(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => CountdownScreen(
-                    pickupDeadline: listing.expiresAt,
-                    listingName: listing.name,
-                    pickupPointName: pickupPoint?.name ?? 'Kantin Kampus',
-                    merchantName: listing.donorName,
-                    orderCode: _formattedClaimCode(claim.id),
-                    voucherCode: claim.id.replaceAll(RegExp(r'[^0-9]'), '').padLeft(4, '0'),
-                  ),
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(AppRadius.r12),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.primaryDark,
-                    blurRadius: 0,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'KODE KLAIM',
-                    style: AppTextStyles.button.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.surface,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.pin_outlined,
-                    size: 14,
-                    color: AppColors.surface,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+        const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
+      ],
     );
   }
+}
 
-  Widget _buildMenungguBar() {
+/// Accepted claim: deadline + a small chunky button to the countdown.
+class _PickupLine extends StatelessWidget {
+  const _PickupLine({required this.deadline, required this.now, required this.onOpen});
+
+  final DateTime deadline;
+  final DateTime now;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final left = deadline.difference(now);
+    final urgent = left <= const Duration(minutes: 10);
+    final clock =
+        '${deadline.hour.toString().padLeft(2, '0')}.${deadline.minute.toString().padLeft(2, '0')}';
+    final leftText = left.isNegative || left == Duration.zero
+        ? 'waktu habis'
+        : left.inHours > 0
+            ? '${left.inHours}j ${left.inMinutes % 60}m lagi'
+            : '${left.inMinutes}m lagi';
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceWarm,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
+        color: urgent ? AppColors.amberSoft : AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.r14),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.pending_outlined,
-            size: 18,
-            color: AppColors.amber,
-          ),
-          const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              'Menunggu konfirmasi pemilik stan (maks. 15 mnt)',
-              style: AppTextStyles.caption.copyWith(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: onCancel,
-            child: Text(
-              'Batal',
-              style: AppTextStyles.badge.copyWith(
-                color: AppColors.danger,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAntreBar() {
-    final pos = queuePosition ?? 1;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceWarm,
-        borderRadius: BorderRadius.circular(AppRadius.r12),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 22,
-            height: 22,
-            decoration: const BoxDecoration(
-              color: AppColors.border,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                '$pos',
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Antrean ke-$pos ● Otomatis diterima jika ada sisa stok',
-              style: AppTextStyles.caption.copyWith(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: onCancel,
-            child: Text(
-              'Batal',
-              style: AppTextStyles.badge.copyWith(
-                color: AppColors.danger,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHistoryCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ClaimDetailScreen(claimId: claim.id),
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.r16),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.border,
-              blurRadius: 0,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top row with photo and details
-            Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    color: AppColors.surfaceWarm,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (listing.photoPath != null && listing.photoPath!.isNotEmpty)
-                          buildFoodPhoto(listing.photoPath!)
-                        else
-                          _buildFallbackPhoto(),
-                        Positioned(
-                          right: 4,
-                          bottom: 4,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xBF1F1B17), // rgba(31, 27, 23, 0.75)
-                              borderRadius: BorderRadius.circular(AppRadius.r6),
-                            ),
-                            child: Text(
-                              '${claim.quantity} Porsi',
-                              style: GoogleFonts.nunitoSans(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              listing.name,
-                              style: AppTextStyles.heading.copyWith(
-                                fontSize: 18,
-                                height: 24 / 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          ClaimStatusBadge(
-                            status: claim.status,
-                            isHistory: true,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.storefront_outlined,
-                            size: 12,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              pickupPoint?.name ?? 'Kantin Kampus',
-                              style: AppTextStyles.caption.copyWith(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.access_time_rounded,
-                                size: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                _formatHistoryDate(claim.createdAt, now),
-                                style: AppTextStyles.caption.copyWith(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: claim.status == ClaimStatus.diterima
-                                  ? AppColors.primarySoft
-                                  : AppColors.surfaceWarm,
-                              borderRadius: BorderRadius.circular(AppRadius.r6),
-                            ),
-                            child: Text(
-                              _formattedClaimCode(claim.id),
-                              style: AppTextStyles.badge.copyWith(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: claim.status == ClaimStatus.diterima
-                                    ? AppColors.primaryDeep
-                                    : AppColors.slate,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                Text('Ambil sebelum $clock',
+                    style: AppTextStyles.cardTitle.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: urgent ? AppColors.amberDark : AppColors.primaryDeep)),
+                Text(leftText, style: AppTextStyles.caption.copyWith(fontSize: 12)),
               ],
             ),
-
-            // Ditolak alert box
-            if (claim.status == ClaimStatus.ditolak) ...[
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0x66FFDAD6), // rgba(255, 218, 214, 0.4)
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(
-                        Icons.error_outline_rounded,
-                        size: 14,
-                        color: AppColors.danger,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: RichText(
-                        text: TextSpan(
-                          style: GoogleFonts.nunitoSans(
-                            fontSize: 12,
-                            height: 16 / 12,
-                            color: const Color(0xFF594238),
-                          ),
-                          children: [
-                            const TextSpan(
-                              text: 'Alasan: ',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            TextSpan(
-                              text: claim.rejectReason ?? 'Stok habis diambil rombongan seminar kampus.',
-                              style: const TextStyle(fontWeight: FontWeight.w400),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            // Dibatalkan alert box
-            if (claim.status == ClaimStatus.dibatalkan) ...[
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.creamSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 2),
-                      child: Icon(
-                        Icons.person_outline_rounded,
-                        size: 14,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        claim.cancelReason != null
-                            ? 'Dibatalkan oleh mahasiswa (${claim.cancelReason})'
-                            : 'Dibatalkan oleh mahasiswa (jadwal praktikum mendadak).',
-                        style: GoogleFonts.nunitoSans(
-                          fontSize: 12,
-                          height: 16 / 12,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            // Menunggu bar if relevant
-            if (claim.status == ClaimStatus.menunggu) ...[
-              const SizedBox(height: 8),
-              _buildMenungguBar(),
-            ],
-
-            // Antre bar if relevant
-            if (claim.status == ClaimStatus.antre) ...[
-              const SizedBox(height: 8),
-              _buildAntreBar(),
-            ],
-          ],
-        ),
+          ),
+          _SmallChunkyButton(label: 'Lihat waktu', onTap: onOpen),
+        ],
       ),
     );
   }
 }
 
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.icon, required this.text, this.onCancel});
+
+  final IconData icon;
+  final String text;
+  final VoidCallback? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(12, onCancel == null ? 10 : 2, 4, onCancel == null ? 10 : 2),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppRadius.r14),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: AppColors.textSecondary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption.copyWith(fontSize: 13)),
+          ),
+          if (onCancel != null)
+            TextButton(
+              onPressed: onCancel,
+              style: TextButton.styleFrom(foregroundColor: AppColors.dangerDark),
+              child: Text('Batalkan',
+                  style: AppTextStyles.chip.copyWith(fontSize: 13, color: AppColors.dangerDark)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SmallChunkyButton extends StatefulWidget {
+  const _SmallChunkyButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_SmallChunkyButton> createState() => _SmallChunkyButtonState();
+}
+
+class _SmallChunkyButtonState extends State<_SmallChunkyButton> {
+  static const double _edge = 3;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        height: 34,
+        margin: const EdgeInsets.only(bottom: _edge),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        transform: Matrix4.translationValues(0, _pressed ? _edge : 0, 0),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.circular(AppRadius.r12),
+          boxShadow: _pressed
+              ? null
+              : const [
+                  BoxShadow(color: AppColors.primaryDark, blurRadius: 0, offset: Offset(0, _edge)),
+                ],
+        ),
+        child: Text(widget.label,
+            style: AppTextStyles.button.copyWith(fontSize: 13, color: AppColors.surface)),
+      ),
+    );
+  }
+}

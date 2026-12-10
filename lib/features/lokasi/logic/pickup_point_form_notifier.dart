@@ -25,8 +25,9 @@ class PickupPointFormNotifier extends ChangeNotifier {
       _closeTime = '16:30';
       _note = '';
       _photoPath = null;
-      _latitude = kCampusCenterLat;
-      _longitude = kCampusCenterLng;
+      // No pin until the donor sets one: kCampusCenter is never a position.
+      _latitude = null;
+      _longitude = null;
       _autoActivate = true;
     }
   }
@@ -68,16 +69,6 @@ class PickupPointFormNotifier extends ChangeNotifier {
   String? get pinError => _pinError;
   String? get timeError => _timeError;
   bool get hasAttemptedSubmit => _hasAttemptedSubmit;
-
-  /// Formats "HH:mm" to display string "HH.mm WIB"
-  String formatTimeDisplay(String time) {
-    if (time.isEmpty) return '--.-- WIB';
-    final parts = time.split(':');
-    if (parts.length >= 2) {
-      return '${parts[0].padLeft(2, '0')}.${parts[1].padLeft(2, '0')} WIB';
-    }
-    return '$time WIB';
-  }
 
   // ── Setters & Mutations ───────────────────────────────────────────────────
 

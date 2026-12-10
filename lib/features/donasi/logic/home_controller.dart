@@ -54,6 +54,22 @@ class HomeController extends ChangeNotifier {
     return results;
   }
 
+  /// Total portions still claimable right now, across all listings.
+  int get activePortions => listingRepository
+      .getAll()
+      .where((listing) => !_isInactive(listing.statusAt(_now)))
+      .fold(0, (sum, listing) => sum + listing.quantityRemaining);
+
+  /// Number of filters set in the filter sheet (time + location).
+  int get sheetFilterCount =>
+      (_timeFilter == TimeFilter.semua ? 0 : 1) + (_pickupPointId == null ? 0 : 1);
+
+  void resetSheetFilters() {
+    _timeFilter = TimeFilter.semua;
+    _pickupPointId = null;
+    notifyListeners();
+  }
+
   void setSearchQuery(String value) {
     _searchQuery = value;
     notifyListeners();

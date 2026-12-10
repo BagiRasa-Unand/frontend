@@ -33,7 +33,6 @@ class LocationGateController extends ChangeNotifier with WidgetsBindingObserver 
     this.onShowHint,
   }) {
     _gateState = gateStateFor(service.status);
-    _selectedSegment = _gateState == LocationGateState.gpsOff ? 1 : 0;
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -44,25 +43,8 @@ class LocationGateController extends ChangeNotifier with WidgetsBindingObserver 
   late LocationGateState _gateState;
   LocationGateState get gateState => _gateState;
 
-  int _selectedSegment = 0;
-  int get selectedSegment => _selectedSegment;
-
   bool _isLoading = false;
   bool get isLoading => _isLoading;
-
-  void selectSegment(int index) {
-    _selectedSegment = index;
-    if (index == 0) {
-      if (service.status == LocationStatus.deniedForever) {
-        _gateState = LocationGateState.permissionDeniedForever;
-      } else {
-        _gateState = LocationGateState.permissionNeeded;
-      }
-    } else {
-      _gateState = LocationGateState.gpsOff;
-    }
-    notifyListeners();
-  }
 
   /// Initial or manual evaluation of location status.
   Future<void> checkStatus() async {
@@ -71,7 +53,6 @@ class LocationGateController extends ChangeNotifier with WidgetsBindingObserver 
 
     final status = await service.checkStatus();
     _gateState = gateStateFor(status);
-    _selectedSegment = _gateState == LocationGateState.gpsOff ? 1 : 0;
 
     if (status == LocationStatus.granted) {
       final pos = await service.getCurrentLatLng();
@@ -93,7 +74,6 @@ class LocationGateController extends ChangeNotifier with WidgetsBindingObserver 
 
         final status = await service.requestPermission();
         _gateState = gateStateFor(status);
-        _selectedSegment = _gateState == LocationGateState.gpsOff ? 1 : 0;
 
         if (status == LocationStatus.granted) {
           final pos = await service.getCurrentLatLng();

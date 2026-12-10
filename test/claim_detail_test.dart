@@ -11,6 +11,8 @@ import 'package:first_project/features/klaim/presentation/claim_detail_screen.da
 import 'package:first_project/features/lokasi/data/pickup_point.dart';
 import 'package:first_project/features/lokasi/data/pickup_point_repository.dart';
 
+import 'helpers/fake_donation_api.dart';
+
 void main() {
   final now = DateTime(2026, 10, 18, 10, 15);
 
@@ -48,7 +50,7 @@ void main() {
 
   group('ClaimDetailController Logic', () {
     test('loads claim, listing, and calculates carbon correctly', () {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -75,14 +77,13 @@ void main() {
       expect(controller.claim!.id, claim.id);
       expect(controller.listing, isNotNull);
       expect(controller.listing!.name, 'Nasi Ayam Bakar Madu');
-      expect(controller.carbonSavedKg, 3 * 1.4);
       expect(controller.effectiveStatus, ClaimStatus.menunggu);
 
       controller.dispose();
     });
 
     test('simulated status overrides effectiveStatus', () {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -118,11 +119,12 @@ void main() {
 
   group('ClaimDetailScreen UI & Status Variants', () {
     testWidgets('renders all cards for status menunggu and shows BATALKAN KLAIM button', (tester) async {
+      _useTallView(tester);
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -154,38 +156,40 @@ void main() {
       await tester.pumpAndSettle();
 
       // Header
-      expect(find.text('Detail Klaim'), findsOneWidget);
-      expect(find.text('KLAIM'), findsOneWidget);
+      expect(find.text('Detail klaim'), findsOneWidget);
 
       // Hero Card
-      expect(find.text('Menunggu Persetujuan'), findsOneWidget);
-      expect(find.text('Menunggu persetujuan pendonor'), findsOneWidget);
+      expect(find.text('Menunggu persetujuan'), findsOneWidget);
+      expect(find.text('Sebentar lagi'), findsOneWidget);
 
       // Listing Card
-      expect(find.text('3 Porsi Diklaim'), findsOneWidget);
+      expect(find.text('3 porsi diklaim'), findsOneWidget);
       expect(find.text('Nasi Ayam Bakar Madu'), findsOneWidget);
-      expect(find.text('Halal'), findsOneWidget);
+      // Fabricated data must not come back.
+      expect(find.text('Halal'), findsNothing);
 
       // Pickup Card
-      expect(find.text('Titik Pengambilan'), findsOneWidget);
-      expect(find.text('250m dari lokasimu'), findsOneWidget);
-      expect(find.text('Buka di Google Maps'), findsOneWidget);
+      expect(find.text('Titik pengambilan'), findsOneWidget);
+      expect(find.text('250m dari lokasimu'), findsNothing);
+      expect(find.text('Lihat rute'), findsOneWidget);
 
       // Time & Code Card
-      expect(find.text('ID Transaksi Klaim'), findsOneWidget);
-      expect(find.text('Waktu Diajukan'), findsOneWidget);
-      expect(find.text('Batas Ambil'), findsOneWidget);
+      // Not synced to the server yet: no made-up code.
+      expect(find.textContaining('Kode klaim muncul setelah'), findsOneWidget);
+      expect(find.text('Diajukan'), findsOneWidget);
+      expect(find.text('Batas ambil'), findsOneWidget);
 
       // Bottom Button
-      expect(find.text('BATALKAN KLAIM'), findsOneWidget);
+      expect(find.text('Batalkan klaim'), findsOneWidget);
     });
 
     testWidgets('renders antre status and shows Antrean ke-N without estimated waiting time', (tester) async {
+      _useTallView(tester);
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -224,16 +228,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Antrean ke-1'), findsOneWidget);
-      expect(find.text('Kamu dalam antrean makanan'), findsOneWidget);
-      expect(find.text('BATALKAN KLAIM'), findsOneWidget);
+      expect(find.text('Kamu dalam antrean'), findsOneWidget);
+      expect(find.text('Batalkan klaim'), findsOneWidget);
     });
 
     testWidgets('renders diterima status and shows LIHAT WAKTU PENGAMBILAN button', (tester) async {
+      _useTallView(tester);
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -263,17 +268,18 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Klaim Disetujui (Siap Diambil)'), findsOneWidget);
-      expect(find.text('Klaim diterima! Siap diambil'), findsOneWidget);
-      expect(find.text('LIHAT WAKTU PENGAMBILAN'), findsOneWidget);
+      expect(find.text('Diterima'), findsOneWidget);
+      expect(find.text('Siap diambil!'), findsOneWidget);
+      expect(find.text('Lihat waktu pengambilan'), findsOneWidget);
     });
 
     testWidgets('renders ditolak status with rejectReason and no action button', (tester) async {
+      _useTallView(tester);
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -307,15 +313,17 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Klaim Ditolak'), findsOneWidget);
+      expect(find.text('Ditolak'), findsOneWidget);
       expect(find.text('Klaim belum disetujui'), findsOneWidget);
       expect(find.text('Alasan: Porsi sudah habis di stan'), findsOneWidget);
-      expect(find.text('BATALKAN KLAIM'), findsNothing);
-      expect(find.text('LIHAT WAKTU PENGAMBILAN'), findsNothing);
+      expect(find.text('Batalkan klaim'), findsNothing);
+      expect(find.text('Lihat waktu pengambilan'), findsNothing);
+      expect(find.text('Cari makanan lain'), findsOneWidget);
     });
 
     testWidgets('shows friendly message when claim is not found', (tester) async {
-      final foodRepo = FoodListingRepository();
+      _useTallView(tester);
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -334,9 +342,17 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Klaim Tidak Ditemukan'), findsOneWidget);
-      expect(find.text('KEMBALI'), findsOneWidget);
+      expect(find.text('Klaim tidak ditemukan'), findsOneWidget);
+      expect(find.text('Kembali'), findsOneWidget);
     });
   });
 }
 
+
+
+/// Phone-width but tall test surface so the whole detail page is built.
+void _useTallView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1170, 6000);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}

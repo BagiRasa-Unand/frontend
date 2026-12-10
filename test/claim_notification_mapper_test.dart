@@ -14,6 +14,8 @@ import 'package:first_project/features/notifikasi/data/app_notification.dart';
 import 'package:first_project/features/notifikasi/data/notification_repository.dart';
 import 'package:first_project/features/notifikasi/presentation/notification_screen.dart';
 
+import 'helpers/fake_donation_api.dart';
+
 void main() {
   final now = DateTime(2026, 10, 18, 12, 0);
 
@@ -43,7 +45,7 @@ void main() {
   );
 
   Claim makeClaim({
-    String claimantId = kCurrentUserId,
+    String claimantId = AppSession.devUserId,
     ClaimStatus status = ClaimStatus.menunggu,
     String? rejectReason,
     String? cancelReason,
@@ -232,7 +234,7 @@ void main() {
 
   group('NotificationScreen Integration with ClaimDetailScreen', () {
     testWidgets('tap on claim notification opens ClaimDetailScreen when claim exists', (tester) async {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final notifRepo = NotificationRepository();
       final pickupRepo = PickupPointRepository();
@@ -282,11 +284,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verified navigated to ClaimDetailScreen
-      expect(find.text('Detail Klaim'), findsOneWidget);
+      expect(find.text('Detail klaim'), findsOneWidget);
     });
 
     testWidgets('tap on claim notification shows SnackBar when claim no longer exists', (tester) async {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final notifRepo = NotificationRepository();
       final pickupRepo = PickupPointRepository();

@@ -4,9 +4,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/food_listing.dart';
-import 'status_badge.dart';
 import 'food_photo.dart';
 
+/// Clean list card for one food listing on Beranda.
+///
+/// Flat white surface on the grey page, one photo, two lines of text, one
+/// meta row. The whole card is the tap target; the small chunky "Klaim" pill
+/// is the only coloured element, so the list stays quiet.
 class FoodListingCard extends StatelessWidget {
   const FoodListingCard({
     super.key,
@@ -24,53 +28,29 @@ class FoodListingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = listing.statusAt(now);
-    final muted =
-        status == ListingStatus.habisDiklaim ||
+    final isClosed = status == ListingStatus.habisDiklaim ||
         status == ListingStatus.kadaluarsa;
-    final accent = switch (status) {
-      ListingStatus.tersedia => AppColors.tealDeep,
-      ListingStatus.segeraHabis => AppColors.amber,
-      ListingStatus.habisDiklaim => AppColors.slate,
-      ListingStatus.kadaluarsa => AppColors.danger,
-    };
 
-    return Opacity(
-      opacity: muted ? 0.72 : 1,
-      child: Card(
-        margin: EdgeInsets.zero,
-        color: AppColors.surface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.r20),
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.r20),
-            boxShadow: [
-              BoxShadow(
-                color: status == ListingStatus.kadaluarsa
-                    ? AppColors.dangerSoft
-                    : AppColors.border,
-                blurRadius: 0,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadius.r16),
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.r20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.r20),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Opacity(
+            opacity: isClosed ? 0.55 : 1,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ListingPhoto(path: listing.photoPath, status: status),
-                const SizedBox(width: 12),
+                _ListingPhoto(path: listing.photoPath),
+                const SizedBox(width: 14),
                 Expanded(
                   child: _ListingDetails(
                     listing: listing,
                     pickupPointName: pickupPointName,
                     status: status,
-                    accent: accent,
+                    isClosed: isClosed,
                     now: now,
                     onTap: onTap,
                   ),
@@ -85,41 +65,24 @@ class FoodListingCard extends StatelessWidget {
 }
 
 class _ListingPhoto extends StatelessWidget {
-  const _ListingPhoto({required this.path, required this.status});
+  const _ListingPhoto({required this.path});
 
   final String? path;
-  final ListingStatus status;
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.r16),
+      borderRadius: BorderRadius.circular(AppRadius.r14),
       child: SizedBox(
-        width: 112,
-        height: 112,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (path == null)
-              Container(
-                color: AppColors.surfaceWarm,
-                child: Icon(
-                  Icons.restaurant_rounded,
-                  size: 38,
-                  color: status == ListingStatus.kadaluarsa
-                      ? AppColors.danger
-                      : AppColors.primary,
-                ),
+        width: 92,
+        height: 92,
+        child: path == null
+            ? const ColoredBox(
+                color: AppColors.neutralButton,
+                child: Icon(Icons.restaurant_rounded,
+                    size: 32, color: AppColors.slate),
               )
-            else
-              buildFoodPhoto(path!),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: StatusBadge(status: status, compact: true),
-            ),
-          ],
-        ),
+            : buildFoodPhoto(path!),
       ),
     );
   }
@@ -130,7 +93,7 @@ class _ListingDetails extends StatelessWidget {
     required this.listing,
     required this.pickupPointName,
     required this.status,
-    required this.accent,
+    required this.isClosed,
     required this.now,
     required this.onTap,
   });
@@ -138,143 +101,122 @@ class _ListingDetails extends StatelessWidget {
   final FoodListing listing;
   final String pickupPointName;
   final ListingStatus status;
-  final Color accent;
+  final bool isClosed;
   final DateTime now;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final titleStyle = AppTextStyles.cardTitle.copyWith(
-      fontSize: 18,
-      height: 1.15,
-      color: status == ListingStatus.habisDiklaim
-          ? AppColors.slate
-          : status == ListingStatus.kadaluarsa
-          ? AppColors.brownMid
-          : AppColors.textPrimary,
-      decoration: status == ListingStatus.habisDiklaim
-          ? TextDecoration.lineThrough
-          : null,
-    );
-    final progress = listing.quantityTotal == 0
-        ? 0.0
-        : (listing.quantityRemaining / listing.quantityTotal)
-              .clamp(0.0, 1.0)
-              .toDouble();
-    final isClosed =
-        status == ListingStatus.habisDiklaim ||
-        status == ListingStatus.kadaluarsa;
-
     return SizedBox(
-      height: 114,
-      child: ClipRect(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              listing.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: titleStyle,
+      height: 92,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            listing.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.cardTitle.copyWith(
+              fontSize: 16,
+              height: 22 / 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.2,
             ),
-            Row(
-              children: [
-                Icon(Icons.storefront_outlined, size: 14, color: accent),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    pickupPointName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption,
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${listing.quantityRemaining} dari ${listing.quantityTotal} ${listing.unit}',
-                  style: AppTextStyles.badge.copyWith(color: accent),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.schedule_outlined, size: 13, color: accent),
-                    const SizedBox(width: 2),
-                    Text(
-                      _timeLeftText(listing.timeLeftAt(now)),
-                      style: AppTextStyles.badge.copyWith(color: accent),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.r9999),
-              child: SizedBox(
-                height: 8,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Container(
-                      color: status == ListingStatus.kadaluarsa
-                          ? AppColors.dangerSoft
-                          : AppColors.surfaceWarm,
-                    ),
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: isClosed && progress == 0 ? 1 : progress,
-                      child: Container(color: accent),
-                    ),
-                  ],
-                ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${_quantityText()} · $pickupPointName',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.cardSubtitle.copyWith(fontSize: 13),
+          ),
+          const Spacer(),
+          Row(
+            children: [
+              Expanded(child: _TimePill(status: status, text: _timeText())),
+              const SizedBox(width: 8),
+              _ClaimPill(
+                label: _actionLabel(),
+                enabled: !isClosed,
+                onTap: onTap,
               ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _quantityText() {
+    if (status == ListingStatus.habisDiklaim) return 'Habis';
+    return 'Sisa ${listing.quantityRemaining} ${listing.unit}';
+  }
+
+  String _actionLabel() => switch (status) {
+        ListingStatus.habisDiklaim => 'Habis',
+        ListingStatus.kadaluarsa => 'Usai',
+        _ => 'Klaim',
+      };
+
+  String _timeText() {
+    if (status == ListingStatus.kadaluarsa) return 'Waktu habis';
+    if (status == ListingStatus.habisDiklaim) return 'Selesai diambil';
+    final duration = listing.timeLeftAt(now);
+    if (duration == Duration.zero) return 'Waktu habis';
+    if (duration.inHours > 0) {
+      return '${duration.inHours}j ${duration.inMinutes % 60}m lagi';
+    }
+    return '${duration.inMinutes}m lagi';
+  }
+}
+
+/// Time-left pill. Neutral by default; amber only when the listing is urgent.
+class _TimePill extends StatelessWidget {
+  const _TimePill({required this.status, required this.text});
+
+  final ListingStatus status;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final urgent = status == ListingStatus.segeraHabis;
+    final color = urgent ? AppColors.amberDark : AppColors.textSecondary;
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: urgent ? AppColors.amberSoft : AppColors.neutralButton,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              urgent ? Icons.local_fire_department_rounded : Icons.schedule_rounded,
+              size: 13,
+              color: color,
             ),
-            const Spacer(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    isClosed
-                        ? status == ListingStatus.kadaluarsa
-                              ? 'Batas pengambilan usai'
-                              : 'Selesai diambil'
-                        : 'Rp0 (Donasi Canteen)',
-                    style: AppTextStyles.badge.copyWith(
-                      color: isClosed
-                          ? AppColors.textSecondary
-                          : AppColors.primaryDeep,
-                    ),
-                  ),
-                ),
-                _ActionButton(
-                  label: isClosed ? 'Tutup' : 'Klaim',
-                  enabled: !isClosed,
-                  onTap: onTap,
-                ),
-              ],
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.badge.copyWith(color: color),
+              ),
             ),
           ],
         ),
       ),
     );
   }
-
-  String _timeLeftText(Duration duration) {
-    if (duration == Duration.zero) return 'Waktu habis';
-    if (duration.inHours > 0) {
-      return 'Sisa ${duration.inHours}j ${duration.inMinutes % 60}m';
-    }
-    return 'Sisa ${duration.inMinutes}m';
-  }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
+/// Small Duolingo-style pill with a solid bottom edge that presses down.
+class _ClaimPill extends StatefulWidget {
+  const _ClaimPill({
     required this.label,
     required this.enabled,
     required this.onTap,
@@ -285,43 +227,52 @@ class _ActionButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_ClaimPill> createState() => _ClaimPillState();
+}
+
+class _ClaimPillState extends State<_ClaimPill> {
+  static const double _edge = 3;
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (widget.enabled) setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final enabled = widget.enabled;
     return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Container(
+      onTap: enabled ? widget.onTap : null,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 80),
+        curve: Curves.easeOut,
+        margin: const EdgeInsets.only(bottom: _edge),
+        transform: Matrix4.translationValues(0, _pressed ? _edge : 0, 0),
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 16),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: enabled ? AppColors.primary : AppColors.surfaceWarm,
+          color: enabled ? AppColors.primary : AppColors.neutralButton,
           borderRadius: BorderRadius.circular(AppRadius.r12),
-          boxShadow: enabled
+          boxShadow: enabled && !_pressed
               ? const [
                   BoxShadow(
                     color: AppColors.primaryDark,
                     blurRadius: 0,
-                    offset: Offset(0, 3),
+                    offset: Offset(0, _edge),
                   ),
                 ]
               : null,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: AppTextStyles.badge.copyWith(
-                color: enabled ? AppColors.surface : AppColors.slate,
-              ),
-            ),
-            if (enabled) ...[
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.arrow_forward_rounded,
-                size: 14,
-                color: AppColors.surface,
-              ),
-            ],
-          ],
+        child: Text(
+          widget.label,
+          style: AppTextStyles.button.copyWith(
+            fontSize: 13,
+            color: enabled ? AppColors.surface : AppColors.slate,
+          ),
         ),
       ),
     );

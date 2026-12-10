@@ -127,7 +127,7 @@ class ListingFormController extends ChangeNotifier {
         : FoodListing(
             id: 'food-${DateTime.now().microsecondsSinceEpoch}',
             donorId: kCurrentUserId,
-            donorName: 'Budi Santoso',
+            donorName: kCurrentUserName,
             name: _name.trim(),
             foodType: _foodType!,
             description: _description.trim(),

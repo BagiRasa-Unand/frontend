@@ -1,170 +1,117 @@
 import 'package:flutter/material.dart';
-import '../../../../core/network/api_config.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../donasi/presentation/widgets/food_photo.dart';
 import '../../data/map_listing.dart';
-import '../route_screen.dart';
 
-/// Draggable scrollable bottom sheet menampilkan daftar makanan yang dapat diselamatkan (Module C).
+/// Draggable sheet listing the donations shown on the map.
 class MapRescueBottomSheet extends StatelessWidget {
   const MapRescueBottomSheet({
     super.key,
     required this.listings,
     required this.selectedListingId,
+    required this.distanceOf,
     required this.onSelectListing,
-    required this.onCardTap,
+    required this.onOpenListing,
   });
 
   final List<MapListing> listings;
   final String? selectedListingId;
+
+  /// Real distance in meters, or null when the user's position is unknown.
+  final double? Function(MapListing listing) distanceOf;
   final ValueChanged<String> onSelectListing;
-  final ValueChanged<MapListing> onCardTap;
+  final ValueChanged<MapListing> onOpenListing;
+
+  static const double minSize = 0.16;
+  static const double midSize = 0.4;
 
   @override
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
-      initialChildSize: 0.36,
-      minChildSize: 0.14,
-      maxChildSize: 0.72,
+      initialChildSize: midSize,
+      minChildSize: minSize,
+      maxChildSize: 0.8,
       snap: true,
-      snapSizes: const [0.14, 0.36, 0.72],
+      snapSizes: const [minSize, midSize, 0.8],
       builder: (context, scrollController) {
         return Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(AppRadius.r28),
-            ),
-            border: Border.all(color: AppColors.border, width: 2),
+          decoration: const BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
             boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, -8),
-              ),
+              BoxShadow(color: AppColors.sheetShadow, blurRadius: 24, offset: Offset(0, -6)),
             ],
           ),
-          child: Column(
-            children: [
-              // 1. Drag Handle
-              const SizedBox(height: 12),
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: AppColors.handle,
-                    borderRadius: BorderRadius.circular(AppRadius.r9999),
+          child: CustomScrollView(
+            controller: scrollController,
+            slivers: [
+              SliverToBoxAdapter(child: _Header(count: listings.length)),
+              if (listings.isEmpty)
+                const SliverToBoxAdapter(child: _Empty())
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  sliver: SliverList.separated(
+                    itemCount: listings.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) {
+                      final item = listings[i];
+                      return _ListingCard(
+                        listing: item,
+                        distance: distanceOf(item),
+                        selected: item.id == selectedListingId,
+                        onTap: () {
+                          onSelectListing(item.id);
+                          onOpenListing(item);
+                        },
+                      );
+                    },
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-
-              // 2. Sheet Header Row
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.hub_rounded,
-                          color: AppColors.primary,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Titik Penyelamatan',
-                          style: AppTextStyles.heading.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.45,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.tealSoft,
-                        borderRadius: BorderRadius.circular(AppRadius.r9999),
-                        border: Border.all(
-                          color: AppColors.tealDeep.withValues(alpha: 0.2),
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        '${listings.length} Lokasi Aktif',
-                        style: AppTextStyles.chip.copyWith(
-                          color: AppColors.tealDeep,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // 3. Compact Listing Cards List
-              Expanded(
-                child: listings.isEmpty
-                    ? _buildEmptyState()
-                    : ListView.separated(
-                        controller: scrollController,
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                        itemCount: listings.length,
-                        separatorBuilder: (context, index) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final item = listings[index];
-                          final isSelected = item.id == selectedListingId;
-                          return _ListingCard(
-                            listing: item,
-                            isSelected: isSelected,
-                            onTap: () {
-                              onSelectListing(item.id);
-                              onCardTap(item);
-                            },
-                          );
-                        },
-                      ),
-              ),
             ],
           ),
         );
       },
     );
   }
+}
 
-  Widget _buildEmptyState() {
-    return Center(
+class _Header extends StatelessWidget {
+  const _Header({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset(
-            'assets/images/rasi_empty.png',
-            width: 72,
-            height: 72,
-            errorBuilder: (context, error, stackTrace) => const Icon(
-              Icons.search_off_rounded,
-              size: 48,
-              color: AppColors.slate,
+          Container(
+            width: 36,
+            height: 5,
+            decoration: BoxDecoration(
+              color: AppColors.handle,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Tidak ada makanan aktif',
-            style: AppTextStyles.heading.copyWith(fontSize: 14),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Coba ubah kata kunci atau filter pencarian.',
-            style: AppTextStyles.caption,
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  count == 0 ? 'Tidak ada donasi' : '$count donasi tersedia',
+                  style: AppTextStyles.sectionTitle,
+                ),
+              ),
+              // Required on every map screen.
+              Text('© OpenStreetMap contributors',
+                  style: AppTextStyles.caption.copyWith(fontSize: 10)),
+            ],
           ),
         ],
       ),
@@ -175,353 +122,134 @@ class MapRescueBottomSheet extends StatelessWidget {
 class _ListingCard extends StatelessWidget {
   const _ListingCard({
     required this.listing,
-    required this.isSelected,
+    required this.distance,
+    required this.selected,
     required this.onTap,
   });
 
   final MapListing listing;
-  final bool isSelected;
+  final double? distance;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final isUrgent = listing.status == MapListingStatus.segeraHabis;
+    final urgent = listing.status == MapListingStatus.segeraHabis;
+    final details = [
+      listing.pickupPointName,
+      if (distance != null) _distanceText(distance!),
+    ].where((s) => s.isNotEmpty).join(' · ');
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.r16),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.border,
-            width: 2,
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.r20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.r20),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.r20),
+            border: Border.all(
+                color: selected ? AppColors.primary : AppColors.surface, width: 2),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected ? AppColors.primaryDark : AppColors.border,
-              blurRadius: 0,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Left: Photo Thumbnail with tag badge
-            _buildThumbnail(isUrgent),
-
-            const SizedBox(width: 12),
-
-            // Right: Info Column
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Food Name
-                  Text(
-                    listing.name,
-                    style: AppTextStyles.cardTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-
-                  const SizedBox(height: 2),
-
-                  // Location & Distance
-                  Text(
-                    '${listing.pickupPointName} • ${listing.distanceText}',
-                    style: AppTextStyles.cardSubtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // Horizontal divider
-                  Container(
-                    height: 1,
-                    color: AppColors.border.withValues(alpha: 0.6),
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  // Bottom info row: Badges + Rute Button
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Badges
-                      Expanded(
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _buildPortionBadge(isUrgent),
-                            _buildTimeBadge(),
-                          ],
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.r14),
+                child: SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: listing.photoPath != null && listing.photoPath!.isNotEmpty
+                      ? buildFoodPhoto(listing.photoPath!)
+                      : const ColoredBox(
+                          color: AppColors.neutralButton,
+                          child: Icon(Icons.restaurant_rounded,
+                              size: 24, color: AppColors.slate),
                         ),
-                      ),
-
-                      const SizedBox(width: 8),
-
-                      // Rute Chunky Button
-                      _RouteChunkyButton(
-                        pickupPointId: listing.pickupPointId,
-                        pickupDeadline: listing.pickupDeadline,
-                        listingName: listing.name,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildThumbnail(bool isUrgent) {
-    // Tentukan apakah ada foto asli dari donasi
-    final photoUrl = listing.photoAsset;
-    final hasPhoto = photoUrl != null && photoUrl.isNotEmpty;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.r14),
-      child: Container(
-        width: 72,
-        height: 72,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceWarm,
-          borderRadius: BorderRadius.circular(AppRadius.r14),
-          border: Border.all(color: AppColors.border, width: 1),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Foto asli jika ada, fallback ke icon
-            if (hasPhoto)
-              _FoodPhoto(url: photoUrl)
-            else
-              Icon(
-                listing.categoryKey == 'snack'
-                    ? Icons.bakery_dining_rounded
-                    : Icons.lunch_dining_rounded,
-                size: 36,
-                color: isUrgent ? AppColors.amber : AppColors.primary,
-              ),
-
-            // Tag overlay in corner (tidak ditampilkan jika sudah ada foto)
-            if (!hasPhoto && listing.discountTag != null)
-              Positioned(
-                right: 4,
-                bottom: 4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(AppRadius.r4),
-                  ),
-                  child: Text(
-                    listing.discountTag!,
-                    style: AppTextStyles.photoTag.copyWith(
-                      color: listing.discountTag!.startsWith('-')
-                          ? AppColors.primary
-                          : AppColors.tealDeep,
-                    ),
-                  ),
                 ),
               ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(listing.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.cardTitle
+                            .copyWith(fontSize: 15, fontWeight: FontWeight.w800)),
+                    if (details.isNotEmpty)
+                      Text(details,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _Pill(
+                          text: 'Sisa ${listing.portionCount} porsi',
+                          urgent: urgent,
+                        ),
+                        const SizedBox(width: 6),
+                        Text('s.d. ${_clock(listing.pickupDeadline)}',
+                            style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildPortionBadge(bool isUrgent) {
-    final bgColor = isUrgent ? AppColors.amberSoft : AppColors.tealSoft;
-    final dotColor = isUrgent ? AppColors.amber : AppColors.tealDeep;
-    final textColor = isUrgent ? AppColors.amberDark : AppColors.tealDeep;
-    final label = isUrgent
-        ? 'Sisa ${listing.portionCount} porsi'
-        : 'Tersedia ${listing.portionCount} porsi';
+  String _distanceText(double meters) => meters >= 1000
+      ? '${(meters / 1000).toStringAsFixed(1)} km'
+      : '${meters.round()} m';
 
+  String _clock(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}.${t.minute.toString().padLeft(2, '0')}';
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.text, required this.urgent});
+
+  final String text;
+  final bool urgent;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = urgent ? AppColors.amberDark : AppColors.primaryDeep;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppRadius.r9999),
+        color: urgent ? AppColors.amberSoft : AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Text(text, style: AppTextStyles.badge.copyWith(color: color)),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      child: Column(
         children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: dotColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: AppTextStyles.pinBadge.copyWith(
-              color: textColor,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          Image.asset('assets/images/rasi_empty.png', width: 80, height: 80),
+          const SizedBox(height: 8),
+          Text('Coba kata lain atau ubah filter.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption.copyWith(fontSize: 13)),
         ],
-      ),
-    );
-  }
-
-  Widget _buildTimeBadge() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(
-          Icons.hourglass_top_rounded,
-          size: 12,
-          color: AppColors.textSecondary,
-        ),
-        const SizedBox(width: 2),
-        Text(
-          listing.timeLeft,
-          style: AppTextStyles.caption.copyWith(
-            fontWeight: FontWeight.w500,
-            fontSize: 11,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Widget untuk menampilkan foto makanan dari URL (network) dengan fallback icon.
-class _FoodPhoto extends StatelessWidget {
-  const _FoodPhoto({required this.url});
-
-  final String url;
-
-  bool get _isNetwork =>
-      url.startsWith('http://') || url.startsWith('https://');
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_isNetwork) {
-      return const SizedBox.shrink();
-    }
-
-    // Pastikan URL sudah lengkap (resolve jika path relatif)
-    final resolvedUrl = ApiConfig.resolveImageUrl(url) ?? url;
-
-    return Image.network(
-      resolvedUrl,
-      width: 72,
-      height: 72,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, _) => const Icon(
-        Icons.lunch_dining_rounded,
-        size: 36,
-        color: AppColors.primary,
-      ),
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return const Center(
-          child: SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColors.primary,
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _RouteChunkyButton extends StatefulWidget {
-  const _RouteChunkyButton({
-    required this.pickupPointId,
-    this.pickupDeadline,
-    this.listingName,
-  });
-
-  final String pickupPointId;
-  final DateTime? pickupDeadline;
-  final String? listingName;
-
-  @override
-  State<_RouteChunkyButton> createState() => _RouteChunkyButtonState();
-}
-
-class _RouteChunkyButtonState extends State<_RouteChunkyButton> {
-  bool _pressed = false;
-
-  void _handleTap() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => RouteScreen(
-          pickupPointId: widget.pickupPointId,
-          pickupDeadline: widget.pickupDeadline,
-          listingName: widget.listingName,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const double edge = 3;
-    final double yOffset = _pressed ? edge : 0;
-
-    return GestureDetector(
-      onTap: _handleTap,
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 60),
-        curve: Curves.easeOut,
-        margin: const EdgeInsets.only(bottom: edge),
-        transform: Matrix4.translationValues(0, yOffset, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.gpsIndigo,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          boxShadow: _pressed
-              ? const []
-              : const [
-                  BoxShadow(
-                    color: AppColors.indigoDark,
-                    blurRadius: 0,
-                    offset: Offset(0, edge),
-                  ),
-                ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.directions_rounded,
-              size: 13,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              'Rute',
-              style: AppTextStyles.miniButton,
-            ),
-          ],
-        ),
       ),
     );
   }

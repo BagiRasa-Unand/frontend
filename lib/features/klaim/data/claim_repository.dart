@@ -49,11 +49,37 @@ class ClaimRepository extends ChangeNotifier {
 
   // --- Queries ---
 
+  /// Finds a claim by its local [Claim.id] or by its server id
+  /// ([Claim.remoteId]), e.g. from a push notification.
   Claim? getById(String claimId) {
     for (final claim in _claims) {
-      if (claim.id == claimId) return claim;
+      if (claim.id == claimId || claim.remoteId == claimId) return claim;
     }
     return null;
+  }
+
+  /// Index of the local claim that represents server claim [remote], or -1.
+  int _indexOfServerClaim(Claim remote) {
+    final serverId = remote.remoteId ?? remote.id;
+    return _claims.indexWhere((c) => c.remoteId == serverId || c.id == serverId);
+  }
+
+  /// Replaces the claim at [index] with [remote] while keeping its local id.
+  /// Takes the server's state but keeps the local id and seq, and any field
+  /// the server response leaves empty (e.g. some endpoints omit the
+  /// recipient), so a sync never blanks out who claimed or what.
+  void _mergeServerClaim(int index, Claim remote) {
+    final local = _claims[index];
+    _claims[index] = remote.copyWith(
+      id: local.id,
+      remoteId: remote.remoteId ?? remote.id,
+      seq: local.seq,
+      listingId: remote.listingId.isEmpty ? local.listingId : null,
+      claimantId: remote.claimantId.isEmpty ? local.claimantId : null,
+      claimantName: remote.claimantName.isEmpty ? local.claimantName : null,
+      cancelReason: remote.cancelReason ?? local.cancelReason,
+      code: remote.code ?? local.code,
+    );
   }
 
   List<Claim> getByClaimant(String userId) {
@@ -84,6 +110,18 @@ class ClaimRepository extends ChangeNotifier {
       ..sort((a, b) => a.seq.compareTo(b.seq));
     return List.unmodifiable(list);
   }
+
+  /// Incoming claims on [donorId]'s donations that still need a decision.
+  int pendingIncomingCount(String donorId) => getIncomingFor(donorId)
+      .where((c) => c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre)
+      .length;
+
+  /// Claims on [listingId] still waiting (menunggu) or queued (antre).
+  int pendingCountFor(String listingId) => _claims
+      .where((c) =>
+          c.listingId == listingId &&
+          (c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre))
+      .length;
 
   int reservedFor(String listingId) {
     return _claims
@@ -239,7 +277,7 @@ class ClaimRepository extends ChangeNotifier {
     reconcile();
 
     // Kirim sinkronisasi ke backend API
-    _syncDecisionToBackend(claim.id, 'ACCEPT');
+    _syncDecisionToBackend(claim.remoteId, 'ACCEPT');
 
     return ClaimResult.success(accepted);
   }
@@ -275,7 +313,7 @@ class ClaimRepository extends ChangeNotifier {
     notifyListeners();
 
     // Kirim sinkronisasi ke backend API
-    _syncDecisionToBackend(claim.id, 'REJECT', reason: reason);
+    _syncDecisionToBackend(claim.remoteId, 'REJECT', reason: reason);
 
     return ClaimResult.success(rejected);
   }
@@ -306,7 +344,9 @@ class ClaimRepository extends ChangeNotifier {
     notifyListeners();
 
     // Kirim sinkronisasi ke backend API
-    _syncCancelToBackend(claim.id, reason: 'Dibatalkan oleh pemohon');
+    // If the claim is not on the server yet, the create-sync sends the cancel
+    // once the server id is known.
+    _syncCancelToBackend(claim.remoteId, reason: 'Dibatalkan oleh pemohon');
 
     return ClaimResult.success(cancelled);
   }
@@ -321,9 +361,9 @@ class ClaimRepository extends ChangeNotifier {
       bool hasChanges = false;
       if (myClaims != null && myClaims.isNotEmpty) {
         for (final item in myClaims) {
-          final idx = _claims.indexWhere((c) => c.id == item.id);
+          final idx = _indexOfServerClaim(item);
           if (idx != -1) {
-            _claims[idx] = item;
+            _mergeServerClaim(idx, item);
           } else {
             _claims.add(item);
           }
@@ -333,9 +373,9 @@ class ClaimRepository extends ChangeNotifier {
 
       if (incoming != null && incoming.isNotEmpty) {
         for (final item in incoming) {
-          final idx = _claims.indexWhere((c) => c.id == item.id);
+          final idx = _indexOfServerClaim(item);
           if (idx != -1) {
-            _claims[idx] = item;
+            _mergeServerClaim(idx, item);
           } else {
             _claims.add(item);
           }
@@ -361,12 +401,26 @@ class ClaimRepository extends ChangeNotifier {
         donationId: listingId,
         portionCount: quantity,
       );
-      if (backendClaim != null) {
-        final idx = _claims.indexWhere((c) => c.id == localClaim.id);
-        if (idx != -1) {
-          _claims[idx] = backendClaim;
-          notifyListeners();
-        }
+      if (backendClaim == null) return;
+      final idx = _claims.indexWhere((c) => c.id == localClaim.id);
+      if (idx == -1) return;
+
+      final current = _claims[idx];
+      final serverId = backendClaim.remoteId ?? backendClaim.id;
+      final changedLocally = current.status != localClaim.status;
+
+      // Keep the local id (screens and lookups hold it). Take the server id,
+      // code and — unless the user already acted on it — the server status.
+      _claims[idx] = current.copyWith(
+        remoteId: serverId,
+        code: backendClaim.code,
+        status: changedLocally ? null : backendClaim.status,
+      );
+      notifyListeners();
+
+      // Cancelled before the server knew the claim: send it now.
+      if (changedLocally && current.status == ClaimStatus.dibatalkan) {
+        _syncCancelToBackend(serverId, reason: current.cancelReason);
       }
     } catch (e) {
       debugPrint('⚠️ Error submit klaim ke backend: $e');
@@ -374,10 +428,12 @@ class ClaimRepository extends ChangeNotifier {
   }
 
   Future<void> _syncDecisionToBackend(
-    String claimId,
+    String? remoteId,
     String action, {
     String? reason,
   }) async {
+    if (remoteId == null) return; // local-only claim, nothing to sync
+    final claimId = remoteId;
     try {
       await apiService.decideClaim(
         claimId: claimId,
@@ -390,9 +446,11 @@ class ClaimRepository extends ChangeNotifier {
   }
 
   Future<void> _syncCancelToBackend(
-    String claimId, {
+    String? remoteId, {
     String? reason,
   }) async {
+    if (remoteId == null) return; // sent later by the create-sync
+    final claimId = remoteId;
     try {
       await apiService.cancelClaim(
         claimId: claimId,
@@ -407,7 +465,8 @@ class ClaimRepository extends ChangeNotifier {
     try {
       final verified = await apiService.verifyPickup(claimCode: claimCode);
       if (verified != null) {
-        _updateClaim(verified);
+        final idx = _indexOfServerClaim(verified);
+        if (idx != -1) _mergeServerClaim(idx, verified);
         notifyListeners();
         return true;
       }

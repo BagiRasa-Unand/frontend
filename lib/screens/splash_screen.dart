@@ -1,12 +1,16 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../core/theme/app_colors.dart';
-import '../core/widgets/main_shell.dart';
 
-/// Halaman Splash Screen BagiRasa
-/// Desain minimalis & clean dengan latar putih polos, logo langsung (tanpa border),
-/// dan efek transisi fade-in yang halus.
+import 'package:flutter/material.dart';
+
+import '../core/app_session.dart';
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_text_styles.dart';
+import '../core/widgets/main_shell.dart';
+import '../features/auth/presentation/login_screen.dart';
+
+/// Splash — animated logo, wordmark and one line, then a soft fade into the app
+/// (signed in) or the login screen.
+/// Tap anywhere to skip the wait.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -16,81 +20,63 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..forward();
 
-  // Animasi Smooth Fade-in
-  late final Animation<double> _logoFadeAnimation;
-  late final Animation<double> _textFadeAnimation;
-  late final Animation<double> _footerFadeAnimation;
+  Animation<double> _step(double begin, double end, Curve curve) =>
+      CurvedAnimation(
+        parent: _controller,
+        curve: Interval(begin, end, curve: curve),
+      );
 
-  Timer? _navigationTimer;
-  bool _hasNavigated = false;
+  // Soft green disc grows behind the logo, the logo pops in with a slight
+  // overshoot, then the wordmark rises and the footer fades in.
+  late final Animation<double> _disc = _step(0, 0.55, Curves.easeOutCubic);
+  late final Animation<double> _logoFade = _step(0.15, 0.4, Curves.easeOut);
+  late final Animation<double> _logoScale = Tween<double>(
+    begin: 0.6,
+    end: 1,
+  ).animate(_step(0.15, 0.7, Curves.easeOutBack));
+  late final Animation<double> _text = _step(0.5, 0.9, Curves.easeOutCubic);
+  late final Animation<Offset> _textSlide = Tween<Offset>(
+    begin: const Offset(0, 0.3),
+    end: Offset.zero,
+  ).animate(_text);
+  late final Animation<double> _footer = _step(0.7, 1, Curves.easeOut);
+
+  Timer? _timer;
+  bool _navigated = false;
 
   @override
   void initState() {
     super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
-
-    // Fade-in halus untuk logo
-    _logoFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.65, curve: Curves.easeIn),
-      ),
-    );
-
-    // Fade-in halus untuk teks judul & tagline
-    _textFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.3, 0.85, curve: Curves.easeIn),
-      ),
-    );
-
-    // Fade-in untuk elemen bawah
-    _footerFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.6, 1.0, curve: Curves.easeIn),
-      ),
-    );
-
-    // Jalankan animasi fade-in
-    _controller.forward();
-
-    // Berpindah otomatis ke beranda setelah 2.8 detik
-    _navigationTimer = Timer(const Duration(milliseconds: 2800), _navigateToHome);
+    _timer = Timer(const Duration(milliseconds: 2400), _goHome);
   }
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
+    _timer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  void _navigateToHome() {
-    if (_hasNavigated || !mounted) return;
-    _hasNavigated = true;
-
+  Future<void> _goHome() async {
+    if (_navigated) return;
+    _navigated = true;
+    // The session was restored in main() before the app started.
+    final signedIn = kBypassAuth || AppSession.instance.isSignedIn;
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 600),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const MainShell(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(
-            opacity: CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeInOut,
-            ),
-            child: child,
-          );
-        },
+        transitionDuration: const Duration(milliseconds: 450),
+        pageBuilder: (_, _, _) =>
+            signedIn ? const MainShell() : const LoginScreen(),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        ),
       ),
     );
   }
@@ -98,193 +84,115 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white, // Latar belakang putih bersih
+      backgroundColor: AppColors.surface,
       body: GestureDetector(
-        onTap: _navigateToHome, // Tap layar di mana saja untuk lewati langsung
+        onTap: _goHome,
         behavior: HitTestBehavior.opaque,
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Column(
-              children: [
-                // ── Area Tengah (Logo Langsung + Judul + Tagline) ───────────
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      physics: const NeverScrollableScrollPhysics(),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // 1. Logo Langsung (Tanpa Border / Box, Fade-in Halus)
-                          _buildAnimatedLogo(),
-
-                          const SizedBox(height: 20),
-
-                          // 2. Judul BagiRasa
-                          _buildBrandTitle(),
-
-                          const SizedBox(height: 10),
-
-                          // 3. Tagline Bersih
-                          _buildTagline(),
-                        ],
-                      ),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 200,
+                          height: 200,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              ScaleTransition(
+                                scale: _disc,
+                                child: Container(
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                              FadeTransition(
+                                opacity: _logoFade,
+                                child: ScaleTransition(
+                                  scale: _logoScale,
+                                  child: Image.asset(
+                                    // 480px mark cut from assets/logo.png (6250px,
+                                    // 5.7 MB, white wordmark), which stays the
+                                    // launcher icon source.
+                                    'assets/images/logo_splash.png',
+                                    width: 140,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.volunteer_activism_rounded,
+                                      size: 72,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        FadeTransition(
+                          opacity: _text,
+                          child: SlideTransition(
+                            position: _textSlide,
+                            child: Column(
+                              children: [
+                                Text.rich(
+                                  const TextSpan(
+                                    children: [
+                                      TextSpan(text: 'Bagi'),
+                                      TextSpan(
+                                        text: 'Rasa',
+                                        style: TextStyle(
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  style: AppTextStyles.largeTitle.copyWith(
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Makanan berlebih di kampus, sampai ke yang membutuhkan.',
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.body.copyWith(
+                                    fontSize: 15,
+                                    height: 1.45,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-
-                // ── Area Bawah (Responsif & Anti-Overflow) ───────────────────
-                _buildFooter(),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── Logo Project Langsung (Tanpa Kotak/Border, Fade-in) ─────────────────────
-  Widget _buildAnimatedLogo() {
-    return FadeTransition(
-      opacity: _logoFadeAnimation,
-      child: Image.asset(
-        'assets/logo.png',
-        width: 135,
-        height: 135,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => const Icon(
-          Icons.volunteer_activism_rounded,
-          size: 72,
-          color: AppColors.primary,
-        ),
-      ),
-    );
-  }
-
-  // ── Judul Aplikasi: BagiRasa ────────────────────────────────────────────────
-  Widget _buildBrandTitle() {
-    return FadeTransition(
-      opacity: _textFadeAnimation,
-      child: RichText(
-        textAlign: TextAlign.center,
-        text: TextSpan(
-          style: GoogleFonts.nunitoSans(
-            fontSize: 36,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.8,
-            color: AppColors.textPrimary,
-          ),
-          children: const [
-            TextSpan(text: 'Bagi'),
-            TextSpan(
-              text: 'Rasa',
-              style: TextStyle(color: AppColors.primary),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Tagline Pendukung ────────────────────────────────────────────────────────
-  Widget _buildTagline() {
-    return FadeTransition(
-      opacity: _textFadeAnimation,
-      child: Text(
-        'Selamatkan porsi berlebih, salurkan rasa penuh kebaikan di kampus.',
-        textAlign: TextAlign.center,
-        style: GoogleFonts.nunitoSans(
-          fontSize: 14.5,
-          height: 1.5,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-
-  // ── Footer Bawah Bersih ──────────────────────────────────────────────────────
-  Widget _buildFooter() {
-    return FadeTransition(
-      opacity: _footerFadeAnimation,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // 3 Titik Indikator Animasi Pulsa Halus
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(3, (index) {
-              return AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  final delay = index * 0.25;
-                  final progress = (_controller.value + delay) % 1.0;
-                  final opacity = 0.25 + (progress * 0.75);
-
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 3.5),
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primary.withValues(alpha: opacity),
-                    ),
-                  );
-                },
-              );
-            }),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Teks Kredensial SDG (FittedBox agar bebas overflow di layar apa pun)
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildSdgItem('SDG 2', 'Tanpa Kelaparan'),
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  width: 3.5,
-                  height: 3.5,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.border,
+              ),
+              FadeTransition(
+                opacity: _footer,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                  child: Text(
+                    'SDG 2 Tanpa Kelaparan\nSDG 12 Konsumsi Bertanggung Jawab',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption.copyWith(fontSize: 12),
                   ),
                 ),
-                _buildSdgItem('SDG 12', 'Konsumsi Bertanggung Jawab'),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
-    );
-  }
-
-  Widget _buildSdgItem(String code, String desc) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          code,
-          style: GoogleFonts.nunitoSans(
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            color: AppColors.brownDeep,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          '• $desc',
-          style: GoogleFonts.nunitoSans(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
     );
   }
 }

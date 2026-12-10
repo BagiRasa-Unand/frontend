@@ -7,8 +7,8 @@ import '../data/claim_repository.dart';
 
 /// Variant tampilan callout pada bottom sheet Form Klaim.
 enum ClaimFormVariant {
-  normal,  // Varian A: Stok Tersedia / Menunggu Persetujuan Stan
-  queue,   // Varian B: Masuk Antrean
+  normal, // Varian A: Stok Tersedia / Menunggu Persetujuan Stan
+  queue, // Varian B: Masuk Antrean
   blocked, // Varian C: Terkunci karena klaim aktif sudah ada
 }
 
@@ -19,9 +19,9 @@ class ClaimFormController extends ChangeNotifier {
     required this.claimRepository,
     int initialQuantity = 1,
   }) : _quantity = initialQuantity.clamp(
-          1,
-          listing.quantityRemaining > 0 ? listing.quantityRemaining : 1,
-        );
+         1,
+         listing.quantityRemaining > 0 ? listing.quantityRemaining : 1,
+       );
 
   final FoodListing listing;
   final ClaimRepository claimRepository;
@@ -38,12 +38,11 @@ class ClaimFormController extends ChangeNotifier {
   int get maxQuantity {
     // Maksimal 2 porsi per klaim agar makanan bisa terbagi merata
     const int hardCap = 2;
-    final stockLimit = listing.quantityRemaining > 0 ? listing.quantityRemaining : 1;
+    final stockLimit = listing.quantityRemaining > 0
+        ? listing.quantityRemaining
+        : 1;
     return stockLimit < hardCap ? stockLimit : hardCap;
   }
-
-  /// Setiap porsi menghemat sekitar 1.4 kg jejak karbon CO2.
-  double get carbonSavedKg => _quantity * 1.4;
 
   /// Mengetahui apakah pengguna saat ini sudah memiliki klaim aktif di listing ini.
   bool get hasActiveClaim =>

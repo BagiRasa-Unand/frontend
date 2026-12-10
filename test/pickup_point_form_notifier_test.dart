@@ -14,9 +14,18 @@ void main() {
       expect(notifier.address, isEmpty);
       expect(notifier.openTime, '13:00');
       expect(notifier.closeTime, '16:30');
-      expect(notifier.latitude, kCampusCenterLat);
-      expect(notifier.longitude, kCampusCenterLng);
+      expect(notifier.latitude, isNull);
+      expect(notifier.longitude, isNull);
       expect(notifier.autoActivate, isTrue);
+    });
+
+    test('Validation fails when no pin has been set in create mode', () {
+      final notifier = PickupPointFormNotifier();
+      notifier.setName('Kantin Sisfo');
+      notifier.setAddress('Gedung FTI');
+
+      expect(notifier.validate(), isFalse);
+      expect(notifier.pinError, 'Silakan tentukan titik lokasi pada peta');
     });
 
     test('Initializes with prefilled values in edit mode', () {
@@ -74,6 +83,7 @@ void main() {
       notifier.setAddress('Gedung FTI');
       notifier.setOpenTime(const TimeOfDay(hour: 10, minute: 0));
       notifier.setCloseTime(const TimeOfDay(hour: 16, minute: 0));
+      notifier.setPin(kCampusCenterLat, kCampusCenterLng);
 
       final isValid = notifier.validate();
 
@@ -93,6 +103,7 @@ void main() {
       notifier.setAddress('Gedung Baru');
       notifier.setOpenTime(const TimeOfDay(hour: 8, minute: 0));
       notifier.setCloseTime(const TimeOfDay(hour: 15, minute: 0));
+      notifier.setPin(kCampusCenterLat, kCampusCenterLng);
 
       final saved = notifier.save(repo);
 

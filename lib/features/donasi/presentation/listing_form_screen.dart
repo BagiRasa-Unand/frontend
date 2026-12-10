@@ -9,6 +9,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/chunky_button.dart';
+import '../../../core/widgets/form_widgets.dart';
+import '../../lokasi/data/pickup_point.dart';
 import '../../lokasi/data/pickup_point_repository.dart';
 import '../../lokasi/presentation/pickup_point_form_screen.dart';
 import '../data/food_listing.dart';
@@ -17,6 +19,8 @@ import '../logic/listing_form_controller.dart';
 import 'widgets/food_photo.dart';
 import 'widgets/photo_source_sheet.dart';
 
+/// Form Tambah/Ubah Donasi — grouped sections like Form Titik Pengambilan:
+/// photo, name & notes, type, portions, deadline, pickup point, one save.
 class ListingFormScreen extends StatelessWidget {
   const ListingFormScreen({super.key, this.listing});
 
@@ -39,31 +43,31 @@ class _ListingFormBody extends StatefulWidget {
 }
 
 class _ListingFormBodyState extends State<_ListingFormBody> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _descriptionController;
+  late final TextEditingController _name;
+  late final TextEditingController _description;
   final ImagePicker _imagePicker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
-    final controller = context.read<ListingFormController>();
-    _nameController = TextEditingController(text: controller.name)
-      ..addListener(() => controller.setName(_nameController.text));
-    _descriptionController = TextEditingController(text: controller.description)
-      ..addListener(
-        () => controller.setDescription(_descriptionController.text),
-      );
+    final c = context.read<ListingFormController>();
+    _name = TextEditingController(text: c.name);
+    _description = TextEditingController(text: c.description);
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
+    _name.dispose();
+    _description.dispose();
     super.dispose();
   }
 
-  Future<void> _pickPhoto(ImageSource source) async {
-    final controller = context.read<ListingFormController>();
+  ListingFormController get _controller => context.read<ListingFormController>();
+
+  Future<void> _pickPhoto() async {
+    final source = await showPhotoSourceSheet(context, title: 'Tambah foto makanan');
+    if (source == null || !mounted) return;
+    final controller = _controller;
     try {
       final picked = await _imagePicker.pickImage(
         source: source,
@@ -73,1017 +77,486 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
       );
       if (picked == null || !mounted) return;
 
-      final fileSize = await picked.length();
-      if (fileSize > 5 * 1024 * 1024) {
-        _showPhotoError('Ukuran foto maksimal 5 MB.');
+      if (await picked.length() > 5 * 1024 * 1024) {
+        _showMessage('Ukuran foto maksimal 5 MB.');
         return;
       }
-
       final extension = picked.name.split('.').last.toLowerCase();
       final mimeType = picked.mimeType?.toLowerCase();
-      final isSupported =
-          extension == 'jpg' ||
-          extension == 'jpeg' ||
-          extension == 'png' ||
+      final supported = ['jpg', 'jpeg', 'png'].contains(extension) ||
           mimeType == 'image/jpeg' ||
           mimeType == 'image/png';
-      if (!isSupported) {
-        _showPhotoError('Format foto harus JPG atau PNG.');
+      if (!supported) {
+        _showMessage('Format foto harus JPG atau PNG.');
         return;
       }
 
-      final photoPath = kIsWeb
+      controller.setPhotoPath(kIsWeb
           ? 'data:${mimeType ?? 'image/jpeg'};base64,${base64Encode(await picked.readAsBytes())}'
-          : picked.path;
-      controller.setPhotoPath(photoPath);
+          : picked.path);
     } catch (_) {
       if (!mounted) return;
-      _showPhotoError(
-        source == ImageSource.camera
-            ? 'Tidak bisa mengakses kamera.'
-            : 'Tidak bisa membuka galeri.',
-      );
+      _showMessage(source == ImageSource.camera
+          ? 'Tidak bisa mengakses kamera.'
+          : 'Tidak bisa membuka galeri.');
     }
   }
 
-  void _showPhotoError(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _showPhotoSourceSheet() async {
-    final source = await showPhotoSourceSheet(context);
-    if (source != null && mounted) {
-      await _pickPhoto(source);
-    }
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _pickDeadline() async {
-    final controller = context.read<ListingFormController>();
-    final current =
-        controller.expiresAt ?? DateTime.now().add(const Duration(hours: 1));
+    final controller = _controller;
+    final now = DateTime.now();
+    final current = controller.expiresAt ?? now.add(const Duration(hours: 1));
     final date = await showDatePicker(
       context: context,
-      initialDate: current.isBefore(DateTime.now()) ? DateTime.now() : current,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) => _pickerTheme(context, child),
+      initialDate: current.isBefore(now) ? now : current,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
     );
     if (date == null || !mounted) return;
-
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(current),
-      builder: (context, child) => _pickerTheme(context, child),
     );
     if (time == null || !mounted) return;
-
-    controller.setExpiresAt(
-      DateTime(date.year, date.month, date.day, time.hour, time.minute),
-    );
-  }
-
-  Theme _pickerTheme(BuildContext context, Widget? child) {
-    return Theme(
-      data: Theme.of(context).copyWith(
-        colorScheme: const ColorScheme.light(
-          primary: AppColors.primary,
-          onPrimary: AppColors.surface,
-          surface: AppColors.surface,
-          onSurface: AppColors.textPrimary,
-        ),
-      ),
-      child: child!,
-    );
+    controller.setExpiresAt(DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }
 
   void _save() {
-    final controller = context.read<ListingFormController>();
+    final controller = _controller;
     if (!controller.validate(DateTime.now())) return;
-
-    final repository = context.read<FoodListingRepository>();
     final messenger = ScaffoldMessenger.of(context);
-    controller.save(repository);
+    controller.save(context.read<FoodListingRepository>());
     Navigator.of(context).pop();
-    messenger.showSnackBar(const SnackBar(content: Text('Listing disimpan')));
-  }
-
-  Future<void> _openPickupPointForm() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const PickupPointFormScreen()));
+    messenger.showSnackBar(SnackBar(
+      content: Text(controller.isEdit ? 'Perubahan disimpan' : 'Donasi dibagikan'),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.watch<ListingFormController>();
-    final pickupPoints = context.watch<PickupPointRepository>().getAll();
-    final isEdit = controller.isEdit;
+    final c = context.watch<ListingFormController>();
+    // Only active points can take new donations (see "Aktifkan sekarang" on
+    // the pickup point form); keep the current one when editing.
+    final points = context
+        .watch<PickupPointRepository>()
+        .getAll()
+        .where((p) => p.status == PickupPointStatus.aktif || p.id == c.pickupPointId)
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Column(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            _FormHeader(
-              title: isEdit ? 'Ubah Listing' : 'Buat Listing',
+            FormTopBar(
+              title: c.isEdit ? 'Ubah donasi' : 'Donasi baru',
               onBack: () => Navigator.of(context).pop(),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _FormMeta(),
-                    const SizedBox(height: 16),
-                    _PhotoField(
-                      photoPath: controller.photoPath,
-                      onTap: _showPhotoSourceSheet,
-                    ),
-                    const SizedBox(height: 18),
-                    _FieldLabel(label: 'Nama Makanan', required: true),
-                    const SizedBox(height: 4),
-                    _TextField(
-                      controller: _nameController,
-                      hintText: 'Contoh: Nasi Kotak Ayam Penyet',
-                      errorText: controller.nameError,
-                    ),
-                    const SizedBox(height: 18),
-                    _FieldLabel(
-                      label: 'Jenis Makanan',
-                      required: true,
-                      trailing: 'Pilih satu kategori',
-                    ),
-                    const SizedBox(height: 8),
-                    _FoodTypeGrid(controller: controller),
-                    if (controller.foodTypeError != null)
-                      _ErrorText(controller.foodTypeError!),
-                    const SizedBox(height: 18),
-                    _QuantityField(controller: controller),
-                    const SizedBox(height: 18),
-                    _FieldLabel(
-                      label: 'Batas Waktu Pengambilan',
-                      required: true,
-                    ),
-                    const SizedBox(height: 4),
-                    _DeadlineField(
-                      value: controller.expiresAt,
-                      errorText: controller.expiresAtError,
-                      onTap: _pickDeadline,
-                    ),
-                    const SizedBox(height: 18),
-                    _PickupPointField(
-                      controller: controller,
-                      pickupPoints: pickupPoints,
-                      onAdd: _openPickupPointForm,
-                    ),
-                    const SizedBox(height: 18),
-                    _FieldLabel(
-                      label: 'Catatan Tambahan',
-                      trailing: '(Opsional)',
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: _descriptionController,
-                      minLines: 3,
-                      maxLines: 4,
-                      style: AppTextStyles.body,
-                      decoration: _inputDecoration(
-                        hintText: 'Contoh: Harap bawa wadah/Tupperware sendiri.\nAmbil langsung di meja stan kasir.',
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const _TipCard(),
-                    const SizedBox(height: 18),
-                    ChunkyButton(
-                      label: isEdit
-                          ? 'SIMPAN PERUBAHAN'
-                          : 'SIMPAN & BAGIKAN DONASI',
-                      onTap: _save,
-                      icon: const Icon(
-                        Icons.volunteer_activism_outlined,
-                        size: 18,
-                        color: AppColors.surface,
-                      ),
-                      height: 56,
-                      borderRadius: AppRadius.r16,
-                    ),
-                    const SizedBox(height: 10),
-                    ChunkyButton(
-                      label: 'BATALKAN',
-                      onTap: () => Navigator.of(context).pop(),
-                      variant: ChunkyButtonVariant.neutral,
-                      shadowColor: AppColors.border,
-                      textColor: AppColors.textPrimary,
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: 15,
-                        color: AppColors.textSecondary,
-                      ),
-                      height: 48,
-                      borderRadius: AppRadius.r16,
-                    ),
-                  ],
+            const SizedBox(height: 20),
+            FormSection(
+              title: 'Foto',
+              trailing: 'Opsional',
+              child: FormPhotoTile(
+                emptyLabel: 'Tambah foto makanan',
+                preview: c.photoPath == null
+                    ? null
+                    : buildFoodPhoto(c.photoPath!,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity),
+                onPick: _pickPhoto,
+                onRemove: () => c.setPhotoPath(null),
+              ),
+            ),
+            FormSection(
+              title: 'Makanan',
+              child: FormGroup(children: [
+                FormTextRow(
+                  label: 'Nama',
+                  hint: 'Contoh: Nasi kotak ayam penyet',
+                  controller: _name,
+                  onChanged: c.setName,
+                  error: c.nameError,
+                ),
+                FormTextRow(
+                  label: 'Catatan (opsional)',
+                  hint: 'Contoh: bawa wadah sendiri, ambil di kasir',
+                  controller: _description,
+                  onChanged: c.setDescription,
+                  maxLines: 3,
+                ),
+              ]),
+            ),
+            FormSection(
+              title: 'Jenis',
+              error: c.foodTypeError,
+              child: _FoodTypeGrid(selected: c.foodType, onSelect: c.setFoodType),
+            ),
+            FormSection(
+              title: 'Jumlah porsi',
+              error: c.quantityError,
+              child: _QuantityCard(controller: c),
+            ),
+            FormSection(
+              title: 'Batas ambil',
+              error: c.expiresAtError,
+              child: FormGroup(children: [
+                FormValueRow(
+                  label: 'Ambil sebelum',
+                  value: c.expiresAt == null ? 'Pilih waktu' : _deadlineText(c.expiresAt!),
+                  placeholder: c.expiresAt == null,
+                  hasError: c.expiresAtError != null,
+                  onTap: _pickDeadline,
+                ),
+              ]),
+            ),
+            FormSection(
+              title: 'Titik pengambilan',
+              error: c.pickupPointError,
+              child: _PickupPointPicker(
+                points: points,
+                selectedId: c.pickupPointId,
+                onSelect: c.setPickupPoint,
+                onAdd: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PickupPointFormScreen()),
                 ),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _FormHeader extends StatelessWidget {
-  const _FormHeader({required this.title, required this.onBack});
-
-  final String title;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: AppColors.background.withValues(alpha: 0.96),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.border,
-            blurRadius: 8,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          const SizedBox(width: 4),
-          Expanded(child: Text(title, style: AppTextStyles.heading)),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryDeep,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              size: 17,
-              color: AppColors.surface,
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: ChunkyButton(
+              label: c.isEdit ? 'Simpan perubahan' : 'Bagikan donasi',
+              height: 54,
+              borderRadius: AppRadius.r14,
+              onTap: _save,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
-}
 
-class _FormMeta extends StatelessWidget {
-  const _FormMeta();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: AppColors.tealDeep,
-            borderRadius: BorderRadius.circular(AppRadius.r9999),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.tealDark,
-                blurRadius: 0,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.volunteer_activism_outlined,
-                size: 14,
-                color: AppColors.surface,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                'DONASI MAKANAN',
-                style: AppTextStyles.badge.copyWith(
-                  color: AppColors.surface,
-                  letterSpacing: 0.55,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+  String _deadlineText(DateTime value) {
+    final now = DateTime.now();
+    final time =
+        '${value.hour.toString().padLeft(2, '0')}.${value.minute.toString().padLeft(2, '0')}';
+    bool sameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
+    if (sameDay(value, now)) return 'Hari ini, $time';
+    if (sameDay(value, now.add(const Duration(days: 1)))) return 'Besok, $time';
+    return '${value.day}/${value.month}, $time';
   }
 }
 
-class _PhotoField extends StatelessWidget {
-  const _PhotoField({required this.photoPath, required this.onTap});
-
-  final String? photoPath;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            _FieldLabel(label: 'Foto Makanan', required: true),
-            Text('Foto riil & mengunggah selera', style: AppTextStyles.caption),
-          ],
-        ),
-        const SizedBox(height: 6),
-        GestureDetector(
-          onTap: onTap,
-          child: CustomPaint(
-            painter: _DashedBorderPainter(),
-            child: Container(
-              height: 176,
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.r16),
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.border,
-                    blurRadius: 0,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: photoPath == null
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt_outlined,
-                            size: 24,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Ambil foto makanan',
-                          style: AppTextStyles.heading,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Atau pilih dari galeri ponselmu (Maks. 5 MB)',
-                          style: AppTextStyles.caption,
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceWarm,
-                            borderRadius: BorderRadius.circular(
-                              AppRadius.r9999,
-                            ),
-                          ),
-                          child: Text(
-                            'Membantu menarik minat penyelamat pangan',
-                            style: AppTextStyles.badge.copyWith(
-                              color: AppColors.brownMid,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.r12),
-                      child: _photoPreview(photoPath!),
-                    ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _photoPreview(String path) {
-    return buildFoodPhoto(
-      path,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-    );
-  }
-}
-
+/// 2×2 Duolingo-style tiles; the selected one is green with a 3D edge.
 class _FoodTypeGrid extends StatelessWidget {
-  const _FoodTypeGrid({required this.controller});
+  const _FoodTypeGrid({required this.selected, required this.onSelect});
 
-  final ListingFormController controller;
+  final FoodType? selected;
+  final ValueChanged<FoodType> onSelect;
+
+  static const Map<FoodType, (String, String, IconData)> _types = {
+    FoodType.makananBerat: ('Makanan berat', 'Nasi, lauk, mie', Icons.lunch_dining_rounded),
+    FoodType.camilan: ('Camilan', 'Kue, roti, gorengan', Icons.bakery_dining_rounded),
+    FoodType.minuman: ('Minuman', 'Jus, teh, kopi', Icons.local_cafe_rounded),
+    FoodType.lainnya: ('Lainnya', 'Buah, bahan segar', Icons.category_rounded),
+  };
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 12,
-      childAspectRatio: 167 / 60,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: FoodType.values.map((type) {
-        final selected = controller.foodType == type;
-        return GestureDetector(
-          onTap: () => controller.setFoodType(type),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primarySoft : AppColors.surface,
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.border,
-                width: 2,
-              ),
-              borderRadius: BorderRadius.circular(AppRadius.r16),
-              boxShadow: [
-                BoxShadow(
-                  color: selected ? AppColors.primary : AppColors.border,
-                  blurRadius: 0,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  _foodTypeIcon(type),
-                  size: 18,
-                  color: selected ? AppColors.primary : AppColors.tealDeep,
-                ),
-                const SizedBox(width: 8),
+    final entries = _types.entries.toList();
+    return Column(
+      children: [
+        for (var row = 0; row < 2; row++) ...[
+          if (row > 0) const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var col = 0; col < 2; col++) ...[
+                if (col > 0) const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _foodTypeLabel(type),
-                        style: AppTextStyles.badge.copyWith(
-                          color: selected
-                              ? AppColors.primaryDark
-                              : AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        _foodTypeHint(type),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(fontSize: 11),
-                      ),
-                    ],
+                  child: _TypeTile(
+                    label: entries[row * 2 + col].value.$1,
+                    hint: entries[row * 2 + col].value.$2,
+                    icon: entries[row * 2 + col].value.$3,
+                    selected: selected == entries[row * 2 + col].key,
+                    onTap: () => onSelect(entries[row * 2 + col].key),
                   ),
                 ),
               ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  IconData _foodTypeIcon(FoodType type) => switch (type) {
-    FoodType.makananBerat => Icons.lunch_dining_outlined,
-    FoodType.camilan => Icons.bakery_dining_outlined,
-    FoodType.minuman => Icons.local_cafe_outlined,
-    FoodType.lainnya => Icons.category_outlined,
-  };
-
-  String _foodTypeLabel(FoodType type) => switch (type) {
-    FoodType.makananBerat => 'Makanan Berat',
-    FoodType.camilan => 'Camilan / Roti',
-    FoodType.minuman => 'Minuman',
-    FoodType.lainnya => 'Lainnya',
-  };
-
-  String _foodTypeHint(FoodType type) => switch (type) {
-    FoodType.makananBerat => 'Nasi, lauk, mie',
-    FoodType.camilan => 'Kue, gorengan',
-    FoodType.minuman => 'Jus, teh, kopi',
-    FoodType.lainnya => 'Bahan segar, buah',
-  };
-}
-
-class _QuantityField extends StatelessWidget {
-  const _QuantityField({required this.controller});
-
-  final ListingFormController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(
-          color: controller.quantityError == null
-              ? AppColors.border
-              : AppColors.error,
-          width: 2,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.r16),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.border,
-            blurRadius: 0,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _FieldLabel(label: 'Jumlah Porsi', required: true),
-                  Text(
-                    'Tersedia untuk dibagikan',
-                    style: AppTextStyles.caption,
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  _StepperButton(
-                    icon: Icons.remove,
-                    onTap: controller.decreaseQuantity,
-                    enabled:
-                        controller.quantityTotal > controller.minimumQuantity,
-                  ),
-                  SizedBox(
-                    width: 56,
-                    child: Column(
-                      children: [
-                        Text(
-                          '${controller.quantityTotal}',
-                          style: AppTextStyles.modalTitle.copyWith(
-                            color: AppColors.primaryDark,
-                          ),
-                        ),
-                        Text(
-                          'porsi',
-                          style: AppTextStyles.badge.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _StepperButton(
-                    icon: Icons.add,
-                    onTap: controller.increaseQuantity,
-                    enabled: controller.quantityTotal < 999,
-                    primary: true,
-                  ),
-                ],
-              ),
             ],
           ),
-          const SizedBox(height: 8),
-          const Divider(height: 1),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(
-                Icons.favorite_border_rounded,
-                size: 17,
-                color: AppColors.tealDeep,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  controller.isEdit && controller.claimedQuantity > 0
-                      ? '${controller.claimedQuantity} porsi sudah diklaim'
-                      : 'Setiap porsi sangat berharga untuk teman kampusmu.',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.tealDeep,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (controller.quantityError != null)
-            _ErrorText(controller.quantityError!),
         ],
-      ),
+      ],
     );
   }
 }
 
-class _StepperButton extends StatelessWidget {
-  const _StepperButton({
+class _TypeTile extends StatelessWidget {
+  const _TypeTile({
+    required this.label,
+    required this.hint,
     required this.icon,
+    required this.selected,
     required this.onTap,
-    required this.enabled,
-    this.primary = false,
   });
 
+  final String label;
+  final String hint;
   final IconData icon;
+  final bool selected;
   final VoidCallback onTap;
-  final bool enabled;
-  final bool primary;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Container(
-        width: 44,
-        height: 44,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        margin: const EdgeInsets.only(bottom: 3),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         decoration: BoxDecoration(
-          color: primary ? AppColors.primary : AppColors.surfaceWarm,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
+          color: selected ? AppColors.primarySoft : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.r16),
+          border: Border.all(
+              color: selected ? AppColors.primary : AppColors.surface, width: 2),
           boxShadow: [
             BoxShadow(
-              color: primary ? AppColors.primaryDark : AppColors.border,
+              color: selected ? AppColors.primaryDark : AppColors.border,
               blurRadius: 0,
-              offset: const Offset(0, 2),
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-        child: Icon(
-          icon,
-          color: primary ? AppColors.surface : AppColors.textPrimary,
-        ),
-      ),
-    );
-  }
-}
-
-class _DeadlineField extends StatelessWidget {
-  const _DeadlineField({
-    required this.value,
-    required this.errorText,
-    required this.onTap,
-  });
-
-  final DateTime? value;
-  final String? errorText;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(
-                color: errorText == null ? AppColors.border : AppColors.error,
-                width: 2,
-              ),
-              borderRadius: BorderRadius.circular(AppRadius.r16),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.border,
-                  blurRadius: 0,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.schedule_outlined, color: AppColors.tealDeep),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    _format(value),
-                    style: AppTextStyles.body.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  color: AppColors.textSecondary,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (errorText != null) _ErrorText(errorText!),
-      ],
-    );
-  }
-
-  String _format(DateTime? value) {
-    if (value == null) return 'Pilih batas waktu pengambilan';
-    final date =
-        '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
-    final time =
-        '${value.hour.toString().padLeft(2, '0')}.${value.minute.toString().padLeft(2, '0')} WIB';
-    return '$date, $time';
-  }
-}
-
-class _PickupPointField extends StatelessWidget {
-  const _PickupPointField({
-    required this.controller,
-    required this.pickupPoints,
-    required this.onAdd,
-  });
-
-  final ListingFormController controller;
-  final List<dynamic> pickupPoints;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Row(
           children: [
-            _FieldLabel(label: 'Titik Pengambilan', required: true),
-            GestureDetector(
-              onTap: onAdd,
-              child: Row(
+            Icon(icon, size: 22, color: selected ? AppColors.primaryDeep : AppColors.slate),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.add_location_alt_outlined,
-                    size: 15,
-                    color: AppColors.tealDeep,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '+ Tambah titik baru',
-                    style: AppTextStyles.badge.copyWith(
-                      color: AppColors.tealDeep,
-                    ),
-                  ),
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.cardTitle.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: selected ? AppColors.primaryDeep : AppColors.textPrimary,
+                      )),
+                  Text(hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption.copyWith(fontSize: 12)),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        if (pickupPoints.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceWarm,
-              borderRadius: BorderRadius.circular(AppRadius.r16),
-              border: Border.all(color: AppColors.border, width: 2),
-            ),
-            child: Text(
-              'Belum ada titik pengambilan. Tambahkan titik baru.',
-              style: AppTextStyles.caption,
-            ),
-          )
-        else
-          DropdownButtonFormField<String>(
-            initialValue: controller.pickupPointId,
-            isExpanded: true,
-            decoration: _inputDecoration(
-              prefixIcon: Icons.location_on_outlined,
-              errorText: controller.pickupPointError,
-            ),
-            hint: Text('Pilih titik pengambilan', style: AppTextStyles.body),
-            items: pickupPoints.map<DropdownMenuItem<String>>((point) {
-              return DropdownMenuItem<String>(
-                value: point.id as String,
-                child: Text(
-                  point.name as String,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-            }).toList(),
-            onChanged: controller.setPickupPoint,
-          ),
-        if (pickupPoints.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'Lokasi yang mudah diakses mahasiswa saat pergantian jam kuliah.',
-              style: AppTextStyles.caption,
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
 
-class _TipCard extends StatelessWidget {
-  const _TipCard();
+class _QuantityCard extends StatelessWidget {
+  const _QuantityCard({required this.controller});
+
+  final ListingFormController controller;
 
   @override
   Widget build(BuildContext context) {
+    final c = controller;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border.all(color: AppColors.border, width: 2),
         borderRadius: BorderRadius.circular(AppRadius.r16),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.border,
-            blurRadius: 0,
-            offset: Offset(0, 3),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _RoundStepButton(
+                icon: Icons.remove_rounded,
+                tooltip: 'Kurangi',
+                enabled: c.quantityTotal > c.minimumQuantity,
+                onTap: c.decreaseQuantity,
+              ),
+              SizedBox(
+                width: 110,
+                child: Text('${c.quantityTotal}',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.largeTitle.copyWith(fontSize: 44, height: 1)),
+              ),
+              _RoundStepButton(
+                icon: Icons.add_rounded,
+                tooltip: 'Tambah',
+                enabled: c.quantityTotal < 999,
+                onTap: c.increaseQuantity,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            c.isEdit && c.claimedQuantity > 0
+                ? '${c.claimedQuantity} porsi sudah diklaim, jadi minimal ${c.minimumQuantity}.'
+                : 'porsi',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption.copyWith(fontSize: 13),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: AppColors.reward.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(AppRadius.r16),
-            ),
-            child: Image.asset('assets/images/rasi_worried.png'),
+    );
+  }
+}
+
+/// Round outlined button with a solid bottom edge that presses down.
+class _RoundStepButton extends StatefulWidget {
+  const _RoundStepButton({
+    required this.icon,
+    required this.tooltip,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  State<_RoundStepButton> createState() => _RoundStepButtonState();
+}
+
+class _RoundStepButtonState extends State<_RoundStepButton> {
+  static const double _edge = 3;
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (widget.enabled) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.tooltip,
+      child: GestureDetector(
+        onTap: widget.enabled ? widget.onTap : null,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: 52,
+          height: 52,
+          margin: const EdgeInsets.only(bottom: _edge),
+          transform: Matrix4.translationValues(0, _pressed ? _edge : 0, 0),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border, width: 2),
+            boxShadow: _pressed
+                ? null
+                : const [
+                    BoxShadow(color: AppColors.border, blurRadius: 0, offset: Offset(0, _edge)),
+                  ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          child: Icon(widget.icon,
+              size: 26,
+              color: widget.enabled ? AppColors.textPrimary : AppColors.border),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pickup points as a single-choice list with a checkmark, plus "add new".
+class _PickupPointPicker extends StatelessWidget {
+  const _PickupPointPicker({
+    required this.points,
+    required this.selectedId,
+    required this.onSelect,
+    required this.onAdd,
+  });
+
+  final List<PickupPoint> points;
+  final String? selectedId;
+  final ValueChanged<String?> onSelect;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return FormGroup(
+      dividerIndent: 52,
+      children: [
+        for (final point in points)
+          InkWell(
+            onTap: () => onSelect(point.id),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Row(
+                children: [
+                  Icon(
+                    selectedId == point.id
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 22,
+                    color: selectedId == point.id ? AppColors.primary : AppColors.border,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(point.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.cardTitle
+                                .copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+                        Text(point.address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        InkWell(
+          onTap: onAdd,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Row(
               children: [
-                Text('Pesan Sahabat Rasi', style: AppTextStyles.body),
-                Text(
-                  '"Pastikan makanan masih higienis dan layak konsumsi ya! Kamu baru saja menyelamatkan bumi hari ini."',
-                  style: AppTextStyles.caption,
-                ),
+                const Icon(Icons.add_circle_outline_rounded,
+                    size: 22, color: AppColors.primaryDeep),
+                const SizedBox(width: 14),
+                Text('Tambah titik baru',
+                    style: AppTextStyles.cardTitle.copyWith(
+                        fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primaryDeep)),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel({
-    required this.label,
-    this.required = false,
-    this.trailing,
-  });
-
-  final String label;
-  final bool required;
-  final String? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text.rich(
-          TextSpan(
-            text: label,
-            style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
-            children: required
-                ? [
-                    const TextSpan(
-                      text: ' *',
-                      style: TextStyle(color: AppColors.error),
-                    ),
-                  ]
-                : null,
-          ),
         ),
-        if (trailing != null) Text(trailing!, style: AppTextStyles.caption),
       ],
     );
   }
-}
-
-class _TextField extends StatelessWidget {
-  const _TextField({
-    required this.controller,
-    required this.hintText,
-    this.errorText,
-  });
-
-  final TextEditingController controller;
-  final String hintText;
-  final String? errorText;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      style: AppTextStyles.body,
-      decoration: _inputDecoration(hintText: hintText, errorText: errorText),
-    );
-  }
-}
-
-class _ErrorText extends StatelessWidget {
-  const _ErrorText(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, top: 4),
-      child: Text(
-        message,
-        style: AppTextStyles.caption.copyWith(color: AppColors.error),
-      ),
-    );
-  }
-}
-
-InputDecoration _inputDecoration({
-  String? hintText,
-  String? errorText,
-  IconData? prefixIcon,
-}) {
-  final border = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.r16),
-    borderSide: BorderSide(
-      color: errorText == null ? AppColors.border : AppColors.error,
-      width: 2,
-    ),
-  );
-  return InputDecoration(
-    hintText: hintText,
-    hintStyle: AppTextStyles.body.copyWith(color: AppColors.slate),
-    prefixIcon: prefixIcon == null
-        ? null
-        : Icon(prefixIcon, color: AppColors.primary),
-    filled: true,
-    fillColor: AppColors.surface,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    border: border,
-    enabledBorder: border,
-    focusedBorder: border.copyWith(
-      borderSide: const BorderSide(color: AppColors.primary, width: 2),
-    ),
-    errorText: errorText,
-    errorStyle: AppTextStyles.caption.copyWith(color: AppColors.error),
-  );
-}
-
-class _DashedBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final path = Path();
-    const dash = 7.0;
-    const gap = 5.0;
-    final rect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(AppRadius.r16),
-    );
-    final outline = Path()..addRRect(rect);
-    final metrics = outline.computeMetrics();
-    for (final metric in metrics) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        path.addPath(
-          metric.extractPath(
-            distance,
-            (distance + dash).clamp(0, metric.length),
-          ),
-          Offset.zero,
-        );
-        distance += dash + gap;
-      }
-    }
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

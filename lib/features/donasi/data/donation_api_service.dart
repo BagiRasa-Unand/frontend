@@ -32,7 +32,7 @@ class DonationApiService {
       );
 
       debugPrint('📡 [FE ➔ BE] Memuat daftar donasi dari: $uri');
-      final res = await _client.get(uri).timeout(ApiConfig.timeout);
+      final res = await _client.get(uri, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -94,7 +94,8 @@ class DonationApiService {
       final isBase64 = cleanPath.startsWith('data:image/');
 
       if (isLocalFile || isBase64) {
-        final request = http.MultipartRequest('POST', uri);
+        final request = http.MultipartRequest('POST', uri)
+          ..headers.addAll(ApiConfig.headers());
         request.fields['title'] = listing.name;
         request.fields['description'] = listing.description;
         request.fields['categoryId'] = categoryId.toString();
@@ -149,7 +150,7 @@ class DonationApiService {
         // Fallback JSON request biasa jika tanpa file gambar
         final res = await _client.post(
           uri,
-          headers: {'Content-Type': 'application/json'},
+          headers: ApiConfig.headers(json: true),
           body: jsonEncode(listing.toJson()),
         ).timeout(ApiConfig.timeout);
 
@@ -175,7 +176,7 @@ class DonationApiService {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/${listing.id}');
       final res = await _client.put(
         uri,
-        headers: {'Content-Type': 'application/json'},
+        headers: ApiConfig.headers(json: true),
         body: jsonEncode(listing.toJson()),
       ).timeout(ApiConfig.timeout);
 
@@ -195,7 +196,7 @@ class DonationApiService {
   Future<bool> cancelDonation(String id) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/$id/cancel');
-      final res = await _client.patch(uri).timeout(ApiConfig.timeout);
+      final res = await _client.patch(uri, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
       return res.statusCode == 200;
     } catch (e) {
       debugPrint('⚠️ [Network Error] Gagal cancel donasi ke backend: $e');
@@ -207,15 +208,16 @@ class DonationApiService {
   Future<DonorStats?> getStats() async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/stats');
-      final res = await _client.get(uri).timeout(ApiConfig.timeout);
+      final res = await _client.get(uri, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         final data = decoded['data'];
         if (data != null) {
           return DonorStats(
-            totalSaved: data['savedPortions'] as int? ?? 0,
+            // Field names from donasi.service.js getStats.
+            totalSaved: data['totalSaved'] as int? ?? 0,
             totalListings: data['totalListings'] as int? ?? 0,
-            expiredCount: data['expiredDonations'] as int? ?? 0,
+            expiredCount: data['expiredCount'] as int? ?? 0,
           );
         }
       }

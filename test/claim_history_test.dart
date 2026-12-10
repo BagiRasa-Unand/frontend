@@ -14,6 +14,8 @@ import 'package:first_project/features/lokasi/data/pickup_point.dart';
 import 'package:first_project/features/lokasi/data/pickup_point_repository.dart';
 import 'package:first_project/features/notifikasi/data/notification_repository.dart';
 
+import 'helpers/fake_donation_api.dart';
+
 void main() {
   final now = DateTime(2026, 10, 18, 12, 0);
 
@@ -52,7 +54,7 @@ void main() {
 
   group('ClaimHistoryController Logic', () {
     test('computes totalAcceptedQuantity, level, carbon savings and filters claims correctly', () {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -109,9 +111,9 @@ void main() {
 
       // totalSaved = 2 + 3 = 5
       expect(controller.totalSaved, 5);
-      expect(controller.carbonSavedKg, 5 * 0.4);
       expect(controller.level, 1);
       expect(controller.remainingToNextLevel, 1); // target 6, remaining 1
+      expect(controller.levelProgress, closeTo(5 / 6, 0.001));
 
       // Counts per filter
       expect(controller.countFor(ClaimHistoryFilter.semua), 4);
@@ -134,15 +136,11 @@ void main() {
       expect(controller.claims.length, 1);
       expect(controller.claims.first.status, ClaimStatus.dibatalkan);
 
-      // Empty preview mode
-      controller.setShowEmptyPreview(true);
-      expect(controller.claims.isEmpty, isTrue);
-
       controller.dispose();
     });
 
     test('updates automatically when ClaimRepository changes', () {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -191,7 +189,7 @@ void main() {
     }
 
     testWidgets('renders header, summary card, filter chips, and card list', (tester) async {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -219,20 +217,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Header
-      expect(find.text('BAGIRASA'), findsOneWidget);
-      expect(find.text('Riwayat Klaim'), findsOneWidget);
+      expect(find.text('Riwayat klaim'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // View switcher
-      expect(find.text('Daftar Riwayat'), findsOneWidget);
-      expect(find.text('Pratinjau Kosong'), findsOneWidget);
-
-      // Summary Card
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('Porsi'), findsWidgets);
-      expect(find.text('Total porsi pangan terselamatkan'), findsOneWidget);
-      expect(find.text('Penyelamat Pangan Aktif'), findsOneWidget);
-      expect(find.textContaining('kg emisi karbon'), findsOneWidget);
+      // Progress card
+      expect(find.text('2 porsi'), findsOneWidget);
+      expect(find.text('makanan sudah kamu selamatkan'), findsOneWidget);
+      expect(find.text('Level 1'), findsOneWidget);
+      expect(find.text('4 porsi lagi ke Level 2'), findsOneWidget);
 
       // Filter chips
       expect(find.text('Semua'), findsOneWidget);
@@ -244,8 +236,8 @@ void main() {
       expect(find.text('Nasi Ayam Bakar'), findsOneWidget);
     });
 
-    testWidgets('empty state displays when Pratinjau Kosong is tapped', (tester) async {
-      final foodRepo = FoodListingRepository();
+    testWidgets('empty state shows until a claim exists', (tester) async {
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -259,8 +251,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Initially empty because no claims exist
-      expect(find.text('Belum Ada Riwayat Klaim'), findsOneWidget);
-      expect(find.text('Semua makanan surplus yang pernah kamu klaim akan tercatat rapi di sini.'), findsOneWidget);
+      expect(find.text('Belum ada riwayat klaim'), findsOneWidget);
+      expect(find.text('Semua makanan yang pernah kamu klaim akan tercatat di sini.'), findsOneWidget);
 
       // Add a claim
       final l1 = makeListing(id: 'food-1', name: 'Paket Aneka Jajan');
@@ -275,23 +267,11 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('Paket Aneka Jajan'), findsOneWidget);
-      expect(find.text('Belum Ada Riwayat Klaim'), findsNothing);
-
-      // Tap "Pratinjau Kosong"
-      await tester.tap(find.text('Pratinjau Kosong'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Belum Ada Riwayat Klaim'), findsOneWidget);
-
-      // Tap back to "Daftar Riwayat"
-      await tester.tap(find.text('Daftar Riwayat'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Paket Aneka Jajan'), findsOneWidget);
+      expect(find.text('Belum ada riwayat klaim'), findsNothing);
     });
 
     testWidgets('MainShell has Riwayat Klaim Saya entry in Profil tab', (tester) async {
-      final foodRepo = FoodListingRepository();
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
       final notifRepo = NotificationRepository();
@@ -311,13 +291,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Riwayat Klaim Saya'), findsOneWidget);
+      expect(find.text('Riwayat klaim'), findsOneWidget);
 
       // Tap button and verify navigation to ClaimHistoryScreen
-      await tester.tap(find.text('Riwayat Klaim Saya'));
+      await tester.tap(find.text('Riwayat klaim'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Riwayat Klaim'), findsOneWidget);
+      expect(find.text('Riwayat klaim'), findsOneWidget);
     });
   });
 }

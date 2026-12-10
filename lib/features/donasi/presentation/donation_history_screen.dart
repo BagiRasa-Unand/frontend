@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../lokasi/data/pickup_point_repository.dart';
 import '../data/food_listing.dart';
 import '../data/food_listing_repository.dart';
@@ -12,6 +13,8 @@ import 'listing_detail_screen.dart';
 import 'widgets/food_photo.dart';
 import 'widgets/status_badge.dart';
 
+/// Riwayat donasi — three real numbers, status filters, and every listing
+/// this donor has published with how much of it was shared.
 class DonationHistoryScreen extends StatelessWidget {
   const DonationHistoryScreen({super.key});
 
@@ -28,53 +31,74 @@ class DonationHistoryScreen extends StatelessWidget {
 class _DonationHistoryBody extends StatelessWidget {
   const _DonationHistoryBody();
 
+  static const Map<DonationHistoryFilter, String> _filterLabels = {
+    DonationHistoryFilter.semua: 'Semua',
+    DonationHistoryFilter.tersedia: 'Tersedia',
+    DonationHistoryFilter.habisDiklaim: 'Habis diklaim',
+    DonationHistoryFilter.kadaluarsa: 'Kedaluwarsa',
+  };
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<DonationHistoryController>();
     final stats = controller.stats;
     final listings = controller.listings;
+    final pickupPoints = context.read<PickupPointRepository>();
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            const SliverToBoxAdapter(child: _HistoryHeader()),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _StatsRow(stats: stats),
-                  const SizedBox(height: 12),
-                  const _DonorLevelCard(),
-                  const SizedBox(height: 16),
-                  _FilterSwitcher(controller: controller),
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: FormTopBar(title: '', onBack: () => Navigator.of(context).pop()),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                children: [
+                  Text('Riwayat donasi', style: AppTextStyles.largeTitle),
+                  const SizedBox(height: 20),
+                  _StatsCard(stats: stats),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: 38,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      children: [
+                        for (final entry in _filterLabels.entries)
+                          _FilterChip(
+                            label: entry.value,
+                            count: controller.countFor(entry.key),
+                            selected: controller.filter == entry.key,
+                            onTap: () => controller.setFilter(entry.key),
+                          ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   if (listings.isEmpty)
-                    const _EmptyHistory()
+                    _EmptyHistory(filtered: controller.filter != DonationHistoryFilter.semua)
                   else
-                    ...listings.map(
-                      (listing) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                    for (final listing in listings)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
                         child: _HistoryCard(
                           listing: listing,
                           now: controller.now,
                           pickupPointName:
-                              context
-                                  .read<PickupPointRepository>()
-                                  .getById(listing.pickupPointId)
-                                  ?.name ??
-                              'Titik pengambilan',
+                              pickupPoints.getById(listing.pickupPointId)?.name,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  ListingDetailScreen(listingId: listing.id),
+                              builder: (_) => ListingDetailScreen(listingId: listing.id),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ]),
+                ],
               ),
             ),
           ],
@@ -84,333 +108,27 @@ class _DonationHistoryBody extends StatelessWidget {
   }
 }
 
-class _HistoryHeader extends StatelessWidget {
-  const _HistoryHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      color: AppColors.background.withValues(alpha: 0.96),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('BAGIRASA', style: AppTextStyles.overline),
-                Text('Riwayat Donasi', style: AppTextStyles.heading),
-              ],
-            ),
-          ),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryDeep,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              size: 17,
-              color: AppColors.surface,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.stats});
+class _StatsCard extends StatelessWidget {
+  const _StatsCard({required this.stats});
 
   final DonorStats stats;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _StatCard(
-            value: stats.totalSaved,
-            label: 'Porsi Berkah',
-            icon: Icons.volunteer_activism_outlined,
-            fill: AppColors.warningSoft,
-            iconColor: AppColors.warningText,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCard(
-            value: stats.totalListings,
-            label: 'Listing Terbit',
-            icon: Icons.inventory_2_outlined,
-            fill: AppColors.primarySoft,
-            iconColor: AppColors.primary,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatCard(
-            value: stats.expiredCount,
-            label: 'Terlewat',
-            icon: Icons.hourglass_empty_rounded,
-            fill: AppColors.dangerSoft,
-            iconColor: AppColors.danger,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.value,
-    required this.label,
-    required this.icon,
-    required this.fill,
-    required this.iconColor,
-  });
-
-  final int value;
-  final String label;
-  final IconData icon;
-  final Color fill;
-  final Color iconColor;
-
-  @override
-  Widget build(BuildContext context) {
     return Container(
-      height: 103,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(AppRadius.r16),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.border,
-            blurRadius: 0,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: AppColors.surface.withValues(alpha: 0.8),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 16, color: iconColor),
-          ),
-          Text(
-            '$value',
-            style: AppTextStyles.modalTitle.copyWith(
-              color: iconColor == AppColors.danger
-                  ? AppColors.dangerDark
-                  : AppColors.brownDark,
-            ),
-          ),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.badge.copyWith(fontSize: 10, color: iconColor),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DonorLevelCard extends StatelessWidget {
-  const _DonorLevelCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.r16),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.border,
-            blurRadius: 0,
-            offset: Offset(0, 3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(AppRadius.r20),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.reward.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(AppRadius.r12),
-            ),
-            child: const Icon(
-              Icons.emoji_events_outlined,
-              color: AppColors.amberDark,
-              size: 19,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text('PERINGKAT DONATUR', style: AppTextStyles.overline),
-                    const SizedBox(width: 4),
-                    _SmallPill(label: 'Lv. 4'),
-                  ],
-                ),
-                Text(
-                  'Pahlawan Pangan Teladan Kampus',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: AppColors.textSecondary,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterSwitcher extends StatelessWidget {
-  const _FilterSwitcher({required this.controller});
-
-  final DonationHistoryController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          height: 36,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppColors.pillNeutral,
-            borderRadius: BorderRadius.circular(AppRadius.r16),
-          ),
-          child: Row(
-            children: [
-              _ViewPill(
-                label: 'Daftar Donasi',
-                icon: Icons.list_alt_rounded,
-                selected: true,
-              ),
-              _ViewPill(
-                label: 'Pratinjau Kosong',
-                icon: Icons.sentiment_neutral_outlined,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 36,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              _HistoryFilterChip(
-                controller: controller,
-                value: DonationHistoryFilter.semua,
-                label: 'Semua',
-              ),
-              _HistoryFilterChip(
-                controller: controller,
-                value: DonationHistoryFilter.tersedia,
-                label: 'Tersedia',
-              ),
-              _HistoryFilterChip(
-                controller: controller,
-                value: DonationHistoryFilter.habisDiklaim,
-                label: 'Habis Diklaim',
-              ),
-              _HistoryFilterChip(
-                controller: controller,
-                value: DonationHistoryFilter.kadaluarsa,
-                label: 'Kadaluarsa',
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ViewPill extends StatelessWidget {
-  const _ViewPill({
-    required this.label,
-    required this.icon,
-    this.selected = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        height: 28,
-        decoration: BoxDecoration(
-          color: selected ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.r12),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: AppColors.border,
-                    blurRadius: 0,
-                    offset: Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
+      child: IntrinsicHeight(
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 13,
-              color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: AppTextStyles.badge.copyWith(
-                color: selected
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
-              ),
-            ),
+            _Stat(value: stats.totalSaved, label: 'porsi dibagikan'),
+            const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+            _Stat(value: stats.totalListings, label: 'donasi'),
+            const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+            _Stat(value: stats.expiredCount, label: 'kedaluwarsa'),
           ],
         ),
       ),
@@ -418,43 +136,68 @@ class _ViewPill extends StatelessWidget {
   }
 }
 
-class _HistoryFilterChip extends StatelessWidget {
-  const _HistoryFilterChip({
-    required this.controller,
-    required this.value,
-    required this.label,
-  });
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
 
-  final DonationHistoryController controller;
-  final DonationHistoryFilter value;
+  final int value;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    final selected = controller.filter == value;
+    return Expanded(
+      child: Column(
+        children: [
+          Text('$value',
+              style: AppTextStyles.largeTitle.copyWith(fontSize: 26, height: 1.1)),
+          const SizedBox(height: 2),
+          Text(label, style: AppTextStyles.caption.copyWith(fontSize: 13)),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? AppColors.surface : AppColors.textPrimary;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: () => controller.setFilter(value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.r9999),
-            boxShadow: [
-              BoxShadow(
-                color: selected ? AppColors.primaryDark : AppColors.border,
-                blurRadius: 0,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              '$label (${controller.countFor(value)})',
-              style: AppTextStyles.chip.copyWith(
-                color: selected ? AppColors.surface : AppColors.textSecondary,
-              ),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? AppColors.textPrimary : AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: label),
+                TextSpan(
+                  text: '  $count',
+                  style: TextStyle(
+                      color: selected ? AppColors.handle : AppColors.slate),
+                ),
+              ]),
+              style: AppTextStyles.chip.copyWith(fontSize: 13, color: fg),
             ),
           ),
         ),
@@ -473,148 +216,97 @@ class _HistoryCard extends StatelessWidget {
 
   final FoodListing listing;
   final DateTime now;
-  final String pickupPointName;
+  final String? pickupPointName;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final status = listing.statusAt(now);
-    final muted = status == ListingStatus.kadaluarsa;
-    final accent = muted ? AppColors.danger : AppColors.teal;
-    final progress = listing.quantityTotal == 0
-        ? 0.0
-        : (listing.claimedQuantity / listing.quantityTotal)
-              .clamp(0.0, 1.0)
-              .toDouble();
+    final expired = status == ListingStatus.kadaluarsa;
+    final shared = listing.claimedQuantity;
+    final total = listing.quantityTotal;
+    final progress = total == 0 ? 0.0 : (shared / total).clamp(0.0, 1.0).toDouble();
+    // Date first: long pickup point names would otherwise hide it.
+    final subtitle = [
+      _dateText(listing.createdAt),
+      if (pickupPointName != null && pickupPointName!.isNotEmpty) pickupPointName!,
+    ].join(' · ');
 
-    return Opacity(
-      opacity: muted ? 0.9 : 1,
-      child: GestureDetector(
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.r20),
+      child: InkWell(
         onTap: onTap,
-        child: Container(
+        borderRadius: BorderRadius.circular(AppRadius.r20),
+        child: Padding(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.r20),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.border,
-                blurRadius: 0,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
           child: Column(
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _HistoryPhoto(path: listing.photoPath, muted: muted),
-                  const SizedBox(width: 12),
-                  Expanded(
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.r14),
                     child: SizedBox(
-                      height: 80,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              StatusBadge(status: status, compact: true),
-                              Flexible(
-                                child: Text(
-                                  _dateText(listing.createdAt),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.caption,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            listing.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.cardTitle.copyWith(
-                              fontSize: 18,
+                      width: 60,
+                      height: 60,
+                      child: listing.photoPath != null && listing.photoPath!.isNotEmpty
+                          ? Opacity(
+                              opacity: expired ? 0.6 : 1,
+                              child: buildFoodPhoto(listing.photoPath!),
+                            )
+                          : const ColoredBox(
+                              color: AppColors.neutralButton,
+                              child: Icon(Icons.restaurant_rounded,
+                                  size: 24, color: AppColors.slate),
                             ),
-                          ),
-                          const Spacer(),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.storefront_outlined,
-                                size: 12,
-                                color: muted
-                                    ? AppColors.danger
-                                    : AppColors.primaryDeep,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  pickupPointName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.caption,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: muted
-                      ? AppColors.dangerSoft.withValues(alpha: 0.7)
-                      : AppColors.creamSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          muted ? 'Waktu habis' : 'Distribusi Makanan',
-                          style: AppTextStyles.badge.copyWith(color: accent),
-                        ),
-                        Text(
-                          muted
-                              ? '${listing.claimedQuantity} porsi terlewat'
-                              : '${listing.claimedQuantity} / ${listing.quantityTotal} porsi habis terbagi',
-                          style: AppTextStyles.badge.copyWith(
-                            color: muted
-                                ? AppColors.dangerDark
-                                : AppColors.textPrimary,
-                          ),
-                        ),
+                        Text(listing.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.cardTitle
+                                .copyWith(fontSize: 15, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                        const SizedBox(height: 6),
+                        StatusBadge(status: status, compact: true),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.r9999),
-                      child: SizedBox(
-                        height: 8,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Container(color: AppColors.border),
-                            FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: progress,
-                              child: Container(color: accent),
-                            ),
-                          ],
-                        ),
-                      ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '$shared dari $total porsi dibagikan',
+                      style: AppTextStyles.caption
+                          .copyWith(fontSize: 13, color: AppColors.textPrimary),
                     ),
-                  ],
+                  ),
+                  if (expired && listing.quantityRemaining > 0)
+                    Text('${listing.quantityRemaining} tidak terambil',
+                        style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                  backgroundColor: AppColors.neutralButton,
+                  color: expired ? AppColors.slate : AppColors.primary,
                 ),
               ),
             ],
@@ -625,113 +317,40 @@ class _HistoryCard extends StatelessWidget {
   }
 
   String _dateText(DateTime date) {
-    final nowDate = DateTime.now();
-    if (date.year == nowDate.year &&
-        date.month == nowDate.month &&
-        date.day == nowDate.day) {
-      return 'Hari ini, ${_time(date)}';
-    }
-    final yesterday = nowDate.subtract(const Duration(days: 1));
-    if (date.year == yesterday.year &&
-        date.month == yesterday.month &&
-        date.day == yesterday.day) {
-      return 'Kemarin, ${_time(date)}';
-    }
-    return '${date.day} ${_month(date.month)} ${date.year}';
-  }
-
-  String _time(DateTime date) =>
-      '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-
-  String _month(int month) => const [
-    '',
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ][month];
-}
-
-class _HistoryPhoto extends StatelessWidget {
-  const _HistoryPhoto({required this.path, required this.muted});
-
-  final String? path;
-  final bool muted;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.r14),
-      child: SizedBox(
-        width: 80,
-        height: 80,
-        child: path == null
-            ? Container(
-                color: AppColors.surfaceWarm,
-                child: Icon(
-                  Icons.restaurant_rounded,
-                  size: 30,
-                  color: muted ? AppColors.slate : AppColors.primary,
-                ),
-              )
-            : buildFoodPhoto(path!),
-      ),
-    );
-  }
-}
-
-class _SmallPill extends StatelessWidget {
-  const _SmallPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(AppRadius.r9999),
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.badge.copyWith(
-          fontSize: 10,
-          color: AppColors.primaryDeep,
-        ),
-      ),
-    );
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(date.year, date.month, date.day);
+    final diff = today.difference(day).inDays;
+    final time =
+        '${date.hour.toString().padLeft(2, '0')}.${date.minute.toString().padLeft(2, '0')}';
+    if (diff == 0) return 'Hari ini, $time';
+    if (diff == 1) return 'Kemarin, $time';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 }
 
 class _EmptyHistory extends StatelessWidget {
-  const _EmptyHistory();
+  const _EmptyHistory({required this.filtered});
+
+  final bool filtered;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 80),
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
       child: Column(
         children: [
-          Image.asset('assets/images/rasi_empty.png', width: 132, height: 132),
+          Image.asset('assets/images/rasi_empty.png', width: 112, height: 112),
           const SizedBox(height: 16),
-          Text(
-            'Belum ada donasi di sini',
-            style: AppTextStyles.heading,
-            textAlign: TextAlign.center,
-          ),
+          Text(filtered ? 'Tidak ada di kategori ini' : 'Belum ada donasi',
+              style: AppTextStyles.sectionTitle, textAlign: TextAlign.center),
           const SizedBox(height: 6),
           Text(
-            'Listing donasimu akan muncul di halaman ini setelah dibuat.',
-            style: AppTextStyles.caption,
+            filtered
+                ? 'Coba kategori lain.'
+                : 'Donasi yang kamu buat akan tercatat di sini.',
+            style: AppTextStyles.caption.copyWith(fontSize: 14),
             textAlign: TextAlign.center,
           ),
         ],

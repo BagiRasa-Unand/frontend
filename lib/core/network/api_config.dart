@@ -1,6 +1,8 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import '../app_session.dart';
+
 class ApiConfig {
   static String? _customHost;
 
@@ -39,6 +41,15 @@ class ApiConfig {
       return '$host$url';
     }
     return '$host/$url';
+  }
+
+  /// Request headers with the signed-in user's bearer token, when any.
+  static Map<String, String> headers({bool json = false}) {
+    final token = AppSession.instance.accessToken;
+    return {
+      if (json) 'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
   }
 
   static const Duration timeout = Duration(seconds: 6);

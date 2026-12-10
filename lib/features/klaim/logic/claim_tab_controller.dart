@@ -72,11 +72,7 @@ class ClaimTabController extends ChangeNotifier {
 
   int get mySavedPortions => claimRepo.totalAcceptedQuantity(kCurrentUserId);
 
-  int get incomingPendingCount {
-    return claimRepo.getIncomingFor(kCurrentUserId).where((c) {
-      return c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre;
-    }).length;
-  }
+  int get incomingPendingCount => claimRepo.pendingIncomingCount(kCurrentUserId);
 
   List<Claim> get myClaims {
     if (_simulateEmpty) return const [];

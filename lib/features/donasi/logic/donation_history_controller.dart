@@ -27,32 +27,24 @@ class DonationHistoryController extends ChangeNotifier {
   DonationHistoryFilter get filter => _filter;
   DonorStats get stats => repository.statsFor(kCurrentUserId);
 
-  List<FoodListing> get listings {
-    final items = repository.getByDonor(kCurrentUserId).where((listing) {
-      final status = listing.statusAt(_now);
-      return switch (_filter) {
-        DonationHistoryFilter.semua => true,
-        DonationHistoryFilter.tersedia =>
-          status == ListingStatus.tersedia || status == ListingStatus.segeraHabis,
-        DonationHistoryFilter.habisDiklaim => status == ListingStatus.habisDiklaim,
-        DonationHistoryFilter.kadaluarsa => status == ListingStatus.kadaluarsa,
-      };
-    }).toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return items;
-  }
+  List<FoodListing> get listings => repository
+      .getByDonor(kCurrentUserId)
+      .where((listing) => _matches(listing, _filter))
+      .toList()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  int countFor(DonationHistoryFilter value) {
-    return repository.getByDonor(kCurrentUserId).where((listing) {
-      final status = listing.statusAt(_now);
-      return switch (value) {
-        DonationHistoryFilter.semua => true,
-        DonationHistoryFilter.tersedia =>
-          status == ListingStatus.tersedia || status == ListingStatus.segeraHabis,
-        DonationHistoryFilter.habisDiklaim => status == ListingStatus.habisDiklaim,
-        DonationHistoryFilter.kadaluarsa => status == ListingStatus.kadaluarsa,
-      };
-    }).length;
+  int countFor(DonationHistoryFilter value) =>
+      repository.getByDonor(kCurrentUserId).where((l) => _matches(l, value)).length;
+
+  bool _matches(FoodListing listing, DonationHistoryFilter value) {
+    final status = listing.statusAt(_now);
+    return switch (value) {
+      DonationHistoryFilter.semua => true,
+      DonationHistoryFilter.tersedia =>
+        status == ListingStatus.tersedia || status == ListingStatus.segeraHabis,
+      DonationHistoryFilter.habisDiklaim => status == ListingStatus.habisDiklaim,
+      DonationHistoryFilter.kadaluarsa => status == ListingStatus.kadaluarsa,
+    };
   }
 
   void setFilter(DonationHistoryFilter value) {

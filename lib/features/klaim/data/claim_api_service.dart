@@ -35,17 +35,20 @@ class ClaimApiService {
     final createdAtStr = json['claimedAt'] ?? json['created_at'] ?? json['createdAt'];
     final decidedAtStr = json['decidedAt'] ?? json['decided_at'];
 
+    final serverId = json['id']?.toString() ?? '';
     return Claim(
-      id: json['id']?.toString() ?? '',
+      id: serverId,
+      remoteId: serverId.isEmpty ? null : serverId,
       listingId: json['donationId']?.toString() ?? json['donation_id']?.toString() ?? '',
       claimantId: json['recipientId']?.toString() ?? json['recipient_id']?.toString() ?? '',
-      claimantName: json['recipientName']?.toString() ?? json['recipient_name']?.toString() ?? 'Saya',
+      claimantName: json['recipientName']?.toString() ?? json['recipient_name']?.toString() ?? '',
       quantity: json['quantity'] as int? ?? json['portion_count'] as int? ?? 1,
       status: _parseStatus(statusStr),
       seq: json['queueOrder'] as int? ?? fallbackSeq,
       createdAt: createdAtStr != null ? DateTime.tryParse(createdAtStr.toString()) ?? DateTime.now() : DateTime.now(),
       decidedAt: decidedAtStr != null ? DateTime.tryParse(decidedAtStr.toString()) : null,
       rejectReason: json['rejectReason']?.toString() ?? json['reject_reason']?.toString(),
+      code: json['claimCode']?.toString() ?? json['claim_code']?.toString(),
     );
   }
 
@@ -59,7 +62,7 @@ class ClaimApiService {
       debugPrint('🚀 [FE ➔ BE] Mengirim pengajuan klaim ke $url (Donation: $donationId, Qty: $portionCount)...');
       final res = await _client.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: ApiConfig.headers(json: true),
         body: jsonEncode({
           'donationId': donationId,
           'portionCount': portionCount,
@@ -87,7 +90,7 @@ class ClaimApiService {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/claims/my-claims');
       debugPrint('📡 [FE ➔ BE] Menghubungi backend untuk riwayat klaim: $url');
-      final res = await _client.get(url).timeout(ApiConfig.timeout);
+      final res = await _client.get(url, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -113,7 +116,7 @@ class ClaimApiService {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/claims/incoming');
       debugPrint('📡 [FE ➔ BE] Mengambil permintaan klaim masuk dari backend: $url');
-      final res = await _client.get(url).timeout(ApiConfig.timeout);
+      final res = await _client.get(url, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -145,7 +148,7 @@ class ClaimApiService {
       debugPrint('🚀 [FE ➔ BE] Mengirim keputusan $action untuk klaim $claimId ke backend...');
       final res = await _client.patch(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: ApiConfig.headers(json: true),
         body: jsonEncode({
           'action': action,
           'reason': reason,
@@ -178,7 +181,7 @@ class ClaimApiService {
       debugPrint('🚀 [FE ➔ BE] Membatalkan klaim $claimId di backend...');
       final res = await _client.patch(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: ApiConfig.headers(json: true),
         body: jsonEncode({
           'reason': reason,
         }),
@@ -208,7 +211,7 @@ class ClaimApiService {
       final url = Uri.parse('${ApiConfig.baseUrl}/claims/verify');
       final res = await _client.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: ApiConfig.headers(json: true),
         body: jsonEncode({
           'claimCode': claimCode,
         }),

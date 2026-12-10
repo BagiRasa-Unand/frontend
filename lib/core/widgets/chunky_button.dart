@@ -69,7 +69,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   // ── colour helpers ────────────────────────────────────────────────────────
 
   Color get _fill {
-    if (widget.onTap == null) return AppColors.slate;
+    if (widget.onTap == null) return AppColors.border;
     if (widget.fillColor != null) return widget.fillColor!;
     return switch (widget.variant) {
       ChunkyButtonVariant.primary => AppColors.primary,
@@ -79,7 +79,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   }
 
   Color get _shadowColor {
-    if (widget.onTap == null) return AppColors.textSecondary;
+    if (widget.onTap == null) return AppColors.handle;
     if (widget.shadowColor != null) return widget.shadowColor!;
     return switch (widget.variant) {
       ChunkyButtonVariant.primary => AppColors.primaryDark,
@@ -89,6 +89,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   }
 
   Color get _labelColor {
+    if (widget.onTap == null) return AppColors.slate;
     if (widget.textColor != null) return widget.textColor!;
     return switch (widget.variant) {
       ChunkyButtonVariant.neutral => AppColors.textPrimary,

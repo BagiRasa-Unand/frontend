@@ -14,7 +14,7 @@ class NotificationApiService {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/notifications');
       debugPrint('📡 [FE ➔ BE] Memuat riwayat notifikasi dari: $url');
-      final res = await _client.get(url).timeout(ApiConfig.timeout);
+      final res = await _client.get(url, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -37,7 +37,7 @@ class NotificationApiService {
   Future<bool> markAsRead(String id) async {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/notifications/$id/read');
-      final res = await _client.patch(url).timeout(ApiConfig.timeout);
+      final res = await _client.patch(url, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
       return res.statusCode == 200;
     } catch (e) {
       debugPrint('⚠️ [Network Error] Gagal tandai baca notifikasi: $e');

@@ -102,13 +102,13 @@ class CountdownController extends ChangeNotifier {
     return '$hours:$minutes:$seconds';
   }
 
-  /// Formatted remaining label for subtext (e.g. "> 10 Menit tersisa").
-  String get stateSubtitle {
+  /// One short line telling the user what to do at the current level.
+  String get statusMessage {
     return switch (level) {
-      CountdownLevel.normal => '> 10 Menit tersisa',
-      CountdownLevel.warning => '< 10 Menit (Segera)',
-      CountdownLevel.critical => '< 3 Menit (Gawat!)',
-      CountdownLevel.expired => 'Waktu berakhir',
+      CountdownLevel.normal => 'Masih ada waktu',
+      CountdownLevel.warning => 'Segera berangkat, kurang dari 10 menit',
+      CountdownLevel.critical => 'Kurang dari 3 menit, cepat ke lokasi',
+      CountdownLevel.expired => 'Waktu habis, klaim ini hangus',
     };
   }
 

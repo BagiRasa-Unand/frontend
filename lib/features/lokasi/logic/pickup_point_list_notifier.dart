@@ -27,12 +27,14 @@ class PickupPointListNotifier extends ChangeNotifier {
 
   int get totalPoints => points.length;
 
+  /// Points whose status is [PickupPointStatus.aktif] (open and accepting).
+  int get activePoints =>
+      points.where((p) => p.status == PickupPointStatus.aktif).length;
+
   int get totalActiveListings =>
       points.fold(0, (sum, p) => sum + p.activeListingCount);
 
   // ── Mutations ───────────────────────────────────────────────────────────────
-
-  void delete(String id) => _repo.delete(id);
 
   void toggleStatus(String id) {
     final point = _repo.getById(id);

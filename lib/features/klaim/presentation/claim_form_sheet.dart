@@ -22,18 +22,16 @@ Future<void> showClaimSheet(BuildContext context, FoodListing listing) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    barrierColor: const Color(0x661F1B17),
+    barrierColor: AppColors.overlay,
     builder: (sheetContext) => ChangeNotifierProvider(
-      create: (_) => ClaimFormController(
-        listing: listing,
-        claimRepository: claimRepo,
-      ),
+      create: (_) =>
+          ClaimFormController(listing: listing, claimRepository: claimRepo),
       child: ClaimFormSheet(listing: listing),
     ),
   );
 }
 
-/// Widget bottom sheet Form Klaim sesuai desain Figma BagiRasa.
+/// Form Klaim — one question (how many portions), one status line, one action.
 class ClaimFormSheet extends StatelessWidget {
   const ClaimFormSheet({super.key, required this.listing});
 
@@ -42,57 +40,50 @@ class ClaimFormSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<ClaimFormController>();
-    final pickupPointRepo = context.read<PickupPointRepository>();
-    final pickupPoint = pickupPointRepo.getById(listing.pickupPointId);
+    final pickupPoint = context.read<PickupPointRepository>().getById(
+      listing.pickupPointId,
+    );
+    final blocked = controller.variant == ClaimFormVariant.blocked;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 420),
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(AppRadius.r28),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x2E1F1B17),
-                  blurRadius: 30,
-                  offset: Offset(0, -8),
-                ),
-              ],
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 480),
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.r28),
             ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          ),
+          child: SafeArea(
+            top: false,
             child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _DragHandle(),
                   if (kShowDemoControls) ...[
-                    _VariantSwitcherBar(controller: controller),
+                    _VariantSwitcher(controller: controller),
                     const SizedBox(height: 12),
                   ],
-                  const _ModalHeader(),
+                  _Header(onClose: () => Navigator.of(context).pop()),
                   const SizedBox(height: 16),
-                  _MiniListingCard(
+                  _ListingSummary(
                     listing: listing,
-                    pickupPointName: pickupPoint?.name ?? 'Lokasi Pengambilan',
+                    pickupPointName: pickupPoint?.name ?? 'Titik pengambilan',
                   ),
-                  const SizedBox(height: 16),
-                  _QuantityStepperSection(controller: controller),
-                  const SizedBox(height: 16),
-                  _WarningCalloutCard(controller: controller),
-                  const SizedBox(height: 16),
-                  const _MascotTipPill(),
+                  if (!blocked) ...[
+                    const SizedBox(height: 28),
+                    _QuantityStepper(controller: controller),
+                  ],
+                  const SizedBox(height: 24),
+                  _StatusNote(controller: controller),
                   const SizedBox(height: 20),
-                  _ActionButtons(controller: controller),
+                  _Actions(controller: controller),
                 ],
               ),
             ),
@@ -103,151 +94,53 @@ class ClaimFormSheet extends StatelessWidget {
   }
 }
 
-/// Handle seret di bagian atas bottom sheet.
 class _DragHandle extends StatelessWidget {
   const _DragHandle();
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Container(
-          width: 40,
-          height: 6,
-          decoration: BoxDecoration(
-            color: AppColors.dragHandle,
-            borderRadius: BorderRadius.circular(AppRadius.r9999),
-          ),
+      child: Container(
+        width: 36,
+        height: 5,
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: BoxDecoration(
+          color: AppColors.handle,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
       ),
     );
   }
 }
 
-/// Switcher demo interaktif untuk preview ketiga varian.
-class _VariantSwitcherBar extends StatelessWidget {
-  const _VariantSwitcherBar({required this.controller});
+class _Header extends StatelessWidget {
+  const _Header({required this.onClose});
 
-  final ClaimFormController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.pillNeutral,
-        borderRadius: BorderRadius.circular(AppRadius.r9999),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          _buildVariantPill(
-            label: 'Varian A (Stok Ada)',
-            variant: ClaimFormVariant.normal,
-          ),
-          _buildVariantPill(
-            label: 'Varian B (Antrean)',
-            variant: ClaimFormVariant.queue,
-          ),
-          _buildVariantPill(
-            label: 'Varian C (Terkunci)',
-            variant: ClaimFormVariant.blocked,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildVariantPill({
-    required String label,
-    required ClaimFormVariant variant,
-  }) {
-    final isSelected = controller.variant == variant;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => controller.setPreviewVariant(variant),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.r9999),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.badge.copyWith(
-              fontSize: 10,
-              color: isSelected ? AppColors.surface : AppColors.textSecondary,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Header dialog Form Klaim dengan judul dan badge "BagiRasa Rescue".
-class _ModalHeader extends StatelessWidget {
-  const _ModalHeader();
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: const BoxDecoration(
-            color: AppColors.primarySoft,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.lunch_dining_rounded,
-            size: 18,
-            color: AppColors.primary,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Klaim Makanan',
-            style: AppTextStyles.modalTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.rescueBadgeBg,
-            borderRadius: BorderRadius.circular(AppRadius.r9999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.eco_rounded,
-                size: 11,
-                color: AppColors.tealDeep,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                'BagiRasa Rescue',
-                style: AppTextStyles.badge.copyWith(
-                  fontSize: 11,
-                  color: AppColors.tealDeep,
+        Expanded(child: Text('Klaim makanan', style: AppTextStyles.heroTitle)),
+        Tooltip(
+          message: 'Tutup',
+          child: Material(
+            color: AppColors.neutralButton,
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onClose,
+              customBorder: const CircleBorder(),
+              child: const SizedBox(
+                width: 34,
+                height: 34,
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 20,
+                  color: AppColors.textSecondary,
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ],
@@ -255,90 +148,40 @@ class _ModalHeader extends StatelessWidget {
   }
 }
 
-/// Kartu ringkasan makanan yang akan diklaim.
-class _MiniListingCard extends StatelessWidget {
-  const _MiniListingCard({
-    required this.listing,
-    required this.pickupPointName,
-  });
+class _ListingSummary extends StatelessWidget {
+  const _ListingSummary({required this.listing, required this.pickupPointName});
 
   final FoodListing listing;
   final String pickupPointName;
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final remainingTime = listing.timeLeftAt(now);
-    final hours = remainingTime.inHours;
-    final minutes = remainingTime.inMinutes % 60;
-    final timeText = hours > 0
-        ? 'Sisa ${hours}j ${minutes}m'
-        : 'Sisa $minutes menit';
-
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(AppRadius.r16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 2,
-            offset: Offset(0, 1),
-          ),
-        ],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Foto makanan dengan rating badge overlay
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.r12),
             child: SizedBox(
-              width: 80,
-              height: 80,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _buildPhoto(listing.photoPath),
-                  Positioned(
-                    top: 4,
-                    left: 4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(AppRadius.r9999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 12,
-                            color: AppColors.amber,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            '4.9',
-                            style: AppTextStyles.badge.copyWith(
-                              fontSize: 10,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ],
+              width: 60,
+              height: 60,
+              child: listing.photoPath != null && listing.photoPath!.isNotEmpty
+                  ? buildFoodPhoto(listing.photoPath!, fit: BoxFit.cover)
+                  : const ColoredBox(
+                      color: AppColors.border,
+                      child: Icon(
+                        Icons.restaurant_rounded,
+                        size: 24,
+                        color: AppColors.slate,
                       ),
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
           const SizedBox(width: 12),
-          // Informasi makanan
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,67 +190,23 @@ class _MiniListingCard extends StatelessWidget {
                   listing.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.heading.copyWith(fontSize: 16),
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 14,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      child: Text(
-                        pickupPointName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 2),
+                Text(
+                  pickupPointName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.access_time_rounded,
-                      size: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 3),
-                    Flexible(
-                      child: Text(
-                        timeText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.cyanBadge,
-                        borderRadius: BorderRadius.circular(AppRadius.r9999),
-                      ),
-                      child: Text(
-                        'Sisa stok ${listing.quantityRemaining} ${listing.unit}',
-                        style: AppTextStyles.badge.copyWith(
-                          fontSize: 10,
-                          color: AppColors.cyanBadgeText,
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 2),
+                Text(
+                  'Sisa ${listing.quantityRemaining} ${listing.unit} · '
+                  '${_timeLeftText(listing.timeLeftAt(DateTime.now()))}',
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
                 ),
               ],
             ),
@@ -417,199 +216,130 @@ class _MiniListingCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPhoto(String? path) {
-    if (path != null && path.isNotEmpty) {
-      return buildFoodPhoto(path, fit: BoxFit.cover);
-    }
-    return Container(
-      color: AppColors.surfaceWarm,
-      child: const Center(
-        child: Icon(
-          Icons.restaurant_rounded,
-          size: 32,
-          color: AppColors.slate,
-        ),
-      ),
-    );
+  String _timeLeftText(Duration d) {
+    if (d == Duration.zero) return 'waktu habis';
+    if (d.inHours > 0) return '${d.inHours}j ${d.inMinutes % 60}m lagi';
+    return '${d.inMinutes}m lagi';
   }
 }
 
-/// Bagian pengatur jumlah porsi (stepper) dengan dampak jejak karbon.
-class _QuantityStepperSection extends StatelessWidget {
-  const _QuantityStepperSection({required this.controller});
+/// Big centred stepper with chunky round buttons.
+class _QuantityStepper extends StatelessWidget {
+  const _QuantityStepper({required this.controller});
 
   final ClaimFormController controller;
 
   @override
   Widget build(BuildContext context) {
-    final maxPortionLabel = controller.listing.quantityRemaining >= 2
-        ? 'Maks 2 porsi'
-        : 'Maks ${controller.listing.quantityRemaining} porsi';
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.creamSoft,
-        borderRadius: BorderRadius.circular(AppRadius.r16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Baris judul stepper & badge batas
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Porsi yang ingin diselamatkan',
-                  style: AppTextStyles.heading.copyWith(fontSize: 14),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(AppRadius.r9999),
-                ),
-                child: Text(
-                  maxPortionLabel,
-                  style: AppTextStyles.badge.copyWith(
-                    fontSize: 11,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            ],
+    final unit = controller.listing.unit;
+    return Column(
+      children: [
+        Text(
+          'Berapa $unit?',
+          style: AppTextStyles.body.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.textSecondary,
           ),
-          const SizedBox(height: 12),
-          // Baris kontrol porsi & estimasi hemat karbon
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Porsi santap mahasiswa',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.eco_rounded,
-                          size: 14,
-                          color: AppColors.tealDeep,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            'Hemat ${controller.carbonSavedKg.toStringAsFixed(1)} kg Jejak Karbon',
-                            style: AppTextStyles.badge.copyWith(
-                              fontSize: 12,
-                              color: AppColors.tealDeep,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Tombol kontrol stepper 3D
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _StepperButton(
-                    icon: Icons.remove_rounded,
-                    enabled: controller.canDecrement,
-                    onTap: controller.decrement,
-                  ),
-                  Container(
-                    width: 52,
-                    alignment: Alignment.center,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${controller.quantity}',
-                          style: AppTextStyles.stepperNumber,
-                        ),
-                        Text(
-                          'porsi',
-                          style: AppTextStyles.badge.copyWith(
-                            fontSize: 11,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  _StepperButton(
-                    icon: Icons.add_rounded,
-                    enabled: controller.canIncrement,
-                    onTap: controller.increment,
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Maksimal 2 porsi agar santapan terbagi merata untuk mahasiswa lain.',
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.textSecondary,
-              fontSize: 12,
+        ),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _StepperButton(
+              icon: Icons.remove_rounded,
+              tooltip: 'Kurangi',
+              enabled: controller.canDecrement,
+              onTap: controller.decrement,
             ),
-          ),
-        ],
-      ),
+            SizedBox(
+              width: 104,
+              child: Text(
+                '${controller.quantity}',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.largeTitle.copyWith(
+                  fontSize: 48,
+                  height: 1,
+                ),
+              ),
+            ),
+            _StepperButton(
+              icon: Icons.add_rounded,
+              tooltip: 'Tambah',
+              enabled: controller.canIncrement,
+              onTap: controller.increment,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Maks. ${controller.maxQuantity} $unit per klaim, supaya semua kebagian.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.caption.copyWith(fontSize: 13),
+        ),
+      ],
     );
   }
 }
 
-/// Tombol stepper 3D chunky.
-class _StepperButton extends StatelessWidget {
+class _StepperButton extends StatefulWidget {
   const _StepperButton({
     required this.icon,
+    required this.tooltip,
     required this.enabled,
     required this.onTap,
   });
 
   final IconData icon;
+  final String tooltip;
   final bool enabled;
   final VoidCallback onTap;
 
   @override
+  State<_StepperButton> createState() => _StepperButtonState();
+}
+
+class _StepperButtonState extends State<_StepperButton> {
+  static const double _edge = 3;
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (widget.enabled) setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 150),
-        opacity: enabled ? 1.0 : 0.35,
-        child: Container(
-          width: 40,
-          height: 40,
+    final enabled = widget.enabled;
+    return Tooltip(
+      message: widget.tooltip,
+      child: GestureDetector(
+        onTap: enabled ? widget.onTap : null,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          width: 52,
+          height: 52,
+          margin: const EdgeInsets.only(bottom: _edge),
+          transform: Matrix4.translationValues(0, _pressed ? _edge : 0, 0),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.border,
-                blurRadius: 0,
-                offset: Offset(0, 3),
-              ),
-            ],
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border, width: 2),
+            boxShadow: _pressed
+                ? null
+                : const [
+                    BoxShadow(
+                      color: AppColors.border,
+                      blurRadius: 0,
+                      offset: Offset(0, _edge),
+                    ),
+                  ],
           ),
-          child: Center(
-            child: Icon(
-              icon,
-              size: 20,
-              color: AppColors.textPrimary,
-            ),
+          child: Icon(
+            widget.icon,
+            size: 26,
+            color: enabled ? AppColors.textPrimary : AppColors.border,
           ),
         ),
       ),
@@ -617,253 +347,56 @@ class _StepperButton extends StatelessWidget {
   }
 }
 
-/// Kartu callout peringatan status klaim (Varian A, B, atau C).
-class _WarningCalloutCard extends StatelessWidget {
-  const _WarningCalloutCard({required this.controller});
+/// One quiet line telling the user what happens next.
+class _StatusNote extends StatelessWidget {
+  const _StatusNote({required this.controller});
 
   final ClaimFormController controller;
 
   @override
   Widget build(BuildContext context) {
-    final variant = controller.variant;
+    final (icon, color, background, text) = switch (controller.variant) {
+      ClaimFormVariant.normal => (
+        Icons.hourglass_empty_rounded,
+        AppColors.textSecondary,
+        AppColors.background,
+        'Donatur akan menyetujui klaimmu dulu. Kamu dapat notifikasi '
+            'setelah diterima.',
+      ),
+      ClaimFormVariant.queue => (
+        Icons.schedule_rounded,
+        AppColors.amberDark,
+        AppColors.amberSoft,
+        'Kamu masuk antrean ke-${controller.queuePositionForNewClaim}. '
+            'Kami kabari kalau ada porsi yang tersedia.',
+      ),
+      ClaimFormVariant.blocked => (
+        Icons.lock_outline_rounded,
+        AppColors.dangerDark,
+        AppColors.dangerSoft,
+        'Kamu sudah punya klaim aktif untuk makanan ini. Cek statusnya '
+            'di tab Klaim.',
+      ),
+    };
 
-    switch (variant) {
-      case ClaimFormVariant.normal:
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.amberSoftBg,
-            borderRadius: BorderRadius.circular(AppRadius.r16),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.amberBorder,
-                blurRadius: 0,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.amber,
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0D000000),
-                      blurRadius: 2,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.notifications_active_rounded,
-                    size: 18,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Menunggu Persetujuan Stan',
-                      style: AppTextStyles.heading.copyWith(fontSize: 14),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Klaimmu akan dikirim ke pendonor untuk disetujui. Harap bersiap mengambil di lokasi setelah diterima.',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.brownMid,
-                        height: 1.33,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-
-      case ClaimFormVariant.queue:
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE5F4FF),
-            borderRadius: BorderRadius.circular(AppRadius.r16),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0xFFB3E5FC),
-                blurRadius: 0,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0095FF),
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0D000000),
-                      blurRadius: 2,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.schedule_rounded,
-                    size: 18,
-                    color: AppColors.surface,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Antrean ke-${controller.queuePositionForNewClaim}',
-                      style: AppTextStyles.heading.copyWith(fontSize: 14),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Stok saat ini sedang diproses oleh pemesan lain. Kamu akan otomatis dipromosikan jika ada stok yang tersedia.',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.brownMid,
-                        height: 1.33,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-
-      case ClaimFormVariant.blocked:
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFEBEE),
-            borderRadius: BorderRadius.circular(AppRadius.r16),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0xFFFFCDD2),
-                blurRadius: 0,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.danger,
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0D000000),
-                      blurRadius: 2,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.lock_rounded,
-                    size: 18,
-                    color: AppColors.surface,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Klaim Aktif Ditemukan',
-                      style: AppTextStyles.heading.copyWith(fontSize: 14),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Kamu sudah memiliki klaim aktif untuk makanan ini. Pantau status klaimmu di tab Klaim.',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.brownMid,
-                        height: 1.33,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-    }
-  }
-}
-
-/// Pill pesan ramah maskot Rasi.
-class _MascotTipPill extends StatelessWidget {
-  const _MascotTipPill();
-
-  @override
-  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.primarySoft.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(AppRadius.r12),
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadius.r16),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primaryDark,
-                  blurRadius: 0,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.sentiment_very_satisfied_rounded,
-                size: 20,
-                color: AppColors.surface,
-              ),
-            ),
-          ),
+          Icon(icon, size: 18, color: color),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Tips Rasi: Membawa wadah makan & tumbler sendiri bikin kampus lebih hijau! 🌱',
+              text,
               style: AppTextStyles.caption.copyWith(
-                color: AppColors.primaryDeep,
-                fontSize: 12,
-                height: 1.25,
+                fontSize: 13,
+                height: 1.45,
+                color: color,
               ),
             ),
           ),
@@ -873,13 +406,57 @@ class _MascotTipPill extends StatelessWidget {
   }
 }
 
-/// Tombol aksi utama ("AJUKAN KLAIM" / "MENGERTI") dan tombol "BATAL".
-class _ActionButtons extends StatelessWidget {
-  const _ActionButtons({required this.controller});
+class _Actions extends StatelessWidget {
+  const _Actions({required this.controller});
 
   final ClaimFormController controller;
 
-  Future<void> _handleAjukanKlaim(BuildContext context) async {
+  @override
+  Widget build(BuildContext context) {
+    if (controller.variant == ClaimFormVariant.blocked) {
+      return ChunkyButton(
+        label: 'Mengerti',
+        height: 54,
+        borderRadius: AppRadius.r14,
+        onTap: () => Navigator.of(context).pop(),
+      );
+    }
+
+    final queued = controller.variant == ClaimFormVariant.queue;
+    final submitting = controller.isSubmitting;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChunkyButton(
+          label: submitting
+              ? 'Mengirim...'
+              : queued
+              ? 'Masuk antrean'
+              : 'Ajukan klaim',
+          height: 54,
+          borderRadius: AppRadius.r14,
+          onTap: submitting ? null : () => _submit(context),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: submitting ? null : () => Navigator.of(context).pop(),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.textSecondary,
+            minimumSize: const Size.fromHeight(44),
+          ),
+          child: Text(
+            'Batal',
+            style: AppTextStyles.button.copyWith(
+              fontSize: 15,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _submit(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final claimRepo = context.read<ClaimRepository>();
@@ -888,7 +465,6 @@ class _ActionButtons extends StatelessWidget {
       claimantId: kCurrentUserId,
       claimantName: kCurrentUserName,
     );
-
     if (!context.mounted) return;
 
     if (!result.ok) {
@@ -898,79 +474,48 @@ class _ActionButtons extends StatelessWidget {
       return;
     }
 
-    // Sukses: tutup sheet terlebih dahulu
     navigator.pop();
-
     final claim = result.claim!;
     final isQueued = claim.status == ClaimStatus.antre;
     final queuePos = claimRepo.queuePosition(claim.id);
-    final snackBarMessage = isQueued
-        ? 'Kamu masuk antrean ke-${queuePos ?? 1}'
-        : 'Klaim diajukan';
-
     messenger.showSnackBar(
-      SnackBar(content: Text(snackBarMessage)),
-    );
-
-    navigator.push(
-      MaterialPageRoute(
-        builder: (_) => ClaimDetailScreen(claimId: claim.id),
+      SnackBar(
+        content: Text(
+          isQueued
+              ? 'Kamu masuk antrean ke-${queuePos ?? 1}'
+              : 'Klaim diajukan',
+        ),
       ),
     );
+    navigator.push(
+      MaterialPageRoute(builder: (_) => ClaimDetailScreen(claimId: claim.id)),
+    );
   }
+}
+
+/// Demo-only switcher to preview the three variants (kShowDemoControls).
+class _VariantSwitcher extends StatelessWidget {
+  const _VariantSwitcher({required this.controller});
+
+  final ClaimFormController controller;
+
+  static const Map<ClaimFormVariant, String> _labels = {
+    ClaimFormVariant.normal: 'Normal',
+    ClaimFormVariant.queue: 'Antrean',
+    ClaimFormVariant.blocked: 'Terkunci',
+  };
 
   @override
   Widget build(BuildContext context) {
-    final isBlocked = controller.variant == ClaimFormVariant.blocked;
-
-    if (isBlocked) {
-      return ChunkyButton(
-        label: 'MENGERTI',
-        height: 48,
-        onTap: () => Navigator.of(context).pop(),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Wrap(
+      spacing: 8,
       children: [
-        ChunkyButton(
-          label: 'AJUKAN KLAIM',
-          height: 48,
-          icon: const Icon(
-            Icons.volunteer_activism_outlined,
-            size: 18,
-            color: AppColors.surface,
+        for (final entry in _labels.entries)
+          ChoiceChip(
+            label: Text('Demo: ${entry.value}', style: AppTextStyles.chip),
+            selected: controller.variant == entry.key,
+            onSelected: (_) => controller.setPreviewVariant(entry.key),
           ),
-          onTap: () => _handleAjukanKlaim(context),
-        ),
-        const SizedBox(height: 10),
-        GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          child: Container(
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.r16),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.border,
-                  blurRadius: 0,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                'BATAL',
-                style: AppTextStyles.heading.copyWith(
-                  fontSize: 18,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }

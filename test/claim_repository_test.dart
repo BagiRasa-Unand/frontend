@@ -4,6 +4,8 @@ import 'package:first_project/features/klaim/data/claim.dart';
 import 'package:first_project/features/klaim/data/claim_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers/fake_donation_api.dart';
+
 void main() {
   late DateTime currentTime;
   DateTime clock() => currentTime;
@@ -37,7 +39,7 @@ void main() {
   });
 
   test('status menunggu vs antre', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -78,7 +80,7 @@ void main() {
   });
 
   test('a new claim queues behind an existing queue even if it fits', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -120,7 +122,7 @@ void main() {
   });
 
   test('strict FIFO promotion after reject and after cancel', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     // Test promotion after reject
@@ -198,7 +200,7 @@ void main() {
   });
 
   test('stop at the first misfit (a smaller later claim is NOT promoted)', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -260,7 +262,7 @@ void main() {
   });
 
   test('accept decreases stock via decreaseStock', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -287,7 +289,7 @@ void main() {
   });
 
   test('accepting the last remaining stock does NOT auto-cancel that claim', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -319,7 +321,7 @@ void main() {
   });
 
   test('accept fails cleanly when decreaseStock returns false', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -349,7 +351,7 @@ void main() {
   });
 
   test('duplicate active claim refused', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -397,7 +399,7 @@ void main() {
   });
 
   test('owner cannot claim own listing', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -420,7 +422,7 @@ void main() {
   });
 
   test('quantity above remaining refused', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -451,7 +453,7 @@ void main() {
   });
 
   test('non-donor cannot accept', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -480,7 +482,7 @@ void main() {
   });
 
   test('non-claimant cannot cancel', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -509,7 +511,7 @@ void main() {
   });
 
   test('cancelling an accepted claim refused', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -541,7 +543,7 @@ void main() {
   });
 
   test('reconcile cancels claims of expired, deleted and sold-out listings', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     // 1. Expired listing
@@ -614,7 +616,7 @@ void main() {
   });
 
   test('reminder fires exactly once at the 30-minute boundary', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     // Listing expires in 30 minutes from currentTime
@@ -654,7 +656,7 @@ void main() {
   });
 
   test('queuePosition values', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(
@@ -700,7 +702,7 @@ void main() {
   });
 
   test('queries: getIncomingFor, getByClaimant, totalAcceptedQuantity', () {
-    final foodRepo = FoodListingRepository();
+    final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
     final listing = makeTestListing(

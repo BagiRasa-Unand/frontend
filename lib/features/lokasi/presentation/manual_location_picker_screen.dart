@@ -1,200 +1,112 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/chunky_button.dart';
+import '../data/pickup_point_repository.dart';
 
-// TODO(design): Minimal manual location picker map screen is not specified in Figma design.
-
-/// Fallback full-screen map picker allowing the user to pick coordinates manually.
+/// Pilih Lokasi Manual — the pin stays in the centre and the user moves the
+/// map under it (Apple Maps style). Pops with the chosen [LatLng], or null.
+///
+/// When [initialPosition] is given (editing an existing pin) the map opens
+/// there and it can be confirmed as is. Otherwise [kCampusCenter] is only the
+/// initial camera, never a chosen position: the confirm button stays disabled
+/// until the user has moved the map.
 class ManualLocationPickerScreen extends StatefulWidget {
-  const ManualLocationPickerScreen({
-    super.key,
-    this.initialPosition,
-  });
+  const ManualLocationPickerScreen({super.key, this.initialPosition});
 
   final LatLng? initialPosition;
 
-  static const LatLng _kDefaultCenter = LatLng(-0.9140, 100.4590);
-
   @override
-  State<ManualLocationPickerScreen> createState() => _ManualLocationPickerScreenState();
+  State<ManualLocationPickerScreen> createState() =>
+      _ManualLocationPickerScreenState();
 }
 
 class _ManualLocationPickerScreenState extends State<ManualLocationPickerScreen> {
   final MapController _mapController = MapController();
-  LatLng? _selectedPoint;
+  late LatLng _center = widget.initialPosition ?? kCampusCenter;
+  late bool _hasMoved = widget.initialPosition != null;
+  bool _dragging = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _selectedPoint = widget.initialPosition;
+  void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    if (!hasGesture) return;
+    setState(() {
+      _center = camera.center;
+      _hasMoved = true;
+      _dragging = true;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final center = _selectedPoint ?? widget.initialPosition ?? ManualLocationPickerScreen._kDefaultCenter;
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          // ── Map Canvas ─────────────────────────────────────────────────────
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: center,
-              initialZoom: 16.5,
-              onTap: (_, point) {
-                setState(() {
-                  _selectedPoint = point;
-                });
-              },
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.bagirasa.unand',
+          Listener(
+            onPointerUp: (_) => setState(() => _dragging = false),
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _center,
+                initialZoom: 16.5,
+                onPositionChanged: _onPositionChanged,
               ),
-              if (_selectedPoint != null)
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: _selectedPoint!,
-                      width: 140,
-                      height: 72,
-                      alignment: Alignment.bottomCenter,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(AppRadius.r8),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: AppColors.border,
-                                  blurRadius: 0,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              'Lokasi Pilihan',
-                              style: GoogleFonts.nunitoSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primaryDark,
-                                  blurRadius: 0,
-                                  offset: Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.location_on_rounded,
-                                color: AppColors.surface,
-                                size: 20,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.bagirasa.unand',
                 ),
-            ],
+              ],
+            ),
           ),
-
-          // ── Header Bar ─────────────────────────────────────────────────────
+          // Centre pin — the tip sits exactly on the map centre.
+          IgnorePointer(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: _CenterPin.height),
+                child: _CenterPin(lifted: _dragging),
+              ),
+            ),
+          ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(null),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.r12),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: AppColors.border,
-                            blurRadius: 0,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.arrow_back_rounded,
-                          color: AppColors.textPrimary,
-                          size: 20,
-                        ),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Tooltip(
+                  message: 'Kembali',
+                  child: Material(
+                    color: AppColors.surface,
+                    shape: const CircleBorder(),
+                    elevation: 3,
+                    shadowColor: AppColors.sheetShadow,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      customBorder: const CircleBorder(),
+                      child: const SizedBox(
+                        width: 46,
+                        height: 46,
+                        child: Icon(Icons.arrow_back_rounded,
+                            size: 22, color: AppColors.textPrimary),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.r12),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.border,
-                          blurRadius: 0,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      'Ketuk Peta untuk Memilih Lokasi',
-                      style: AppTextStyles.chip.copyWith(
-                        color: AppColors.textPrimary,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-
-          // ── Bottom Confirmation Button ────────────────────────────────────
           Positioned(
-            left: 20,
-            right: 20,
-            bottom: 24,
-            child: SafeArea(
-              child: ChunkyButton(
-                label: 'GUNAKAN LOKASI INI',
-                onTap: _selectedPoint == null
-                    ? null
-                    : () => Navigator.of(context).pop(_selectedPoint),
-                variant: ChunkyButtonVariant.primary,
-                icon: const Icon(Icons.check_rounded, color: AppColors.surface, size: 18),
-              ),
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _ConfirmSheet(
+              center: _center,
+              hasMoved: _hasMoved,
+              onConfirm: () => Navigator.of(context).pop(_center),
             ),
           ),
         ],
@@ -203,3 +115,123 @@ class _ManualLocationPickerScreenState extends State<ManualLocationPickerScreen>
   }
 }
 
+/// Green pin with a white ring; lifts slightly while the map is dragged.
+class _CenterPin extends StatelessWidget {
+  const _CenterPin({required this.lifted});
+
+  static const double height = 60;
+
+  final bool lifted;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          AnimatedSlide(
+            offset: Offset(0, lifted ? -0.18 : 0),
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.surface, width: 3),
+                    boxShadow: const [
+                      BoxShadow(
+                          color: AppColors.pinShadow,
+                          blurRadius: 6,
+                          offset: Offset(0, 3)),
+                    ],
+                  ),
+                  child: const Icon(Icons.person_pin_circle_rounded,
+                      size: 20, color: AppColors.surface),
+                ),
+                Container(width: 3, height: 12, color: AppColors.primaryDark),
+              ],
+            ),
+          ),
+          // Ground dot marks the exact point.
+          Container(
+            width: 8,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.pinShadow,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConfirmSheet extends StatelessWidget {
+  const _ConfirmSheet({
+    required this.center,
+    required this.hasMoved,
+    required this.onConfirm,
+  });
+
+  final LatLng center;
+  final bool hasMoved;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+        boxShadow: [
+          BoxShadow(
+              color: AppColors.sheetShadow, blurRadius: 24, offset: Offset(0, -6)),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Pilih lokasimu', style: AppTextStyles.sectionTitle),
+              const SizedBox(height: 4),
+              Text(
+                hasMoved
+                    ? '${center.latitude.toStringAsFixed(5)}, '
+                        '${center.longitude.toStringAsFixed(5)}'
+                    : 'Geser peta sampai pin tepat di lokasimu.',
+                style: AppTextStyles.caption.copyWith(
+                  fontSize: 14,
+                  fontFeatures: hasMoved
+                      ? const [FontFeature.tabularFigures()]
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 18),
+              ChunkyButton(
+                label: 'Gunakan lokasi ini',
+                height: 54,
+                borderRadius: AppRadius.r14,
+                onTap: hasMoved ? onConfirm : null,
+              ),
+              const SizedBox(height: 10),
+              Text('© OpenStreetMap contributors',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.caption.copyWith(fontSize: 10)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

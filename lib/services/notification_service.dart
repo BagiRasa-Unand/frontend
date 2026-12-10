@@ -4,6 +4,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../core/app_session.dart';
+import '../features/auth/data/auth_api_service.dart';
 import '../features/donasi/data/food_listing_repository.dart';
 import '../features/donasi/presentation/listing_detail_screen.dart';
 import '../features/klaim/data/claim_repository.dart';
@@ -50,6 +52,21 @@ class NotificationService {
   ClaimRepository? _claimRepo;
   RemoteMessage? _pendingInitialMessage;
 
+  String? _sentTokenFor;
+
+  /// Sends this device's FCM registration token to POST /auth/device-token
+  /// for the signed-in user, so the backend's pushes reach this phone.
+  /// Called when the token arrives and again after login.
+  Future<void> syncDeviceToken({AuthApiService? api}) async {
+    final token = installationId.value;
+    final session = AppSession.instance;
+    if (token == null || !session.isSignedIn) return;
+    final key = '${session.userId}|$token';
+    if (_sentTokenFor == key) return;
+    final ok = await (api ?? AuthApiService()).registerDeviceToken(token);
+    if (ok) _sentTokenFor = key;
+  }
+
   /// Menghubungkan repository aplikasi agar pesan masuk bisa disinkronkan
   /// ke halaman Notifikasi serta divalidasi sebelum navigasi detail.
   void attachRepositories({
@@ -95,6 +112,7 @@ class NotificationService {
     _registrationSubscription = _messaging.onRegistered.listen(
       (String id) {
         installationId.value = id;
+        syncDeviceToken();
         debugPrint('Firebase Installation ID: $id');
       },
       onError: (Object error) {

@@ -69,12 +69,8 @@ class ClaimDetailController extends ChangeNotifier {
   ClaimStatus get effectiveStatus =>
       _simulatedStatus ?? (claim?.status ?? ClaimStatus.menunggu);
 
-  /// Sisa waktu sebelum listing kedaluwarsa.
-  Duration get timeLeft =>
-      listing != null ? listing!.timeLeftAt(_now) : Duration.zero;
-
-  /// Estimasi penghematan jejak karbon berdasarkan porsi klaim.
-  double get carbonSavedKg => (claim?.quantity ?? 1) * 1.4;
+  /// Pickup code from the backend, or null while the claim is not synced.
+  String? get claimCode => claim?.code;
 
   /// Mengubah status simulasi untuk keperluan demo kontrol.
   void setSimulatedStatus(ClaimStatus? status) {
@@ -98,4 +94,3 @@ class ClaimDetailController extends ChangeNotifier {
     super.dispose();
   }
 }
-

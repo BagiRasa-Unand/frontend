@@ -119,4 +119,4 @@ const bool kShowDemoControls = false;
 /// the backend's development user (Warung Bu Siti, donatur). Useful while no
 /// PostgreSQL database is running. Set to false to use real login.
 // const bool kBypassAuth = false;
-const bool kBypassAuth = true;
+const bool kBypassAuth = false;

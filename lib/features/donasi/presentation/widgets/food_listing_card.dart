@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/app_session.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -155,7 +156,8 @@ class _ListingDetails extends StatelessWidget {
   String _actionLabel() => switch (status) {
         ListingStatus.habisDiklaim => 'Habis',
         ListingStatus.kadaluarsa => 'Usai',
-        _ => 'Klaim',
+        // Donors cannot claim; they can only look.
+        _ => kIsDonor ? 'Lihat' : 'Klaim',
       };
 
   String _timeText() {

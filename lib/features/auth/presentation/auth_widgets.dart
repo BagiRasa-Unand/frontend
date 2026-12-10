@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -19,7 +20,9 @@ class AuthHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.r28 + 4)),
+      borderRadius: const BorderRadius.vertical(
+        bottom: Radius.circular(AppRadius.r28 + 4),
+      ),
       child: Container(
         color: AppColors.primarySoft,
         child: Stack(
@@ -27,12 +30,18 @@ class AuthHero extends StatelessWidget {
             Positioned(
               top: -60,
               right: -40,
-              child: _Circle(size: 180, color: AppColors.primary.withValues(alpha: 0.10)),
+              child: _Circle(
+                size: 180,
+                color: AppColors.primary.withValues(alpha: 0.10),
+              ),
             ),
             Positioned(
               bottom: -30,
               left: -50,
-              child: _Circle(size: 140, color: AppColors.primary.withValues(alpha: 0.07)),
+              child: _Circle(
+                size: 140,
+                color: AppColors.primary.withValues(alpha: 0.07),
+              ),
             ),
             SafeArea(
               bottom: false,
@@ -44,19 +53,29 @@ class AuthHero extends StatelessWidget {
                       Image.asset('assets/images/logo_splash.png', width: 132),
                       const SizedBox(height: 14),
                       Text.rich(
-                        const TextSpan(children: [
-                          TextSpan(text: 'Bagi'),
-                          TextSpan(text: 'Rasa', style: TextStyle(color: AppColors.primary)),
-                        ]),
-                        style: AppTextStyles.largeTitle
-                            .copyWith(fontSize: 30, fontWeight: FontWeight.w900),
+                        const TextSpan(
+                          children: [
+                            TextSpan(text: 'Bagi'),
+                            TextSpan(
+                              text: 'Rasa',
+                              style: TextStyle(color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                        style: AppTextStyles.largeTitle.copyWith(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Makanan berlebih di kampus, sampai ke yang membutuhkan.',
                         textAlign: TextAlign.center,
                         style: AppTextStyles.body.copyWith(
-                            fontSize: 14, height: 1.4, color: AppColors.textSecondary),
+                          fontSize: 14,
+                          height: 1.4,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -78,10 +97,10 @@ class _Circle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
 }
 
 /// White rounded card holding a form.
@@ -98,7 +117,11 @@ class AuthCard extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.r24),
         boxShadow: const [
-          BoxShadow(color: AppColors.sheetShadow, blurRadius: 24, offset: Offset(0, 8)),
+          BoxShadow(
+            color: AppColors.sheetShadow,
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: child,
@@ -144,20 +167,23 @@ class AuthTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasError = error != null;
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.r14),
-          borderSide: BorderSide(color: color, width: 2),
-        );
+      borderRadius: BorderRadius.circular(AppRadius.r14),
+      borderSide: BorderSide(color: color, width: 2),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 6),
-          child: Text(label,
-              style: AppTextStyles.body.copyWith(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: hasError ? AppColors.error : AppColors.textPrimary)),
+          child: Text(
+            label,
+            style: AppTextStyles.body.copyWith(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: hasError ? AppColors.error : AppColors.textPrimary,
+            ),
+          ),
         ),
         TextField(
           controller: controller,
@@ -168,25 +194,49 @@ class AuthTextField extends StatelessWidget {
           textInputAction: textInputAction,
           autofillHints: autofillHints,
           autofocus: autofocus,
-          style: AppTextStyles.body.copyWith(fontSize: 16, color: AppColors.textPrimary),
+          style: AppTextStyles.body.copyWith(
+            fontSize: 16,
+            color: AppColors.textPrimary,
+          ),
           cursorColor: AppColors.primary,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTextStyles.body.copyWith(fontSize: 16, color: AppColors.slate),
+            hintStyle: AppTextStyles.body.copyWith(
+              fontSize: 16,
+              color: AppColors.slate,
+            ),
             filled: true,
-            fillColor: hasError ? AppColors.dangerSoft : AppColors.neutralButton,
-            prefixIcon: Icon(icon, size: 20, color: hasError ? AppColors.error : AppColors.slate),
+            fillColor: hasError
+                ? AppColors.dangerSoft
+                : AppColors.neutralButton,
+            prefixIcon: Icon(
+              icon,
+              size: 20,
+              color: hasError ? AppColors.error : AppColors.slate,
+            ),
             suffixIcon: trailing,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            enabledBorder: border(hasError ? AppColors.error : AppColors.neutralButton),
-            focusedBorder: border(hasError ? AppColors.error : AppColors.primary),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            enabledBorder: border(
+              hasError ? AppColors.error : AppColors.neutralButton,
+            ),
+            focusedBorder: border(
+              hasError ? AppColors.error : AppColors.primary,
+            ),
           ),
         ),
         if (hasError)
           Padding(
             padding: const EdgeInsets.only(left: 4, top: 6),
-            child: Text(error!,
-                style: AppTextStyles.caption.copyWith(fontSize: 13, color: AppColors.error)),
+            child: Text(
+              error!,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 13,
+                color: AppColors.error,
+              ),
+            ),
           ),
       ],
     );
@@ -211,12 +261,21 @@ class AuthErrorBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Image.asset('assets/images/rasi_worried.png', width: 44, height: 44),
+            Image.asset(
+              'assets/images/rasi_worried.png',
+              width: 44,
+              height: 44,
+            ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(message,
-                  style: AppTextStyles.body.copyWith(
-                      fontSize: 14, height: 1.35, color: AppColors.dangerDark)),
+              child: Text(
+                message,
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 14,
+                  height: 1.35,
+                  color: AppColors.dangerDark,
+                ),
+              ),
             ),
           ],
         ),
@@ -237,8 +296,11 @@ class PasswordToggle extends StatelessWidget {
     return IconButton(
       tooltip: visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
       onPressed: onTap,
-      icon: Icon(visible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-          size: 20, color: AppColors.slate),
+      icon: Icon(
+        visible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+        size: 20,
+        color: AppColors.slate,
+      ),
     );
   }
 }
@@ -256,7 +318,10 @@ class AuthDivider extends StatelessWidget {
         const Expanded(child: Divider(color: AppColors.border, thickness: 1)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(text, style: AppTextStyles.caption.copyWith(fontSize: 13)),
+          child: Text(
+            text,
+            style: AppTextStyles.caption.copyWith(fontSize: 13),
+          ),
         ),
         const Expanded(child: Divider(color: AppColors.border, thickness: 1)),
       ],
@@ -300,4 +365,169 @@ void _reloadForSignedInUser(BuildContext context) {
   } catch (_) {
     // Firebase is not initialised (tests, web preview): nothing to register.
   }
+}
+
+/// Duolingo-style choice card: soft green fill, green outline and a chunky
+/// bottom edge when picked.
+class RoleChoiceCard extends StatelessWidget {
+  const RoleChoiceCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primarySoft : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.r20),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+              width: 2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: selected ? AppColors.primary : AppColors.border,
+                blurRadius: 0,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.surface : AppColors.neutralButton,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon,
+                  size: 26,
+                  color: selected ? AppColors.primaryDeep : AppColors.slate,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 14,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                size: 24,
+                color: selected ? AppColors.primary : AppColors.handle,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Icon and one line for a backend role, shared by the role cards.
+IconData roleIcon(String role) =>
+    role == 'DONATUR' ? Icons.storefront_rounded : Icons.school_rounded;
+
+String roleDescription(String role) => role == 'DONATUR'
+    ? 'Bagikan makanan berlebih dan putuskan permintaan yang masuk.'
+    : 'Temukan makanan berlebih di sekitar kampus dan klaim porsimu.';
+
+/// Bottom sheet to pick one of the account's roles: after login ("Masuk
+/// sebagai") and from Profil ("Pindah akun", with [current] marked).
+/// Returns the picked role, or null when closed.
+Future<String?> showRolePickerSheet(
+  BuildContext context, {
+  required List<String> roles,
+  required String title,
+  required String subtitle,
+  String? current,
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: AppColors.surface,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.handle,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(title, style: AppTextStyles.sectionTitle),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: AppTextStyles.caption.copyWith(fontSize: 14, height: 1.35),
+            ),
+            const SizedBox(height: 18),
+            for (final role in roles) ...[
+              RoleChoiceCard(
+                icon: roleIcon(role),
+                title: role == current
+                    ? '${roleLabel(role)} · sedang dipakai'
+                    : roleLabel(role),
+                description: roleDescription(role),
+                selected: role == current,
+                onTap: () => Navigator.of(ctx).pop(role),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }

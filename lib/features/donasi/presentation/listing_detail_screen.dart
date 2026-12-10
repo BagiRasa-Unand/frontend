@@ -753,7 +753,11 @@ class _ActionBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
-          child: isOwner ? _ownerActions() : _claimAction(),
+          child: isOwner
+              ? _ownerActions()
+              : kIsDonor
+                  ? _donorNote()
+                  : _claimAction(),
         ),
       ),
     );
@@ -793,6 +797,28 @@ class _ActionBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Donors cannot claim. Point two-role accounts to Pindah akun.
+  Widget _donorNote() {
+    final canSwitch = AppSession.instance.roles.contains('PENERIMA');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline_rounded, size: 20, color: AppColors.slate),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              canSwitch
+                  ? 'Kamu sedang memakai akun Donatur. Pindah ke akun Mahasiswa di Profil untuk mengklaim.'
+                  : 'Akun Donatur tidak bisa mengklaim makanan.',
+              style: AppTextStyles.caption.copyWith(fontSize: 14, height: 1.35),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

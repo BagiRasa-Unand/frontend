@@ -12,6 +12,7 @@ class AuthResult {
     required this.fullName,
     required this.email,
     required this.role,
+    this.roles = const [],
     required this.accessToken,
     this.refreshToken,
   });
@@ -19,7 +20,12 @@ class AuthResult {
   final String userId;
   final String fullName;
   final String email;
+
+  /// Active role of this session.
   final String role;
+
+  /// Every role the account has (one or two).
+  final List<String> roles;
   final String accessToken;
   final String? refreshToken;
 }
@@ -39,29 +45,48 @@ class AuthApiService {
 
   final http.Client _client;
 
-  Future<AuthResult> login({required String email, required String password}) {
-    return _post('/auth/login', {'email': email, 'password': password});
+  /// [role] picks the active role for an account that has two.
+  Future<AuthResult> login({
+    required String email,
+    required String password,
+    String? role,
+  }) {
+    return _post('/auth/login', {
+      'email': email,
+      'password': password,
+      'role': ?role,
+    });
   }
 
-  /// [role] is the backend enum: PENERIMA (mahasiswa) or DONATUR.
+  /// [roles] holds one or both backend roles: PENERIMA (mahasiswa), DONATUR.
   Future<AuthResult> register({
     required String fullName,
     required String email,
     required String password,
-    required String role,
+    required List<String> roles,
     String? phone,
   }) {
     return _post('/auth/register', {
       'fullName': fullName,
       'email': email,
       'password': password,
-      'role': role,
+      'roles': roles,
       if (phone != null && phone.isNotEmpty) 'phone': phone,
     });
   }
 
+  /// POST /auth/switch-role: new tokens for another role of the same account.
+  /// [accessToken] overrides the saved session (used right after login,
+  /// before the session is stored).
+  Future<AuthResult> switchRole(String role, {String? accessToken}) {
+    return _post('/auth/switch-role', {'role': role}, accessToken: accessToken);
+  }
+
   /// POST /auth/device-token so the backend can push to this device.
-  Future<bool> registerDeviceToken(String fcmToken, {String platform = 'android'}) async {
+  Future<bool> registerDeviceToken(
+    String fcmToken, {
+    String platform = 'android',
+  }) async {
     try {
       final res = await _client
           .post(
@@ -76,20 +101,30 @@ class AuthApiService {
     }
   }
 
-  Future<AuthResult> _post(String path, Map<String, dynamic> body) async {
+  Future<AuthResult> _post(
+    String path,
+    Map<String, dynamic> body, {
+    String? accessToken,
+  }) async {
+    final headers = ApiConfig.headers(json: true);
+    if (accessToken != null) headers['Authorization'] = 'Bearer $accessToken';
     final http.Response res;
     try {
       res = await _client
           .post(
             Uri.parse('${ApiConfig.baseUrl}$path'),
-            headers: ApiConfig.headers(json: true),
+            headers: headers,
             body: jsonEncode(body),
           )
           .timeout(ApiConfig.timeout);
     } on TimeoutException {
-      throw const AuthException('Server tidak merespons. Coba lagi sebentar lagi.');
+      throw const AuthException(
+        'Server tidak merespons. Coba lagi sebentar lagi.',
+      );
     } catch (_) {
-      throw const AuthException('Tidak bisa terhubung ke server. Periksa koneksimu.');
+      throw const AuthException(
+        'Tidak bisa terhubung ke server. Periksa koneksimu.',
+      );
     }
 
     Map<String, dynamic>? json;
@@ -99,7 +134,9 @@ class AuthApiService {
       json = null;
     }
 
-    if (res.statusCode < 200 || res.statusCode >= 300 || json?['success'] != true) {
+    if (res.statusCode < 200 ||
+        res.statusCode >= 300 ||
+        json?['success'] != true) {
       final message = json?['message']?.toString();
       throw AuthException(
         message != null && message.isNotEmpty
@@ -115,11 +152,16 @@ class AuthApiService {
     if (token == null || id == null) {
       throw const AuthException('Respons server tidak lengkap. Coba lagi.');
     }
+    final role = user['role']?.toString() ?? 'PENERIMA';
+    final roles =
+        (user['roles'] as List?)?.map((r) => r.toString()).toList() ?? [role];
     return AuthResult(
       userId: id,
-      fullName: user['full_name']?.toString() ?? user['fullName']?.toString() ?? '',
+      fullName:
+          user['full_name']?.toString() ?? user['fullName']?.toString() ?? '',
       email: user['email']?.toString() ?? '',
-      role: user['role']?.toString() ?? 'PENERIMA',
+      role: role,
+      roles: roles,
       accessToken: token,
       refreshToken: data['refreshToken']?.toString(),
     );

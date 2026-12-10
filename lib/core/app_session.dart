@@ -17,6 +17,7 @@ class AppSession extends ChangeNotifier {
   static const _kName = 'session.fullName';
   static const _kEmail = 'session.email';
   static const _kRole = 'session.role';
+  static const _kRoles = 'session.roles';
   static const _kAccess = 'session.accessToken';
   static const _kRefresh = 'session.refreshToken';
 
@@ -24,6 +25,7 @@ class AppSession extends ChangeNotifier {
   String _fullName = devUserName;
   String _email = '';
   String _role = 'DONATUR';
+  List<String> _roles = const ['DONATUR'];
   String? _accessToken;
   String? _refreshToken;
 
@@ -31,8 +33,13 @@ class AppSession extends ChangeNotifier {
   String get fullName => _fullName;
   String get email => _email;
 
-  /// Backend role: PENERIMA, DONATUR, RELAWAN or ADMIN.
+  /// Active backend role: PENERIMA, DONATUR, RELAWAN or ADMIN.
   String get role => _role;
+
+  /// Every role this account has. One account can be both PENERIMA and
+  /// DONATUR; the active [role] decides which menus are shown.
+  List<String> get roles => _roles;
+  bool get hasMultipleRoles => _roles.length > 1;
   bool get isDonor => _role == 'DONATUR';
   String? get accessToken => _accessToken;
   bool get isSignedIn => _accessToken != null;
@@ -48,6 +55,7 @@ class AppSession extends ChangeNotifier {
       _fullName = prefs.getString(_kName) ?? '';
       _email = prefs.getString(_kEmail) ?? '';
       _role = prefs.getString(_kRole) ?? 'PENERIMA';
+      _roles = prefs.getStringList(_kRoles) ?? [_role];
       _accessToken = token;
       _refreshToken = prefs.getString(_kRefresh);
       notifyListeners();
@@ -63,6 +71,7 @@ class AppSession extends ChangeNotifier {
     required String fullName,
     required String email,
     required String role,
+    List<String>? roles,
     required String accessToken,
     String? refreshToken,
   }) async {
@@ -70,6 +79,7 @@ class AppSession extends ChangeNotifier {
     _fullName = fullName;
     _email = email;
     _role = role;
+    _roles = List.unmodifiable(roles == null || roles.isEmpty ? [role] : roles);
     _accessToken = accessToken;
     _refreshToken = refreshToken;
     notifyListeners();
@@ -79,6 +89,7 @@ class AppSession extends ChangeNotifier {
       await prefs.setString(_kName, fullName);
       await prefs.setString(_kEmail, email);
       await prefs.setString(_kRole, role);
+      await prefs.setStringList(_kRoles, _roles);
       await prefs.setString(_kAccess, accessToken);
       if (refreshToken != null) await prefs.setString(_kRefresh, refreshToken);
     } catch (e) {
@@ -91,12 +102,13 @@ class AppSession extends ChangeNotifier {
     _fullName = devUserName;
     _email = '';
     _role = 'DONATUR';
+    _roles = const ['DONATUR'];
     _accessToken = null;
     _refreshToken = null;
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
-      for (final key in [_kUserId, _kName, _kEmail, _kRole, _kAccess, _kRefresh]) {
+      for (final key in [_kUserId, _kName, _kEmail, _kRole, _kRoles, _kAccess, _kRefresh]) {
         await prefs.remove(key);
       }
     } catch (e) {
@@ -114,6 +126,21 @@ String get kCurrentUserName => AppSession.instance.fullName;
 bool get kIsDonor => AppSession.instance.isDonor;
 
 const bool kShowDemoControls = false;
+
+/// Label shown to users for a backend role.
+String roleLabel(String role) => switch (role) {
+      'DONATUR' => 'Donatur',
+      'RELAWAN' => 'Relawan',
+      'ADMIN' => 'Admin',
+      _ => 'Mahasiswa',
+    };
+
+/// Development switch: login and register work offline with demo accounts
+/// (see DemoAuthApiService), so the frontend runs without the backend.
+/// Accounts, all with password demo1234:
+///   mahasiswa@bagirasa.com, donatur@bagirasa.com, dual@bagirasa.com (dua peran)
+/// Set to false to log in against the real backend.
+const bool kDemoAuth = true;
 
 /// Development switch: skip the login/register screens and open the app as
 /// the backend's development user (Warung Bu Siti, donatur). Useful while no

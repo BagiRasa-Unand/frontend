@@ -12,7 +12,10 @@ import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 
-/// 4-tab shell: Beranda, Peta, Klaim, Profil.
+/// Tab shell. The menus follow the active role:
+/// mahasiswa — Beranda, Peta, Klaim, Profil;
+/// donatur — Beranda, Permintaan (incoming claims), Profil. Donors do not
+/// claim food, so they get neither the map nor "Klaim saya".
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
 
@@ -25,11 +28,21 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   late int _currentIndex = widget.initialIndex;
 
-  static const _tabs = [
-    _TabItem(Icons.home_outlined, Icons.home_rounded, 'Beranda'),
-    _TabItem(Icons.map_outlined, Icons.map_rounded, 'Peta'),
-    _TabItem(Icons.shopping_bag_outlined, Icons.shopping_bag_rounded, 'Klaim'),
-    _TabItem(Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
+  static const _home = _TabItem(Icons.home_outlined, Icons.home_rounded, 'Beranda', HomeScreen());
+  static const _profile =
+      _TabItem(Icons.person_outline_rounded, Icons.person_rounded, 'Profil', ProfileTab());
+
+  static const _studentTabs = [
+    _home,
+    _TabItem(Icons.map_outlined, Icons.map_rounded, 'Peta', MapScreen()),
+    _TabItem(Icons.shopping_bag_outlined, Icons.shopping_bag_rounded, 'Klaim', ClaimTabScreen()),
+    _profile,
+  ];
+
+  static const _donorTabs = [
+    _home,
+    _TabItem(Icons.inbox_outlined, Icons.inbox_rounded, 'Permintaan', ClaimTabScreen()),
+    _profile,
   ];
 
   @override
@@ -47,16 +60,19 @@ class _MainShellState extends State<MainShell> {
         ? context.watch<ClaimRepository>().pendingIncomingCount(kCurrentUserId)
         : 0;
 
+    final tabs = kIsDonor ? _donorTabs : _studentTabs;
+    final index = _currentIndex.clamp(0, tabs.length - 1);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: IndexedStack(
-        index: _currentIndex,
-        children: const [HomeScreen(), MapScreen(), ClaimTabScreen(), ProfileTab()],
+        index: index,
+        children: [for (final t in tabs) t.screen],
       ),
       bottomNavigationBar: _BottomNav(
-        currentIndex: _currentIndex,
-        items: _tabs,
-        badges: {2: pending},
+        currentIndex: index,
+        items: tabs,
+        badges: {1: pending},
         onTap: (i) => setState(() => _currentIndex = i),
       ),
     );
@@ -64,11 +80,12 @@ class _MainShellState extends State<MainShell> {
 }
 
 class _TabItem {
-  const _TabItem(this.icon, this.selectedIcon, this.label);
+  const _TabItem(this.icon, this.selectedIcon, this.label, this.screen);
 
   final IconData icon;
   final IconData selectedIcon;
   final String label;
+  final Widget screen;
 }
 
 /// White bar with a hairline on top. The selected tab gets a filled icon on a

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -73,7 +74,10 @@ class _RegisterBodyState extends State<_RegisterBody> {
     }
     if (_step == 1) {
       final ok = c.validateIdentity(
-          fullName: _name.text, email: _email.text, phone: _phone.text);
+        fullName: _name.text,
+        email: _email.text,
+        phone: _phone.text,
+      );
       if (ok) setState(() => _step = 2);
       return;
     }
@@ -117,8 +121,10 @@ class _RegisterBodyState extends State<_RegisterBody> {
                         transitionBuilder: (child, animation) => FadeTransition(
                           opacity: animation,
                           child: SlideTransition(
-                            position: Tween(begin: const Offset(0.04, 0), end: Offset.zero)
-                                .animate(animation),
+                            position: Tween(
+                              begin: const Offset(0.04, 0),
+                              end: Offset.zero,
+                            ).animate(animation),
                             child: child,
                           ),
                         ),
@@ -127,21 +133,23 @@ class _RegisterBodyState extends State<_RegisterBody> {
                           child: switch (_step) {
                             0 => _RoleStep(controller: c),
                             1 => _IdentityStep(
-                                controller: c,
-                                name: _name,
-                                email: _email,
-                                phone: _phone,
-                                onDone: _next,
-                              ),
+                              controller: c,
+                              name: _name,
+                              email: _email,
+                              phone: _phone,
+                              onDone: _next,
+                            ),
                             _ => _PasswordStep(
-                                controller: c,
-                                password: _password,
-                                email: _email.text.trim().toLowerCase(),
-                                showPassword: _showPassword,
-                                onToggle: () => setState(() => _showPassword = !_showPassword),
-                                onEditAccount: () => setState(() => _step = 0),
-                                onDone: _next,
+                              controller: c,
+                              password: _password,
+                              email: _email.text.trim().toLowerCase(),
+                              showPassword: _showPassword,
+                              onToggle: () => setState(
+                                () => _showPassword = !_showPassword,
                               ),
+                              onEditAccount: () => setState(() => _step = 0),
+                              onDone: _next,
+                            ),
                           },
                         ),
                       ),
@@ -161,8 +169,8 @@ class _RegisterBodyState extends State<_RegisterBody> {
                       label: c.isSubmitting
                           ? 'Memproses…'
                           : isLast
-                              ? 'Daftar'
-                              : 'Lanjut',
+                          ? 'Daftar'
+                          : 'Lanjut',
                       height: 54,
                       borderRadius: AppRadius.r14,
                       onTap: c.isSubmitting ? null : _next,
@@ -173,19 +181,29 @@ class _RegisterBodyState extends State<_RegisterBody> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text('Sudah punya akun?',
-                                style: AppTextStyles.body
-                                    .copyWith(fontSize: 15, color: AppColors.textSecondary)),
+                            Text(
+                              'Sudah punya akun?',
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 15,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
                             TextButton(
                               onPressed: () => Navigator.of(context).pop(),
                               style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.primaryDeep,
-                                  padding: const EdgeInsets.symmetric(horizontal: 6)),
-                              child: Text('Masuk',
-                                  style: AppTextStyles.body.copyWith(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.primaryDeep)),
+                                foregroundColor: AppColors.primaryDeep,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                              ),
+                              child: Text(
+                                'Masuk',
+                                style: AppTextStyles.body.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.primaryDeep,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -226,7 +244,11 @@ class _TopBar extends StatelessWidget {
                 child: const SizedBox(
                   width: 44,
                   height: 44,
-                  child: Icon(Icons.arrow_back_rounded, size: 22, color: AppColors.textPrimary),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    size: 22,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
@@ -252,9 +274,14 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Text('${step + 1}/${AuthController.registerSteps}',
-              style: AppTextStyles.body.copyWith(
-                  fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textSecondary)),
+          Text(
+            '${step + 1}/${AuthController.registerSteps}',
+            style: AppTextStyles.body.copyWith(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ],
       ),
     );
@@ -272,11 +299,19 @@ class _StepTitle extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: AppTextStyles.largeTitle.copyWith(fontSize: 26, height: 1.2)),
+        Text(
+          title,
+          style: AppTextStyles.largeTitle.copyWith(fontSize: 26, height: 1.2),
+        ),
         const SizedBox(height: 6),
-        Text(subtitle,
-            style: AppTextStyles.body
-                .copyWith(fontSize: 15, height: 1.4, color: AppColors.textSecondary)),
+        Text(
+          subtitle,
+          style: AppTextStyles.body.copyWith(
+            fontSize: 15,
+            height: 1.4,
+            color: AppColors.textSecondary,
+          ),
+        ),
         const SizedBox(height: 24),
       ],
     );
@@ -292,111 +327,25 @@ class _RoleStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final role = controller.role;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _StepTitle(
           title: 'Kamu bergabung sebagai apa?',
-          subtitle: 'Pilih peranmu di BagiRasa. Ini menentukan menu yang kamu lihat.',
+          subtitle:
+              'Boleh pilih keduanya. Nanti kamu bisa pindah akun dari Profil.',
         ),
-        _RoleCard(
-          icon: Icons.school_rounded,
-          title: 'Mahasiswa',
-          description: 'Temukan makanan berlebih di sekitar kampus dan klaim porsimu.',
-          selected: role == AccountRole.mahasiswa,
-          onTap: () => controller.setRole(AccountRole.mahasiswa),
-        ),
-        const SizedBox(height: 12),
-        _RoleCard(
-          icon: Icons.storefront_rounded,
-          title: 'Donatur',
-          description: 'Bagikan makanan berlebih dari kantin, acara, atau usahamu.',
-          selected: role == AccountRole.donatur,
-          onTap: () => controller.setRole(AccountRole.donatur),
-        ),
+        for (final role in AccountRole.values) ...[
+          RoleChoiceCard(
+            icon: roleIcon(role.apiValue),
+            title: roleLabel(role.apiValue),
+            description: roleDescription(role.apiValue),
+            selected: controller.hasRole(role),
+            onTap: () => controller.toggleRole(role),
+          ),
+          const SizedBox(height: 12),
+        ],
       ],
-    );
-  }
-}
-
-/// Duolingo-style choice card: soft green fill, green outline and a chunky
-/// bottom edge when picked.
-class _RoleCard extends StatelessWidget {
-  const _RoleCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primarySoft : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.r20),
-            border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: selected ? AppColors.primary : AppColors.border,
-                blurRadius: 0,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.surface : AppColors.neutralButton,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon,
-                    size: 26, color: selected ? AppColors.primaryDeep : AppColors.slate),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: AppTextStyles.body.copyWith(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary)),
-                    const SizedBox(height: 2),
-                    Text(description,
-                        style: AppTextStyles.caption.copyWith(fontSize: 14, height: 1.35)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Icon(
-                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                size: 24,
-                color: selected ? AppColors.primary : AppColors.handle,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -420,7 +369,7 @@ class _IdentityStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final donor = controller.role == AccountRole.donatur;
+    final donor = controller.isDonorOnly;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -495,7 +444,8 @@ class _PasswordStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final pw = password.text;
     final strength = AuthController.passwordStrength(pw);
-    final donor = controller.role == AccountRole.donatur;
+    final both = controller.roles.length > 1;
+    final donor = controller.isDonorOnly;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -513,33 +463,50 @@ class _PasswordStep extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(donor ? Icons.storefront_rounded : Icons.school_rounded,
-                  size: 22, color: AppColors.primaryDeep),
+              Icon(
+                both
+                    ? Icons.people_alt_rounded
+                    : donor
+                    ? Icons.storefront_rounded
+                    : Icons.school_rounded,
+                size: 22,
+                color: AppColors.primaryDeep,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(donor ? 'Donatur' : 'Mahasiswa',
-                        style: AppTextStyles.body.copyWith(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary)),
-                    Text(email,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                    Text(
+                      controller.rolesLabel,
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption.copyWith(fontSize: 13),
+                    ),
                   ],
                 ),
               ),
               TextButton(
                 onPressed: onEditAccount,
-                style: TextButton.styleFrom(foregroundColor: AppColors.primaryDeep),
-                child: Text('Ubah',
-                    style: AppTextStyles.body.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primaryDeep)),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primaryDeep,
+                ),
+                child: Text(
+                  'Ubah',
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryDeep,
+                  ),
+                ),
               ),
             ],
           ),
@@ -565,7 +532,10 @@ class _PasswordStep extends StatelessWidget {
           met: AuthController.meetsMinLength(pw),
           text: 'Minimal ${AuthController.minPasswordLength} karakter',
         ),
-        _Rule(met: AuthController.mixesLettersAndDigits(pw), text: 'Gabungan huruf dan angka'),
+        _Rule(
+          met: AuthController.mixesLettersAndDigits(pw),
+          text: 'Gabungan huruf dan angka',
+        ),
         _Rule(
           met: AuthController.hasUpperOrSymbol(pw),
           text: 'Huruf besar atau simbol (lebih kuat)',
@@ -606,10 +576,15 @@ class _StrengthMeter extends StatelessWidget {
         ],
         SizedBox(
           width: 56,
-          child: Text(label,
-              textAlign: TextAlign.right,
-              style: AppTextStyles.body
-                  .copyWith(fontSize: 13, fontWeight: FontWeight.w800, color: color)),
+          child: Text(
+            label,
+            textAlign: TextAlign.right,
+            style: AppTextStyles.body.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
         ),
       ],
     );
@@ -628,12 +603,21 @@ class _Rule extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6, left: 2),
       child: Row(
         children: [
-          Icon(met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-              size: 18, color: met ? AppColors.primary : AppColors.handle),
+          Icon(
+            met
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            size: 18,
+            color: met ? AppColors.primary : AppColors.handle,
+          ),
           const SizedBox(width: 8),
-          Text(text,
-              style: AppTextStyles.body.copyWith(
-                  fontSize: 14, color: met ? AppColors.textPrimary : AppColors.textSecondary)),
+          Text(
+            text,
+            style: AppTextStyles.body.copyWith(
+              fontSize: 14,
+              color: met ? AppColors.textPrimary : AppColors.textSecondary,
+            ),
+          ),
         ],
       ),
     );

@@ -6,6 +6,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../auth/logic/auth_controller.dart';
+import '../../auth/presentation/auth_widgets.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../donasi/data/food_listing_repository.dart';
 import '../../donasi/presentation/donation_history_screen.dart';
@@ -79,11 +81,12 @@ class ProfileTab extends StatelessWidget {
               child: FormGroup(
                 dividerIndent: 64,
                 children: [
-                  _MenuRow(
-                    icon: Icons.history_rounded,
-                    label: 'Riwayat klaim',
-                    onTap: () => _push(context, const ClaimHistoryScreen()),
-                  ),
+                  if (!kIsDonor)
+                    _MenuRow(
+                      icon: Icons.history_rounded,
+                      label: 'Riwayat klaim',
+                      onTap: () => _push(context, const ClaimHistoryScreen()),
+                    ),
                   _MenuRow(
                     icon: Icons.notifications_rounded,
                     label: 'Notifikasi',
@@ -93,6 +96,20 @@ class ProfileTab extends StatelessWidget {
                 ],
               ),
             ),
+            if (AppSession.instance.hasMultipleRoles)
+              FormSection(
+                title: 'Akun',
+                child: FormGroup(
+                  children: [
+                    _MenuRow(
+                      icon: Icons.swap_horiz_rounded,
+                      label: 'Pindah akun',
+                      trailingText: AppSession.instance.isDonor ? 'ke Mahasiswa' : 'ke Donatur',
+                      onTap: () => _switchRole(context),
+                    ),
+                  ],
+                ),
+              ),
             if (AppSession.instance.isSignedIn)
               FormGroup(
                 children: [
@@ -119,6 +136,35 @@ class ProfileTab extends StatelessWidget {
 
   void _push(BuildContext context, Widget screen) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  /// Pindah akun: pick the other role, get a token for it, and rebuild the
+  /// app so the menus follow the new role.
+  Future<void> _switchRole(BuildContext context) async {
+    final session = AppSession.instance;
+    final role = await showRolePickerSheet(
+      context,
+      roles: session.roles,
+      current: session.role,
+      title: 'Pindah akun',
+      subtitle: 'Pilih peran yang ingin kamu pakai. Menu aplikasi menyesuaikan perannya.',
+    );
+    if (role == null || role == session.role || !context.mounted) return;
+
+    final auth = AuthController();
+    final ok = await auth.switchRole(role);
+    if (!context.mounted) return;
+    if (ok) {
+      enterApp(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Sekarang kamu memakai akun ${roleLabel(role)}')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(auth.serverError ?? 'Gagal pindah akun. Coba lagi.')),
+      );
+    }
+    auth.dispose();
   }
 
   Future<void> _confirmSignOut(BuildContext context) async {
@@ -207,7 +253,7 @@ class _IdentityCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    _roleLabel(AppSession.instance.role),
+                    roleLabel(AppSession.instance.role),
                     if (AppSession.instance.email.isNotEmpty) AppSession.instance.email,
                   ].join(' · '),
                   maxLines: 1,
@@ -222,13 +268,6 @@ class _IdentityCard extends StatelessWidget {
     );
   }
 }
-
-String _roleLabel(String role) => switch (role) {
-      'DONATUR' => 'Donatur',
-      'RELAWAN' => 'Relawan',
-      'ADMIN' => 'Admin',
-      _ => 'Mahasiswa',
-    };
 
 class _Stat extends StatelessWidget {
   const _Stat({required this.value, required this.label});
@@ -262,12 +301,14 @@ class _MenuRow extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.badge = 0,
+    this.trailingText,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final int badge;
+  final String? trailingText;
 
   @override
   Widget build(BuildContext context) {
@@ -288,6 +329,11 @@ class _MenuRow extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(child: Text(label, style: AppTextStyles.body.copyWith(fontSize: 16))),
+            if (trailingText != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(trailingText!, style: AppTextStyles.caption.copyWith(fontSize: 14)),
+              ),
             if (badge > 0)
               Container(
                 constraints: const BoxConstraints(minWidth: 22),

@@ -12,7 +12,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-http.Response _ok(String role) => http.Response(
+http.Response _ok(String role, {List<String>? roles, String token = 'access-abc'}) =>
+    http.Response(
       jsonEncode({
         'success': true,
         'message': 'Login berhasil.',
@@ -22,8 +23,9 @@ http.Response _ok(String role) => http.Response(
             'email': 'sari@unand.ac.id',
             'full_name': 'Sari Wulandari',
             'role': role,
+            'roles': roles ?? [role],
           },
-          'accessToken': 'access-abc',
+          'accessToken': token,
           'refreshToken': 'refresh-xyz',
         },
       }),
@@ -50,7 +52,7 @@ void main() {
   group('AuthController', () {
     test('login validates fields without calling the server', () async {
       final c = controllerWith((_) => _ok('PENERIMA'));
-      expect(await c.login(email: 'bukan-email', password: ''), isFalse);
+      expect(await c.login(email: 'bukan-email', password: ''), LoginStep.failed);
       expect(c.errorFor('email'), 'Format email belum benar');
       expect(c.errorFor('password'), 'Masukkan kata sandi');
       expect(requests, isEmpty);
@@ -58,7 +60,8 @@ void main() {
 
     test('successful login saves the session and sends the token afterwards', () async {
       final c = controllerWith((_) => _ok('DONATUR'));
-      expect(await c.login(email: ' sari@unand.ac.id ', password: 'rahasia123'), isTrue);
+      expect(await c.login(email: ' sari@unand.ac.id ', password: 'rahasia123'),
+          LoginStep.signedIn);
 
       expect(requests.single.url.path, '/api/v1/auth/login');
       expect(jsonDecode(requests.single.body),
@@ -77,14 +80,72 @@ void main() {
     test('server error message is shown as is', () async {
       final c = controllerWith((_) => http.Response(
           jsonEncode({'success': false, 'message': 'Email atau password tidak valid.'}), 401));
-      expect(await c.login(email: 'sari@unand.ac.id', password: 'salah'), isFalse);
+      expect(await c.login(email: 'sari@unand.ac.id', password: 'salah'), LoginStep.failed);
       expect(c.serverError, 'Email atau password tidak valid.');
       expect(AppSession.instance.isSignedIn, isFalse);
     });
 
+    test('two-role login waits for a role, then switches with the new token', () async {
+      final c = controllerWith((req) => req.url.path.endsWith('/switch-role')
+          ? _ok('DONATUR', roles: ['PENERIMA', 'DONATUR'], token: 'donor-token')
+          : _ok('PENERIMA', roles: ['PENERIMA', 'DONATUR']));
+
+      expect(await c.login(email: 'rina@unand.ac.id', password: 'rahasia123'),
+          LoginStep.chooseRole);
+      expect(c.rolesToChoose, ['PENERIMA', 'DONATUR']);
+      expect(AppSession.instance.isSignedIn, isFalse); // nothing saved yet
+
+      expect(await c.completeLogin('DONATUR'), isTrue);
+      final sw = requests.last;
+      expect(sw.url.path, '/api/v1/auth/switch-role');
+      expect(sw.headers['Authorization'], 'Bearer access-abc');
+      expect(jsonDecode(sw.body), {'role': 'DONATUR'});
+
+      expect(kIsDonor, isTrue);
+      expect(AppSession.instance.hasMultipleRoles, isTrue);
+      expect(AppSession.instance.accessToken, 'donor-token');
+    });
+
+    test('two-role login keeps the main role without another request', () async {
+      final c = controllerWith((_) => _ok('PENERIMA', roles: ['PENERIMA', 'DONATUR']));
+      await c.login(email: 'rina@unand.ac.id', password: 'rahasia123');
+      expect(await c.completeLogin('PENERIMA'), isTrue);
+      expect(requests, hasLength(1));
+      expect(kIsDonor, isFalse);
+    });
+
+    test('pindah akun swaps the session role', () async {
+      final c = controllerWith((req) => req.url.path.endsWith('/switch-role')
+          ? _ok('DONATUR', roles: ['PENERIMA', 'DONATUR'], token: 'donor-token')
+          : _ok('PENERIMA', roles: ['PENERIMA', 'DONATUR']));
+      await c.login(email: 'rina@unand.ac.id', password: 'rahasia123');
+      await c.completeLogin('PENERIMA');
+
+      expect(await c.switchRole('DONATUR'), isTrue);
+      expect(requests.last.headers['Authorization'], 'Bearer access-abc');
+      expect(AppSession.instance.role, 'DONATUR');
+      expect(AppSession.instance.accessToken, 'donor-token');
+    });
+
+    test('register can pick both roles, never none', () async {
+      final c = controllerWith((_) => _ok('PENERIMA', roles: ['PENERIMA', 'DONATUR']));
+      c.toggleRole(AccountRole.donatur);
+      expect(c.rolesLabel, 'Mahasiswa & Donatur');
+      c.toggleRole(AccountRole.mahasiswa);
+      c.toggleRole(AccountRole.donatur); // last one stays
+      expect(c.roles, {AccountRole.donatur});
+      c.toggleRole(AccountRole.mahasiswa);
+
+      await c.register(
+          fullName: 'Rina Pratiwi', email: 'rina@mail.com', phone: '', password: 'rahasia123');
+      expect(jsonDecode(requests.single.body)['roles'], ['PENERIMA', 'DONATUR']);
+      expect(AppSession.instance.roles, ['PENERIMA', 'DONATUR']);
+    });
+
     test('register sends the chosen role and requires 8+ char password', () async {
       final c = controllerWith((_) => _ok('DONATUR'));
-      c.setRole(AccountRole.donatur);
+      c.toggleRole(AccountRole.donatur);
+      c.toggleRole(AccountRole.mahasiswa);
 
       expect(
           await c.register(
@@ -102,7 +163,7 @@ void main() {
           isTrue);
       final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
       expect(requests.single.url.path, '/api/v1/auth/register');
-      expect(body['role'], 'DONATUR');
+      expect(body['roles'], ['DONATUR']);
       expect(body['phone'], '081234567890');
       expect(body['fullName'], 'Kantin Bu Siti');
     });
@@ -146,7 +207,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1/3'), findsOneWidget);
+      // Donor only: add Donatur, remove Mahasiswa.
       await tester.tap(find.text('Donatur'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mahasiswa'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();

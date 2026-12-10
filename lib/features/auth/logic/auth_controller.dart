@@ -2,15 +2,26 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/app_session.dart';
 import '../data/auth_api_service.dart';
+import '../data/demo_auth_api_service.dart';
 
-enum AccountRole { mahasiswa, donatur }
+enum AccountRole {
+  mahasiswa('PENERIMA'),
+  donatur('DONATUR');
+
+  const AccountRole(this.apiValue);
+
+  /// Backend enum value.
+  final String apiValue;
+}
+
+enum LoginStep { failed, signedIn, chooseRole }
 
 /// Shared state for the login and register forms: field errors, the
 /// server's message and the submit spinner. Saves the session on success.
 class AuthController extends ChangeNotifier {
   AuthController({AuthApiService? api, AppSession? session})
-      : _api = api ?? AuthApiService(),
-        _session = session ?? AppSession.instance;
+    : _api = api ?? (kDemoAuth ? DemoAuthApiService() : AuthApiService()),
+      _session = session ?? AppSession.instance;
 
   final AuthApiService _api;
   final AppSession _session;
@@ -21,17 +32,37 @@ class AuthController extends ChangeNotifier {
   bool _submitting = false;
   String? _serverError;
   Map<String, String> _fieldErrors = const {};
-  AccountRole _role = AccountRole.mahasiswa;
+  Set<AccountRole> _roles = {AccountRole.mahasiswa};
+  AuthResult? _pendingLogin;
 
   bool get isSubmitting => _submitting;
   String? get serverError => _serverError;
-  AccountRole get role => _role;
   String? errorFor(String field) => _fieldErrors[field];
 
-  void setRole(AccountRole role) {
-    _role = role;
+  /// Roles picked on the register screen; one or both.
+  Set<AccountRole> get roles => Set.unmodifiable(_roles);
+  bool hasRole(AccountRole role) => _roles.contains(role);
+
+  /// Only a donor: the name is a business or kitchen name.
+  bool get isDonorOnly =>
+      _roles.length == 1 && _roles.contains(AccountRole.donatur);
+
+  /// Picking a role card toggles it; the last selected role cannot be removed.
+  void toggleRole(AccountRole role) {
+    if (_roles.contains(role)) {
+      if (_roles.length == 1) return;
+      _roles = {..._roles}..remove(role);
+    } else {
+      _roles = {..._roles, role};
+    }
     notifyListeners();
   }
+
+  /// "Mahasiswa", "Donatur" or "Mahasiswa & Donatur".
+  String get rolesLabel => AccountRole.values
+      .where(_roles.contains)
+      .map((r) => roleLabel(r.apiValue))
+      .join(' & ');
 
   /// Clears a field's error as soon as the user edits it.
   void clearError(String field) {
@@ -41,7 +72,17 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login({required String email, required String password}) async {
+  /// Roles to choose from after the password was accepted, for an account
+  /// that has two. Null when there is nothing to choose.
+  List<String>? get rolesToChoose => _pendingLogin?.roles;
+
+  /// Checks the credentials. Returns [LoginStep.signedIn] for a single-role
+  /// account, or [LoginStep.chooseRole] when the user must pick a role next
+  /// (see [completeLogin]).
+  Future<LoginStep> login({
+    required String email,
+    required String password,
+  }) async {
     // The backend matches emails exactly, so always send them lower-cased.
     final e = email.trim().toLowerCase();
     final errors = <String, String>{
@@ -51,29 +92,70 @@ class AuthController extends ChangeNotifier {
         'email': 'Format email belum benar',
       if (password.isEmpty) 'password': 'Masukkan kata sandi',
     };
-    return _submit(errors, () => _api.login(email: e, password: password));
+    _pendingLogin = null;
+    final ok = await _submit(
+      errors,
+      () => _api.login(email: e, password: password),
+      save: (r) async {
+        if (r.roles.length > 1) {
+          _pendingLogin = r;
+        } else {
+          await _save(r);
+        }
+      },
+    );
+    if (!ok) return LoginStep.failed;
+    return _pendingLogin == null ? LoginStep.signedIn : LoginStep.chooseRole;
   }
+
+  /// Finishes a two-role login with the role the user picked. The server's
+  /// token is for the account's main role; another role needs a new token.
+  Future<bool> completeLogin(String role) async {
+    final pending = _pendingLogin;
+    if (pending == null) return false;
+    final ok = await _submit(
+      const {},
+      () async => role == pending.role
+          ? pending
+          : _api.switchRole(role, accessToken: pending.accessToken),
+    );
+    if (ok) _pendingLogin = null;
+    return ok;
+  }
+
+  /// The role sheet was closed without a choice: nothing is signed in.
+  void cancelRoleChoice() {
+    _pendingLogin = null;
+  }
+
+  /// Pindah akun: switches the signed-in session to another of its roles.
+  Future<bool> switchRole(String role) =>
+      _submit(const {}, () => _api.switchRole(role));
 
   /// Register is three steps: 0 role, 1 identity, 2 password.
   static const int registerSteps = 3;
 
-  Map<String, String> _identityErrors(String name, String email, String phone) => {
-        if (name.isEmpty)
-          'name': _role == AccountRole.donatur
-              ? 'Masukkan nama usaha atau nama kamu'
-              : 'Masukkan nama lengkap',
-        if (email.isEmpty)
-          'email': 'Masukkan email'
-        else if (!_emailPattern.hasMatch(email))
-          'email': 'Format email belum benar',
-        if (phone.isNotEmpty && !RegExp(r'^\+?[0-9]{9,15}$').hasMatch(phone))
-          'phone': 'Nomor HP 9–15 angka',
-      };
+  Map<String, String> _identityErrors(
+    String name,
+    String email,
+    String phone,
+  ) => {
+    if (name.isEmpty)
+      'name': isDonorOnly
+          ? 'Masukkan nama usaha atau nama kamu'
+          : 'Masukkan nama lengkap',
+    if (email.isEmpty)
+      'email': 'Masukkan email'
+    else if (!_emailPattern.hasMatch(email))
+      'email': 'Format email belum benar',
+    if (phone.isNotEmpty && !RegExp(r'^\+?[0-9]{9,15}$').hasMatch(phone))
+      'phone': 'Nomor HP 9–15 angka',
+  };
 
   Map<String, String> _passwordErrors(String password) => {
-        if (password.length < minPasswordLength)
-          'password': 'Minimal $minPasswordLength karakter',
-      };
+    if (password.length < minPasswordLength)
+      'password': 'Minimal $minPasswordLength karakter',
+  };
 
   /// Validates the identity step before moving on. True when it is valid.
   bool validateIdentity({
@@ -93,7 +175,9 @@ class AuthController extends ChangeNotifier {
 
   /// The register step that holds the first field error, if any.
   int? get firstErrorStep {
-    if (_fieldErrors.keys.any((k) => k == 'name' || k == 'email' || k == 'phone')) {
+    if (_fieldErrors.keys.any(
+      (k) => k == 'name' || k == 'email' || k == 'phone',
+    )) {
       return 1;
     }
     if (_fieldErrors.containsKey('password')) return 2;
@@ -111,13 +195,16 @@ class AuthController extends ChangeNotifier {
     return score.clamp(0, 3);
   }
 
-  static bool meetsMinLength(String password) => password.length >= minPasswordLength;
+  static bool meetsMinLength(String password) =>
+      password.length >= minPasswordLength;
 
   static bool mixesLettersAndDigits(String password) =>
-      RegExp(r'[A-Za-z]').hasMatch(password) && RegExp(r'[0-9]').hasMatch(password);
+      RegExp(r'[A-Za-z]').hasMatch(password) &&
+      RegExp(r'[0-9]').hasMatch(password);
 
   static bool hasUpperOrSymbol(String password) =>
-      RegExp(r'[A-Z]').hasMatch(password) || RegExp(r'[^A-Za-z0-9]').hasMatch(password);
+      RegExp(r'[A-Z]').hasMatch(password) ||
+      RegExp(r'[^A-Za-z0-9]').hasMatch(password);
 
   Future<bool> register({
     required String fullName,
@@ -129,7 +216,10 @@ class AuthController extends ChangeNotifier {
     // The backend matches emails exactly, so always send them lower-cased.
     final e = email.trim().toLowerCase();
     final p = phone.trim().replaceAll(' ', '');
-    final errors = {..._identityErrors(name, e, p), ..._passwordErrors(password)};
+    final errors = {
+      ..._identityErrors(name, e, p),
+      ..._passwordErrors(password),
+    };
     return _submit(
       errors,
       () => _api.register(
@@ -137,15 +227,29 @@ class AuthController extends ChangeNotifier {
         email: e,
         password: password,
         phone: p,
-        role: _role == AccountRole.donatur ? 'DONATUR' : 'PENERIMA',
+        roles: [
+          for (final r in AccountRole.values)
+            if (_roles.contains(r)) r.apiValue,
+        ],
       ),
     );
   }
 
+  Future<void> _save(AuthResult r) => _session.signIn(
+    userId: r.userId,
+    fullName: r.fullName,
+    email: r.email,
+    role: r.role,
+    roles: r.roles,
+    accessToken: r.accessToken,
+    refreshToken: r.refreshToken,
+  );
+
   Future<bool> _submit(
     Map<String, String> errors,
-    Future<AuthResult> Function() call,
-  ) async {
+    Future<AuthResult> Function() call, {
+    Future<void> Function(AuthResult)? save,
+  }) async {
     _fieldErrors = errors;
     _serverError = null;
     if (errors.isNotEmpty) {
@@ -156,14 +260,7 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
     try {
       final r = await call();
-      await _session.signIn(
-        userId: r.userId,
-        fullName: r.fullName,
-        email: r.email,
-        role: r.role,
-        accessToken: r.accessToken,
-        refreshToken: r.refreshToken,
-      );
+      await (save ?? _save)(r);
       return true;
     } on AuthException catch (err) {
       _serverError = err.message;

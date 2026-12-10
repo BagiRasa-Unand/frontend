@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -47,10 +48,22 @@ class _LoginBodyState extends State<_LoginBody> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    final ok = await context
-        .read<AuthController>()
-        .login(email: _email.text, password: _password.text);
-    if (ok && mounted) enterApp(context);
+    final c = context.read<AuthController>();
+    final step = await c.login(email: _email.text, password: _password.text);
+    if (!mounted) return;
+    if (step == LoginStep.signedIn) return enterApp(context);
+    if (step != LoginStep.chooseRole) return;
+
+    // Two-role account: ask which side of BagiRasa to open.
+    final role = await showRolePickerSheet(
+      context,
+      roles: c.rolesToChoose!,
+      title: 'Masuk sebagai',
+      subtitle: 'Akunmu punya dua peran. Kamu bisa pindah akun kapan saja dari Profil.',
+    );
+    if (!mounted) return;
+    if (role == null) return c.cancelRoleChoice();
+    if (await c.completeLogin(role) && mounted) enterApp(context);
   }
 
   @override
@@ -72,10 +85,15 @@ class _LoginBodyState extends State<_LoginBody> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Masuk ke akunmu', style: AppTextStyles.sectionTitle),
+                      Text(
+                        'Masuk ke akunmu',
+                        style: AppTextStyles.sectionTitle,
+                      ),
                       const SizedBox(height: 4),
-                      Text('Lanjutkan berbagi dan menyelamatkan makanan.',
-                          style: AppTextStyles.caption.copyWith(fontSize: 14)),
+                      Text(
+                        'Lanjutkan berbagi dan menyelamatkan makanan.',
+                        style: AppTextStyles.caption.copyWith(fontSize: 14),
+                      ),
                       const SizedBox(height: 20),
                       AuthTextField(
                         label: 'Email',
@@ -102,7 +120,8 @@ class _LoginBodyState extends State<_LoginBody> {
                         onSubmitted: (_) => _submit(),
                         trailing: PasswordToggle(
                           visible: _showPassword,
-                          onTap: () => setState(() => _showPassword = !_showPassword),
+                          onTap: () =>
+                              setState(() => _showPassword = !_showPassword),
                         ),
                       ),
                       if (c.serverError != null) ...[
@@ -127,14 +146,17 @@ class _LoginBodyState extends State<_LoginBody> {
                         onTap: c.isSubmitting
                             ? null
                             : () => Navigator.of(context).push(
-                                  MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                                MaterialPageRoute(
+                                  builder: (_) => const RegisterScreen(),
                                 ),
+                              ),
                       ),
                     ],
                   ),
                 ),
               ),
             ),
+            if (kDemoAuth) const _DemoAccounts(),
             Padding(
               padding: const EdgeInsets.fromLTRB(32, 0, 32, 32),
               child: Text(
@@ -144,6 +166,36 @@ class _LoginBodyState extends State<_LoginBody> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown while kDemoAuth is on: the offline demo accounts.
+class _DemoAccounts extends StatelessWidget {
+  const _DemoAccounts();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(AppRadius.r16),
+        ),
+        child: Text(
+          'Mode demo (tanpa server) · kata sandi: demo1234\n'
+          'mahasiswa@bagirasa.com\n'
+          'donatur@bagirasa.com\n'
+          'dual@bagirasa.com (dua peran)',
+          style: AppTextStyles.caption.copyWith(
+            fontSize: 13,
+            height: 1.5,
+            color: AppColors.primaryDeep,
+          ),
         ),
       ),
     );

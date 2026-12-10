@@ -32,22 +32,14 @@ class ClaimTabController extends ChangeNotifier {
   Timer? _timer;
   DateTime _now = DateTime.now();
 
-  int _selectedSegment = 0;
   bool _simulateEmpty = false;
   int _incomingFilterIndex = 0; // 0: Perlu diputuskan, 1: Sudah diputuskan
 
   DateTime get now => _now;
-  int get selectedSegment => _selectedSegment;
   bool get simulateEmpty => _simulateEmpty;
   int get incomingFilterIndex => _incomingFilterIndex;
 
   void _onRepoChanged() {
-    notifyListeners();
-  }
-
-  void setSegment(int index) {
-    if (_selectedSegment == index) return;
-    _selectedSegment = index;
     notifyListeners();
   }
 
@@ -72,7 +64,6 @@ class ClaimTabController extends ChangeNotifier {
 
   int get mySavedPortions => claimRepo.totalAcceptedQuantity(kCurrentUserId);
 
-  int get incomingPendingCount => claimRepo.pendingIncomingCount(kCurrentUserId);
 
   List<Claim> get myClaims {
     if (_simulateEmpty) return const [];

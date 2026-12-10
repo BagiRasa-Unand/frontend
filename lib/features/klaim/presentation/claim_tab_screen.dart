@@ -14,8 +14,8 @@ import 'claim_history_screen.dart';
 import 'widgets/claim_card.dart';
 import 'widgets/incoming_claim_row.dart';
 
-/// Tab Klaim — large title, optional impact line, a segmented control
-/// (Klaim saya / Permintaan masuk for donors), then the list.
+/// Tab Klaim (mahasiswa): large title, impact line and "Klaim saya".
+/// Tab Permintaan (donatur): the claims waiting on this donor's listings.
 class ClaimTabScreen extends StatelessWidget {
   const ClaimTabScreen({super.key});
 
@@ -48,28 +48,25 @@ class _ClaimTabBody extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
             _Header(
-              onHistory: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ClaimHistoryScreen()),
-              ),
+              title: kIsDonor ? 'Permintaan' : 'Klaim',
+              onHistory: kIsDonor
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ClaimHistoryScreen(),
+                      ),
+                    ),
             ),
-            if (saved > 0) ...[
+            if (!kIsDonor && saved > 0) ...[
               const SizedBox(height: 16),
               _ImpactLine(portions: saved),
             ],
-            if (kIsDonor) ...[
-              const SizedBox(height: 20),
-              _SegmentedControl(
-                selected: controller.selectedSegment,
-                pendingCount: controller.incomingPendingCount,
-                onChanged: controller.setSegment,
-              ),
-            ],
             if (kShowDemoControls) _DemoControls(controller: controller),
             const SizedBox(height: 20),
-            if (controller.selectedSegment == 0)
-              _MyClaims(controller: controller)
+            if (kIsDonor)
+              _IncomingClaims(controller: controller)
             else
-              _IncomingClaims(controller: controller),
+              _MyClaims(controller: controller),
           ],
         ),
       ),
@@ -82,35 +79,46 @@ class _ClaimTabBody extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onHistory});
+  const _Header({required this.title, this.onHistory});
 
-  final VoidCallback onHistory;
+  final String title;
+  final VoidCallback? onHistory;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text('Klaim', style: AppTextStyles.largeTitle)),
-        Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          child: InkWell(
-            onTap: onHistory,
+        Expanded(child: Text(title, style: AppTextStyles.largeTitle)),
+        if (onHistory != null)
+          Material(
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.history_rounded, size: 18, color: AppColors.textPrimary),
-                  const SizedBox(width: 6),
-                  Text('Riwayat',
-                      style: AppTextStyles.chip.copyWith(fontSize: 14)),
-                ],
+            child: InkWell(
+              onTap: onHistory,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.history_rounded,
+                      size: 18,
+                      color: AppColors.textPrimary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Riwayat',
+                      style: AppTextStyles.chip.copyWith(fontSize: 14),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -135,14 +143,16 @@ class _ImpactLine extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text.rich(
-              TextSpan(children: [
-                const TextSpan(text: 'Kamu sudah menyelamatkan '),
-                TextSpan(
-                  text: '$portions porsi',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const TextSpan(text: ' makanan'),
-              ]),
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'Kamu sudah menyelamatkan '),
+                  TextSpan(
+                    text: '$portions porsi',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  const TextSpan(text: ' makanan'),
+                ],
+              ),
               style: AppTextStyles.body.copyWith(color: AppColors.primaryDeep),
             ),
           ),
@@ -153,92 +163,6 @@ class _ImpactLine extends StatelessWidget {
 }
 
 /// Neutral track; the selected segment is white with a 3D bottom edge.
-class _SegmentedControl extends StatelessWidget {
-  const _SegmentedControl({
-    required this.selected,
-    required this.pendingCount,
-    required this.onChanged,
-  });
-
-  final int selected;
-  final int pendingCount;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 50,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.border,
-        borderRadius: BorderRadius.circular(AppRadius.r14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _segment(0, 'Klaim saya'),
-          const SizedBox(width: 4),
-          _segment(1, 'Permintaan masuk', badge: pendingCount),
-        ],
-      ),
-    );
-  }
-
-  Widget _segment(int index, String label, {int badge = 0}) {
-    final isSelected = selected == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => onChanged(index),
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          margin: const EdgeInsets.only(bottom: 2),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.r12),
-            boxShadow: isSelected
-                ? const [
-                    BoxShadow(color: AppColors.handle, blurRadius: 0, offset: Offset(0, 2)),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.chip.copyWith(
-                    fontSize: 14,
-                    color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              if (badge > 0) ...[
-                const SizedBox(width: 6),
-                Container(
-                  constraints: const BoxConstraints(minWidth: 20),
-                  height: 20,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text('$badge',
-                      style: AppTextStyles.badge.copyWith(color: AppColors.surface)),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Lists
 // ─────────────────────────────────────────────────────────────────────────────
@@ -351,15 +275,21 @@ class _DonationGroup extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.cardTitle
-                        .copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               if (remaining != null)
-                Text('Sisa $remaining porsi',
-                    style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                Text(
+                  'Sisa $remaining porsi',
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
+                ),
             ],
           ),
           for (final claim in claims) ...[
@@ -367,7 +297,10 @@ class _DonationGroup extends StatelessWidget {
               padding: EdgeInsets.only(top: 12),
               child: Divider(height: 1, thickness: 1, color: AppColors.border),
             ),
-            IncomingClaimRow(claim: claim, queuePosition: queuePositionOf(claim.id)),
+            IncomingClaimRow(
+              claim: claim,
+              queuePosition: queuePositionOf(claim.id),
+            ),
           ],
         ],
       ),
@@ -377,7 +310,11 @@ class _DonationGroup extends StatelessWidget {
 
 /// Duolingo-style chip, same as Beranda's category chips.
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, required this.selected, required this.onTap});
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
@@ -404,11 +341,13 @@ class _FilterChip extends StatelessWidget {
             ),
           ],
         ),
-        child: Text(label,
-            style: AppTextStyles.chip.copyWith(
-              fontSize: 13,
-              color: selected ? AppColors.surface : AppColors.textPrimary,
-            )),
+        child: Text(
+          label,
+          style: AppTextStyles.chip.copyWith(
+            fontSize: 13,
+            color: selected ? AppColors.surface : AppColors.textPrimary,
+          ),
+        ),
       ),
     );
   }
@@ -434,15 +373,27 @@ class _EmptyState extends StatelessWidget {
               color: AppColors.surface,
               shape: BoxShape.circle,
             ),
-            child: Image.asset('assets/images/rasi_empty.png', fit: BoxFit.contain),
+            child: Image.asset(
+              'assets/images/rasi_empty.png',
+              fit: BoxFit.contain,
+            ),
           ),
           const SizedBox(height: 16),
-          Text(title, textAlign: TextAlign.center, style: AppTextStyles.sectionTitle),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.sectionTitle,
+          ),
           const SizedBox(height: 6),
-          Text(subtitle,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(
-                  fontSize: 15, height: 1.5, color: AppColors.textSecondary)),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body.copyWith(
+              fontSize: 15,
+              height: 1.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
         ],
       ),
     );
@@ -462,31 +413,38 @@ class _DemoControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final chips = <Widget>[
       ActionChip(
-        label: Text(controller.simulateEmpty ? 'Demo: tampilkan data' : 'Demo: kosongkan'),
+        label: Text(
+          controller.simulateEmpty ? 'Demo: tampilkan data' : 'Demo: kosongkan',
+        ),
         onPressed: controller.toggleSimulateEmpty,
       ),
-      if (controller.selectedSegment == 0)
-        for (final claim in controller.myClaims.where((c) => c.status == ClaimStatus.menunggu))
+      if (!kIsDonor)
+        for (final claim in controller.myClaims.where(
+          (c) => c.status == ClaimStatus.menunggu,
+        ))
           if (controller.getListing(claim.listingId) case final listing?) ...[
             ActionChip(
               label: Text('Demo: terima #${claim.seq}'),
-              onPressed: () => controller.simulateAccept(context, claim.id, listing.donorId),
+              onPressed: () =>
+                  controller.simulateAccept(context, claim.id, listing.donorId),
             ),
             ActionChip(
               label: Text('Demo: tolak #${claim.seq}'),
-              onPressed: () => controller.simulateReject(context, claim.id, listing.donorId),
+              onPressed: () =>
+                  controller.simulateReject(context, claim.id, listing.donorId),
             ),
-          ]
-      else ...[
-        ActionChip(
-          label: const Text('Demo: klaim masuk 1 porsi'),
-          onPressed: () => controller.simulateIncomingClaim(context, fullStock: false),
-        ),
-        ActionChip(
-          label: const Text('Demo: klaim masuk stok penuh'),
-          onPressed: () => controller.simulateIncomingClaim(context, fullStock: true),
-        ),
-      ],
+          ] else ...[
+            ActionChip(
+              label: const Text('Demo: klaim masuk 1 porsi'),
+              onPressed: () =>
+                  controller.simulateIncomingClaim(context, fullStock: false),
+            ),
+            ActionChip(
+              label: const Text('Demo: klaim masuk stok penuh'),
+              onPressed: () =>
+                  controller.simulateIncomingClaim(context, fullStock: true),
+            ),
+          ],
       ActionChip(
         label: const Text('Demo: picu pengingat'),
         onPressed: () => controller.triggerReminder(context),

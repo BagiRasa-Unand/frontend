@@ -63,12 +63,26 @@ class ClaimHistoryController extends ChangeNotifier {
     return ((totalSaved - currentLevelStart) / span).clamp(0.0, 1.0);
   }
 
+  /// Badge name for a level, shown instead of a bare number:
+  /// Pemula (0–5 porsi), Penyelamat (6–10), Pahlawan Pangan (11–20),
+  /// then Legenda Pangan, with a star count from 31 portions on.
+  static String levelName(int level) => switch (level) {
+    1 => 'Pemula',
+    2 => 'Penyelamat',
+    3 => 'Pahlawan Pangan',
+    4 => 'Legenda Pangan',
+    _ => 'Legenda Pangan ${'★' * (level - 4)}',
+  };
+
+  String get levelTitle => levelName(level);
+  String get nextLevelTitle => levelName(level + 1);
+
   static int _levelStart(int level) => switch (level) {
-        1 => 0,
-        2 => 6,
-        3 => 11,
-        _ => 21 + (level - 4) * 10,
-      };
+    1 => 0,
+    2 => 6,
+    3 => 11,
+    _ => 21 + (level - 4) * 10,
+  };
 
   List<Claim> get allClaims => claimRepo.getByClaimant(kCurrentUserId);
 
@@ -120,4 +134,3 @@ class ClaimHistoryController extends ChangeNotifier {
     super.dispose();
   }
 }
-

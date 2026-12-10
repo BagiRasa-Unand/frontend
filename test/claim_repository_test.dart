@@ -62,7 +62,8 @@ void main() {
     );
     expect(result1.ok, isTrue);
     expect(result1.claim!.status, ClaimStatus.menunggu);
-    expect(claimRepo.reservedFor(listing.id), 3);
+    // The waiting claim holds its portions right away, as on the server.
+    expect(foodRepo.getById(listing.id)!.quantityRemaining, 2);
     expect(claimRepo.availableToRequest(listing.id), 2);
 
     // Second claim: 3 > 2 (available) and 3 <= 5 (remaining) -> antre
@@ -246,22 +247,15 @@ void main() {
     expect(claimRepo.getById(r2.claim!.id)!.status, ClaimStatus.antre);
     expect(claimRepo.getById(r3.claim!.id)!.status, ClaimStatus.antre);
 
-    // Now test auto-cancellation if head can never fit:
-    // If listing remaining drops below r2's quantity (say remaining becomes 3):
-    foodRepo.decreaseStock(listing.id, 2); // remaining is now 3, r2 quantity is 4
-    expect(foodRepo.getById(listing.id)!.quantityRemaining, 3);
-
-    claimRepo.promoteQueue(listing.id);
-
-    // r2 (qty 4 > remaining 3) can never fit -> auto-cancelled
-    expect(claimRepo.getById(r2.claim!.id)!.status, ClaimStatus.dibatalkan);
-    expect(claimRepo.getById(r2.claim!.id)!.cancelReason, 'Stok tidak lagi mencukupi');
-    // After r2 auto-cancelled, r3 becomes head (qty 2 <= available 1? wait, reserved is 2, available is 3 - 2 = 1)
-    // r3 wants 2, available is 1, so r3 cannot fit available 1, stays antre
+    // Rejecting r1 returns its 2 portions (remaining 5): r2 moves up and
+    // takes 4, leaving 1, so r3 (wants 2) keeps waiting — as on the server.
+    claimRepo.rejectClaim(r1.claim!.id, actorId: listing.donorId);
+    expect(claimRepo.getById(r2.claim!.id)!.status, ClaimStatus.menunggu);
+    expect(foodRepo.getById(listing.id)!.quantityRemaining, 1);
     expect(claimRepo.getById(r3.claim!.id)!.status, ClaimStatus.antre);
   });
 
-  test('accept decreases stock via decreaseStock', () {
+  test('a waiting claim holds its portions; accepting keeps them', () {
     final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
@@ -320,7 +314,7 @@ void main() {
     expect(freshClaim.cancelReason, isNull);
   });
 
-  test('accept fails cleanly when decreaseStock returns false', () {
+  test('accept never runs out of stock: the claim already holds it', () {
     final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
@@ -340,14 +334,13 @@ void main() {
       quantity: 2,
     );
 
-    // Decrease stock behind repository's back to 1 (not 0, so listing is not sold out)
-    foodRepo.decreaseStock(listing.id, 2); // remaining becomes 1
-
-    // Claim requires 2 portions, but only 1 remains -> decreaseStock returns false
+    // 3 portions, claim of 2 -> 1 left. The server already subtracted the
+    // 2, so accepting must not subtract again (the old "stok tidak
+    // mencukupi" bug, and 3 - 1 claimed showing 1 left instead of 2).
+    expect(foodRepo.getById(listing.id)!.quantityRemaining, 1);
     final acceptRes = claimRepo.acceptClaim(r1.claim!.id, actorId: 'donor-1');
-    expect(acceptRes.ok, isFalse);
-    expect(acceptRes.error, isNotNull);
-    expect(claimRepo.getById(r1.claim!.id)!.status, ClaimStatus.menunggu);
+    expect(acceptRes.ok, isTrue);
+    expect(foodRepo.getById(listing.id)!.quantityRemaining, 1);
   });
 
   test('duplicate active claim refused', () {
@@ -542,7 +535,7 @@ void main() {
     expect(claimRepo.getById(r.claim!.id)!.status, ClaimStatus.diterima);
   });
 
-  test('reconcile cancels claims of expired, deleted and sold-out listings', () {
+  test('reconcile cancels claims of expired and deleted listings, not sold-out ones', () {
     final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
@@ -595,9 +588,11 @@ void main() {
     );
     expect(claimSold.claim!.status, ClaimStatus.menunggu);
 
-    // Perform deletions and expiration
-    foodRepo.delete(deletedListing.id);
-    foodRepo.decreaseStock(soldOutListing.id, 5); // remaining becomes 0 (sold out)
+    // Perform deletions and expiration. (A donation with held portions
+    // cannot be deleted, so release the claim's portion first.)
+    foodRepo.increaseStock(deletedListing.id, 1);
+    expect(foodRepo.delete(deletedListing.id), isTrue);
+    foodRepo.decreaseStock(soldOutListing.id, 4); // remaining becomes 0 (sold out)
     currentTime = currentTime.add(const Duration(minutes: 25)); // expires listing-expired
 
     claimRepo.reconcile();
@@ -610,9 +605,9 @@ void main() {
     expect(cDel.status, ClaimStatus.dibatalkan);
     expect(cDel.cancelReason, 'Listing sudah dihapus');
 
+    // The waiting claim may hold the last portions itself: it stays.
     final cSold = claimRepo.getById(claimSold.claim!.id)!;
-    expect(cSold.status, ClaimStatus.dibatalkan);
-    expect(cSold.cancelReason, 'Makanan sudah habis diklaim');
+    expect(cSold.status, ClaimStatus.menunggu);
   });
 
   test('reminder fires exactly once at the 30-minute boundary', () {

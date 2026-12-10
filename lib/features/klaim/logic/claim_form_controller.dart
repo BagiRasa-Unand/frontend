@@ -68,7 +68,7 @@ class ClaimFormController extends ChangeNotifier {
     final inRepo = claimRepository.foodRepo.getById(listing.id);
     final available = inRepo != null
         ? claimRepository.availableToRequest(listing.id)
-        : (listing.quantityRemaining - claimRepository.reservedFor(listing.id));
+        : listing.quantityRemaining;
     if (queuedClaimsCount > 0 || _quantity > available) {
       return ClaimFormVariant.queue;
     }

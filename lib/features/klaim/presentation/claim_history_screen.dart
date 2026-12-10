@@ -12,8 +12,8 @@ import '../data/claim_repository.dart';
 import '../logic/claim_history_controller.dart';
 import 'widgets/claim_card.dart';
 
-/// Riwayat Klaim — a progress card (portions saved, level, bar to the next
-/// level), filter chips with counts, then the claims.
+/// Riwayat Klaim — a progress card (portions saved, badge, bar to the next
+/// badge), filter chips with counts, then the claims.
 class ClaimHistoryScreen extends StatelessWidget {
   const ClaimHistoryScreen({super.key});
 
@@ -52,7 +52,9 @@ class _HistoryBody extends StatelessWidget {
             _FilterChips(controller: controller),
             const SizedBox(height: 16),
             if (claims.isEmpty)
-              _EmptyState(filtered: controller.filter != ClaimHistoryFilter.semua)
+              _EmptyState(
+                filtered: controller.filter != ClaimHistoryFilter.semua,
+              )
             else
               for (final claim in claims)
                 _HistoryItem(claim: claim, controller: controller),
@@ -88,14 +90,20 @@ class _TopBar extends StatelessWidget {
                   child: const SizedBox(
                     width: 44,
                     height: 44,
-                    child: Icon(Icons.arrow_back_rounded,
-                        size: 22, color: AppColors.textPrimary),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 22,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          Text('Riwayat klaim', style: AppTextStyles.heading.copyWith(fontSize: 17)),
+          Text(
+            'Riwayat klaim',
+            style: AppTextStyles.heading.copyWith(fontSize: 17),
+          ),
         ],
       ),
     );
@@ -126,16 +134,26 @@ class _ProgressCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${controller.totalSaved} porsi',
-                        style: AppTextStyles.largeTitle.copyWith(fontSize: 32, height: 1.1)),
+                    Text(
+                      '${controller.totalSaved} porsi',
+                      style: AppTextStyles.largeTitle.copyWith(
+                        fontSize: 32,
+                        height: 1.1,
+                      ),
+                    ),
                     const SizedBox(height: 2),
-                    Text('makanan sudah kamu selamatkan',
-                        style: AppTextStyles.caption.copyWith(fontSize: 14)),
+                    Text(
+                      'makanan sudah kamu selamatkan',
+                      style: AppTextStyles.caption.copyWith(fontSize: 14),
+                    ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -143,12 +161,19 @@ class _ProgressCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.emoji_events_rounded,
-                        size: 16, color: AppColors.primaryDeep),
+                    const Icon(
+                      Icons.emoji_events_rounded,
+                      size: 16,
+                      color: AppColors.primaryDeep,
+                    ),
                     const SizedBox(width: 4),
-                    Text('Level ${controller.level}',
-                        style: AppTextStyles.badge
-                            .copyWith(fontSize: 13, color: AppColors.primaryDeep)),
+                    Text(
+                      controller.levelTitle,
+                      style: AppTextStyles.badge.copyWith(
+                        fontSize: 13,
+                        color: AppColors.primaryDeep,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -158,8 +183,17 @@ class _ProgressCard extends StatelessWidget {
           _ProgressBar(value: controller.levelProgress),
           const SizedBox(height: 8),
           Text(
-            '${controller.remainingToNextLevel} porsi lagi ke Level ${controller.level + 1}',
+            'Selamatkan ${controller.remainingToNextLevel} porsi lagi untuk jadi '
+            '${controller.nextLevelTitle}.',
             style: AppTextStyles.caption.copyWith(fontSize: 13),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Lencana naik setiap porsi yang kamu klaim diterima donatur.',
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 12,
+              color: AppColors.slate,
+            ),
           ),
         ],
       ),
@@ -283,15 +317,20 @@ class _Chip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(label, style: AppTextStyles.chip.copyWith(fontSize: 13, color: fg)),
+              Text(
+                label,
+                style: AppTextStyles.chip.copyWith(fontSize: 13, color: fg),
+              ),
               const SizedBox(width: 6),
-              Text('$count',
-                  style: AppTextStyles.chip.copyWith(
-                    fontSize: 13,
-                    color: selected
-                        ? AppColors.surface.withValues(alpha: 0.75)
-                        : AppColors.slate,
-                  )),
+              Text(
+                '$count',
+                style: AppTextStyles.chip.copyWith(
+                  fontSize: 13,
+                  color: selected
+                      ? AppColors.surface.withValues(alpha: 0.75)
+                      : AppColors.slate,
+                ),
+              ),
             ],
           ),
         ),
@@ -309,7 +348,8 @@ class _HistoryItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A deleted donation still shows in history, labelled honestly.
-    final listing = controller.getListing(claim.listingId) ??
+    final listing =
+        controller.getListing(claim.listingId) ??
         FoodListing(
           id: claim.listingId,
           donorId: '',
@@ -349,20 +389,32 @@ class _EmptyState extends StatelessWidget {
             width: 140,
             height: 140,
             padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-            child: Image.asset('assets/images/rasi_empty.png', fit: BoxFit.contain),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Image.asset(
+              'assets/images/rasi_empty.png',
+              fit: BoxFit.contain,
+            ),
           ),
           const SizedBox(height: 16),
-          Text(filtered ? 'Tidak ada klaim di sini' : 'Belum ada riwayat klaim',
-              textAlign: TextAlign.center, style: AppTextStyles.sectionTitle),
+          Text(
+            filtered ? 'Tidak ada klaim di sini' : 'Belum ada riwayat klaim',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.sectionTitle,
+          ),
           const SizedBox(height: 6),
           Text(
             filtered
                 ? 'Coba pilih filter lain.'
                 : 'Semua makanan yang pernah kamu klaim akan tercatat di sini.',
             textAlign: TextAlign.center,
-            style: AppTextStyles.body
-                .copyWith(fontSize: 15, height: 1.5, color: AppColors.textSecondary),
+            style: AppTextStyles.body.copyWith(
+              fontSize: 15,
+              height: 1.5,
+              color: AppColors.textSecondary,
+            ),
           ),
         ],
       ),

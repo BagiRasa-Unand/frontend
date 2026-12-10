@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/app_session.dart';
@@ -12,8 +13,8 @@ class ClaimRepository extends ChangeNotifier {
     required this.foodRepo,
     ClaimApiService? apiService,
     DateTime Function()? clock,
-  })  : apiService = apiService ?? ClaimApiService(),
-        _clock = clock ?? DateTime.now {
+  }) : apiService = apiService ?? ClaimApiService(),
+       _clock = clock ?? DateTime.now {
     foodRepo.addListener(_onFoodRepoChanged);
   }
 
@@ -61,7 +62,9 @@ class ClaimRepository extends ChangeNotifier {
   /// Index of the local claim that represents server claim [remote], or -1.
   int _indexOfServerClaim(Claim remote) {
     final serverId = remote.remoteId ?? remote.id;
-    return _claims.indexWhere((c) => c.remoteId == serverId || c.id == serverId);
+    return _claims.indexWhere(
+      (c) => c.remoteId == serverId || c.id == serverId,
+    );
   }
 
   /// Replaces the claim at [index] with [remote] while keeping its local id.
@@ -93,15 +96,15 @@ class ClaimRepository extends ChangeNotifier {
   }
 
   List<Claim> getIncomingFor(String donorId) {
-    final list = _claims.where((c) {
-      final listing = foodRepo.getById(c.listingId);
-      return listing != null && listing.donorId == donorId;
-    }).toList()
-      ..sort((a, b) {
-        final dateComp = b.createdAt.compareTo(a.createdAt);
-        if (dateComp != 0) return dateComp;
-        return b.seq.compareTo(a.seq);
-      });
+    final list =
+        _claims.where((c) {
+          final listing = foodRepo.getById(c.listingId);
+          return listing != null && listing.donorId == donorId;
+        }).toList()..sort((a, b) {
+          final dateComp = b.createdAt.compareTo(a.createdAt);
+          if (dateComp != 0) return dateComp;
+          return b.seq.compareTo(a.seq);
+        });
     return List.unmodifiable(list);
   }
 
@@ -113,27 +116,38 @@ class ClaimRepository extends ChangeNotifier {
 
   /// Incoming claims on [donorId]'s donations that still need a decision.
   int pendingIncomingCount(String donorId) => getIncomingFor(donorId)
-      .where((c) => c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre)
+      .where(
+        (c) =>
+            c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre,
+      )
       .length;
 
   /// Claims on [listingId] still waiting (menunggu) or queued (antre).
   int pendingCountFor(String listingId) => _claims
-      .where((c) =>
-          c.listingId == listingId &&
-          (c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre))
+      .where(
+        (c) =>
+            c.listingId == listingId &&
+            (c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre),
+      )
       .length;
 
-  int reservedFor(String listingId) {
-    return _claims
-        .where((c) => c.listingId == listingId && c.status == ClaimStatus.menunggu)
-        .fold(0, (sum, c) => sum + c.quantity);
-  }
-
+  /// Portions a new claim can take right away. Same rule as the backend: a
+  /// waiting (menunggu) claim already holds its portions, so they are not in
+  /// [FoodListing.quantityRemaining] any more.
   int availableToRequest(String listingId) {
     final listing = foodRepo.getById(listingId);
     if (listing == null) return 0;
-    final available = listing.quantityRemaining - reservedFor(listingId);
-    return available > 0 ? available : 0;
+    return listing.quantityRemaining > 0 ? listing.quantityRemaining : 0;
+  }
+
+  /// Applies a stock change without triggering a reconcile in between.
+  void _withStock(void Function() change) {
+    _suspendReconcile = true;
+    try {
+      change();
+    } finally {
+      _suspendReconcile = false;
+    }
   }
 
   int? queuePosition(String claimId) {
@@ -141,10 +155,15 @@ class ClaimRepository extends ChangeNotifier {
     if (claim == null || claim.status != ClaimStatus.antre) {
       return null;
     }
-    final queued = _claims
-        .where((c) => c.listingId == claim.listingId && c.status == ClaimStatus.antre)
-        .toList()
-      ..sort((a, b) => a.seq.compareTo(b.seq));
+    final queued =
+        _claims
+            .where(
+              (c) =>
+                  c.listingId == claim.listingId &&
+                  c.status == ClaimStatus.antre,
+            )
+            .toList()
+          ..sort((a, b) => a.seq.compareTo(b.seq));
     final index = queued.indexWhere((c) => c.id == claimId);
     if (index == -1) return null;
     return index + 1;
@@ -164,8 +183,39 @@ class ClaimRepository extends ChangeNotifier {
 
   int totalAcceptedQuantity(String userId) {
     return _claims
-        .where((c) => c.claimantId == userId && c.status == ClaimStatus.diterima)
+        .where(
+          (c) => c.claimantId == userId && c.status == ClaimStatus.diterima,
+        )
         .fold(0, (sum, c) => sum + c.quantity);
+  }
+
+  /// Accepted portions per day for the last [days] days, oldest first and
+  /// ending today: as a student, from [userId]'s own claims; as a donor,
+  /// from claims accepted on [userId]'s donations. Dated by the decision.
+  List<int> acceptedPortionsByDay(
+    String userId, {
+    required bool asDonor,
+    required DateTime today,
+    int days = 7,
+  }) {
+    final start = DateTime(
+      today.year,
+      today.month,
+      today.day,
+    ).subtract(Duration(days: days - 1));
+    final totals = List<int>.filled(days, 0);
+    final source = asDonor ? getIncomingFor(userId) : getByClaimant(userId);
+    for (final claim in source) {
+      if (claim.status != ClaimStatus.diterima) continue;
+      final at = claim.decidedAt ?? claim.createdAt;
+      final index = DateTime(
+        at.year,
+        at.month,
+        at.day,
+      ).difference(start).inDays;
+      if (index >= 0 && index < days) totals[index] += claim.quantity;
+    }
+    return totals;
   }
 
   // --- Commands ---
@@ -184,21 +234,28 @@ class ClaimRepository extends ChangeNotifier {
     }
 
     if (claimantId == currentListing.donorId) {
-      return ClaimResult.failure('Pemilik donasi tidak dapat mengklaim makanannya sendiri');
+      return ClaimResult.failure(
+        'Pemilik donasi tidak dapat mengklaim makanannya sendiri',
+      );
     }
 
-    if (quantity > currentListing.quantityRemaining) {
-      return ClaimResult.failure('Jumlah pesanan melebihi sisa porsi yang tersedia');
+    // A claim larger than the whole donation could never be served.
+    if (quantity > currentListing.quantityTotal) {
+      return ClaimResult.failure('Jumlah pesanan melebihi jumlah porsi donasi');
     }
 
-    final listingStatus = currentListing.statusAt(now);
-    if (listingStatus == ListingStatus.kadaluarsa ||
-        listingStatus == ListingStatus.habisDiklaim) {
-      return ClaimResult.failure('Makanan sudah tidak tersedia atau telah kadaluarsa');
+    // Like the backend, a sold-out donation still takes claims into the
+    // queue; only an expired one is closed.
+    if (currentListing.statusAt(now) == ListingStatus.kadaluarsa) {
+      return ClaimResult.failure(
+        'Makanan sudah tidak tersedia atau telah kadaluarsa',
+      );
     }
 
     if (activeClaimOf(claimantId, currentListing.id) != null) {
-      return ClaimResult.failure('Anda sudah memiliki klaim aktif untuk makanan ini');
+      return ClaimResult.failure(
+        'Anda sudah memiliki klaim aktif untuk makanan ini',
+      );
     }
 
     final hasQueue = _claims.any(
@@ -226,6 +283,10 @@ class ClaimRepository extends ChangeNotifier {
     );
 
     _claims.add(claim);
+    // A waiting claim holds its portions at once, as on the server.
+    if (claimStatus == ClaimStatus.menunggu) {
+      _withStock(() => foodRepo.decreaseStock(currentListing.id, quantity));
+    }
     _emit(ClaimEventType.submitted, claim);
     notifyListeners();
 
@@ -242,7 +303,9 @@ class ClaimRepository extends ChangeNotifier {
     }
 
     if (claim.status != ClaimStatus.menunggu) {
-      return ClaimResult.failure('Hanya klaim berstatus menunggu yang dapat diterima');
+      return ClaimResult.failure(
+        'Hanya klaim berstatus menunggu yang dapat diterima',
+      );
     }
 
     final listing = foodRepo.getById(claim.listingId);
@@ -251,21 +314,13 @@ class ClaimRepository extends ChangeNotifier {
     }
 
     if (actorId == null || actorId != listing.donorId) {
-      return ClaimResult.failure('Hanya pemilik donasi yang dapat menerima klaim');
+      return ClaimResult.failure(
+        'Hanya pemilik donasi yang dapat menerima klaim',
+      );
     }
 
-    _suspendReconcile = true;
-    bool decreased = false;
-    try {
-      decreased = foodRepo.decreaseStock(claim.listingId, claim.quantity);
-    } finally {
-      _suspendReconcile = false;
-    }
-
-    if (!decreased) {
-      return ClaimResult.failure('Gagal menerima klaim: stok tidak mencukupi');
-    }
-
+    // The portions were held when the claim was made; accepting does not
+    // change the stock again.
     final accepted = claim.copyWith(
       status: ClaimStatus.diterima,
       decidedAt: _now(),
@@ -289,7 +344,9 @@ class ClaimRepository extends ChangeNotifier {
     }
 
     if (claim.status != ClaimStatus.menunggu) {
-      return ClaimResult.failure('Hanya klaim berstatus menunggu yang dapat ditolak');
+      return ClaimResult.failure(
+        'Hanya klaim berstatus menunggu yang dapat ditolak',
+      );
     }
 
     final listing = foodRepo.getById(claim.listingId);
@@ -298,7 +355,9 @@ class ClaimRepository extends ChangeNotifier {
     }
 
     if (actorId == null || actorId != listing.donorId) {
-      return ClaimResult.failure('Hanya pemilik donasi yang dapat menolak klaim');
+      return ClaimResult.failure(
+        'Hanya pemilik donasi yang dapat menolak klaim',
+      );
     }
 
     final rejected = claim.copyWith(
@@ -307,6 +366,7 @@ class ClaimRepository extends ChangeNotifier {
       rejectReason: reason,
     );
     _updateClaim(rejected);
+    _withStock(() => foodRepo.increaseStock(claim.listingId, claim.quantity));
 
     promoteQueue(claim.listingId);
     _emit(ClaimEventType.rejected, rejected);
@@ -324,8 +384,11 @@ class ClaimRepository extends ChangeNotifier {
       return ClaimResult.failure('Klaim tidak ditemukan');
     }
 
-    if (claim.status != ClaimStatus.menunggu && claim.status != ClaimStatus.antre) {
-      return ClaimResult.failure('Klaim yang sudah diproses tidak dapat dibatalkan');
+    if (claim.status != ClaimStatus.menunggu &&
+        claim.status != ClaimStatus.antre) {
+      return ClaimResult.failure(
+        'Klaim yang sudah diproses tidak dapat dibatalkan',
+      );
     }
 
     if (actorId == null || actorId != claim.claimantId) {
@@ -338,6 +401,9 @@ class ClaimRepository extends ChangeNotifier {
       cancelReason: 'Dibatalkan oleh pemohon',
     );
     _updateClaim(cancelled);
+    if (claim.status == ClaimStatus.menunggu) {
+      _withStock(() => foodRepo.increaseStock(claim.listingId, claim.quantity));
+    }
 
     promoteQueue(claim.listingId);
     _emit(ClaimEventType.cancelled, cancelled);
@@ -445,17 +511,11 @@ class ClaimRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> _syncCancelToBackend(
-    String? remoteId, {
-    String? reason,
-  }) async {
+  Future<void> _syncCancelToBackend(String? remoteId, {String? reason}) async {
     if (remoteId == null) return; // sent later by the create-sync
     final claimId = remoteId;
     try {
-      await apiService.cancelClaim(
-        claimId: claimId,
-        reason: reason,
-      );
+      await apiService.cancelClaim(claimId: claimId, reason: reason);
     } catch (e) {
       debugPrint('⚠️ Error batalkan klaim ke backend: $e');
     }
@@ -483,40 +543,28 @@ class ClaimRepository extends ChangeNotifier {
     if (listing == null) return;
 
     while (true) {
-      final queued = _claims
-          .where((c) => c.listingId == listingId && c.status == ClaimStatus.antre)
-          .toList()
-        ..sort((a, b) => a.seq.compareTo(b.seq));
+      final queued =
+          _claims
+              .where(
+                (c) =>
+                    c.listingId == listingId && c.status == ClaimStatus.antre,
+              )
+              .toList()
+            ..sort((a, b) => a.seq.compareTo(b.seq));
 
       if (queued.isEmpty) break;
 
       final head = queued.first;
 
-      if (head.quantity > listing.quantityRemaining) {
-        final autoCancelled = head.copyWith(
-          status: ClaimStatus.dibatalkan,
-          decidedAt: _now(),
-          cancelReason: 'Stok tidak lagi mencukupi',
-        );
-        _updateClaim(autoCancelled);
-        _emit(ClaimEventType.autoCancelled, autoCancelled);
-        notifyListeners();
-        continue;
-      }
+      // Like the backend: the head of the queue moves up once enough
+      // portions are free and takes them; otherwise it keeps waiting.
+      if (head.quantity > availableToRequest(listingId)) break;
 
-      final available = availableToRequest(listingId);
-      if (head.quantity <= available) {
-        final promoted = head.copyWith(
-          status: ClaimStatus.menunggu,
-        );
-        _updateClaim(promoted);
-        _emit(ClaimEventType.promoted, promoted);
-        notifyListeners();
-        continue;
-      }
-
-      // Stop at first misfit
-      break;
+      final promoted = head.copyWith(status: ClaimStatus.menunggu);
+      _updateClaim(promoted);
+      _withStock(() => foodRepo.decreaseStock(listingId, head.quantity));
+      _emit(ClaimEventType.promoted, promoted);
+      notifyListeners();
     }
   }
 
@@ -525,7 +573,10 @@ class ClaimRepository extends ChangeNotifier {
     var changed = false;
 
     final pendingClaims = _claims
-        .where((c) => c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre)
+        .where(
+          (c) =>
+              c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre,
+        )
         .toList();
 
     for (final claim in pendingClaims) {
@@ -535,11 +586,10 @@ class ClaimRepository extends ChangeNotifier {
       if (listing == null) {
         cancelReason = 'Listing sudah dihapus';
       } else {
-        final status = listing.statusAt(now);
-        if (status == ListingStatus.kadaluarsa) {
+        // A sold-out listing keeps its waiting and queued claims (a waiting
+        // claim may hold the last portions itself); only expiry ends them.
+        if (listing.statusAt(now) == ListingStatus.kadaluarsa) {
           cancelReason = 'Waktu pengambilan sudah habis';
-        } else if (status == ListingStatus.habisDiklaim) {
-          cancelReason = 'Makanan sudah habis diklaim';
         }
       }
 
@@ -604,13 +654,13 @@ class ClaimRepository extends ChangeNotifier {
 
     // (1) on another donor's listing with stock >= 4, kCurrentUserId submits qty 2 -> menunggu
     final l1 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
-          (l) =>
-              l != null &&
-              l.donorId != kCurrentUserId &&
-              l.quantityRemaining >= 4 &&
-              l.statusAt(now) != ListingStatus.kadaluarsa,
-          orElse: () => null,
-        );
+      (l) =>
+          l != null &&
+          l.donorId != kCurrentUserId &&
+          l.quantityRemaining >= 4 &&
+          l.statusAt(now) != ListingStatus.kadaluarsa,
+      orElse: () => null,
+    );
     if (l1 == null) {
       debugPrint('Skipping seedDemoData step 1: no suitable listing found');
     } else {
@@ -624,14 +674,14 @@ class ClaimRepository extends ChangeNotifier {
 
     // (2) on another listing, kCurrentUserId submits qty 1 and it is accepted with the donor as actor
     final l2 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
-          (l) =>
-              l != null &&
-              l.donorId != kCurrentUserId &&
-              l.id != l1?.id &&
-              l.quantityRemaining >= 1 &&
-              l.statusAt(now) != ListingStatus.kadaluarsa,
-          orElse: () => null,
-        );
+      (l) =>
+          l != null &&
+          l.donorId != kCurrentUserId &&
+          l.id != l1?.id &&
+          l.quantityRemaining >= 1 &&
+          l.statusAt(now) != ListingStatus.kadaluarsa,
+      orElse: () => null,
+    );
     if (l2 == null) {
       debugPrint('Skipping seedDemoData step 2: no suitable listing found');
     } else {
@@ -648,15 +698,15 @@ class ClaimRepository extends ChangeNotifier {
 
     // (3) on another listing, kCurrentUserId submits qty 1 and it is rejected by the donor
     final l3 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
-          (l) =>
-              l != null &&
-              l.donorId != kCurrentUserId &&
-              l.id != l1?.id &&
-              activeClaimOf(kCurrentUserId, l.id) == null &&
-              l.quantityRemaining >= 1 &&
-              l.statusAt(now) != ListingStatus.kadaluarsa,
-          orElse: () => null,
-        );
+      (l) =>
+          l != null &&
+          l.donorId != kCurrentUserId &&
+          l.id != l1?.id &&
+          activeClaimOf(kCurrentUserId, l.id) == null &&
+          l.quantityRemaining >= 1 &&
+          l.statusAt(now) != ListingStatus.kadaluarsa,
+      orElse: () => null,
+    );
     if (l3 == null) {
       debugPrint('Skipping seedDemoData step 3: no suitable listing found');
     } else {
@@ -677,15 +727,15 @@ class ClaimRepository extends ChangeNotifier {
 
     // (4) on a listing from another donor, dummy claimant 'Rudi' submits qty = remaining, then kCurrentUserId submits qty 1 -> antre
     final l4 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
-          (l) =>
-              l != null &&
-              l.donorId != kCurrentUserId &&
-              l.id != l1?.id &&
-              activeClaimOf(kCurrentUserId, l.id) == null &&
-              l.quantityRemaining >= 1 &&
-              l.statusAt(now) != ListingStatus.kadaluarsa,
-          orElse: () => null,
-        );
+      (l) =>
+          l != null &&
+          l.donorId != kCurrentUserId &&
+          l.id != l1?.id &&
+          activeClaimOf(kCurrentUserId, l.id) == null &&
+          l.quantityRemaining >= 1 &&
+          l.statusAt(now) != ListingStatus.kadaluarsa,
+      orElse: () => null,
+    );
     if (l4 == null) {
       debugPrint('Skipping seedDemoData step 4: no suitable listing found');
     } else {
@@ -706,13 +756,13 @@ class ClaimRepository extends ChangeNotifier {
 
     // (5) on a listing owned by kCurrentUserId with stock >= 6: dummy 'Budi' qty 3 -> menunggu, dummy 'Sari' qty 2 -> menunggu, dummy 'Andi' qty 3 -> antre
     final l5 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
-          (l) =>
-              l != null &&
-              l.donorId == kCurrentUserId &&
-              l.quantityRemaining >= 6 &&
-              l.statusAt(now) != ListingStatus.kadaluarsa,
-          orElse: () => null,
-        );
+      (l) =>
+          l != null &&
+          l.donorId == kCurrentUserId &&
+          l.quantityRemaining >= 6 &&
+          l.statusAt(now) != ListingStatus.kadaluarsa,
+      orElse: () => null,
+    );
     if (l5 == null) {
       debugPrint('Skipping seedDemoData step 5: no suitable listing found');
     } else {

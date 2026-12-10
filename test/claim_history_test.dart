@@ -223,8 +223,8 @@ void main() {
       // Progress card
       expect(find.text('2 porsi'), findsOneWidget);
       expect(find.text('makanan sudah kamu selamatkan'), findsOneWidget);
-      expect(find.text('Level 1'), findsOneWidget);
-      expect(find.text('4 porsi lagi ke Level 2'), findsOneWidget);
+      expect(find.text('Pemula'), findsOneWidget);
+      expect(find.text('Selamatkan 4 porsi lagi untuk jadi Penyelamat.'), findsOneWidget);
 
       // Filter chips
       expect(find.text('Semua'), findsOneWidget);

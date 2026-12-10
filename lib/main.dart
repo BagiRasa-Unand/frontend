@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'core/app_session.dart';
+import 'core/server_sync.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
 import 'screens/splash_screen.dart';
@@ -73,6 +74,12 @@ class BagiRasaApp extends StatelessWidget {
               }
             };
             repo.startTicker();
+            ServerSync.start(
+              foodRepo: foodRepo,
+              claimRepo: repo,
+              notifRepo: notifRepo,
+              navigatorKey: navigatorKey,
+            );
             // Sinkronisasi data riwayat klaim dari server backend jika online
             repo.syncFromBackend();
             if (kShowDemoControls) {

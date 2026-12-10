@@ -61,6 +61,7 @@ void main() {
       final listing = makeListing(remaining: 5);
       foodRepo.add(listing);
       pickupRepo.add(makePickupPoint());
+      await tester.pump(); // let the (fake) create-sync finish first
 
       final submitRes = claimRepo.submitClaim(
         listing: listing,
@@ -106,7 +107,7 @@ void main() {
       expect(find.text('3 porsi · Nasi Ayam Bakar Madu'), findsOneWidget);
 
       // Consequence: real numbers (5 - 3 = 2 porsi)
-      expect(find.text('Stok berkurang 3 porsi, sisa 2 porsi.'), findsOneWidget);
+      expect(find.textContaining('Sisa donasi tetap 2 porsi'), findsOneWidget);
 
       // Primary Button
       expect(find.text('Terima klaim'), findsOneWidget);

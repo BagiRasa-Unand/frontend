@@ -60,24 +60,30 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
     final claim = widget.claim;
     final (result, message) = switch (_decision) {
       ClaimDecision.accept => (
-          repo.acceptClaim(claim.id, actorId: kCurrentUserId),
-          'Klaim diterima',
-        ),
+        repo.acceptClaim(claim.id, actorId: kCurrentUserId),
+        'Klaim diterima',
+      ),
       ClaimDecision.reject => (
-          repo.rejectClaim(claim.id, actorId: kCurrentUserId, reason: _selectedReason),
-          'Klaim ditolak',
+        repo.rejectClaim(
+          claim.id,
+          actorId: kCurrentUserId,
+          reason: _selectedReason,
         ),
+        'Klaim ditolak',
+      ),
       ClaimDecision.cancel => (
-          repo.cancelClaim(claim.id, actorId: kCurrentUserId),
-          'Klaim dibatalkan',
-        ),
+        repo.cancelClaim(claim.id, actorId: kCurrentUserId),
+        'Klaim dibatalkan',
+      ),
     };
 
     final messenger = ScaffoldMessenger.of(context);
     if (!result.ok) {
       // Keep the sheet open so the user can see what went wrong.
       messenger.showSnackBar(
-        SnackBar(content: Text(result.error ?? 'Terjadi kesalahan memproses klaim')),
+        SnackBar(
+          content: Text(result.error ?? 'Terjadi kesalahan memproses klaim'),
+        ),
       );
       return;
     }
@@ -87,8 +93,9 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final listing =
-        context.watch<FoodListingRepository>().getById(widget.claim.listingId);
+    final listing = context.watch<FoodListingRepository>().getById(
+      widget.claim.listingId,
+    );
     final repo = context.read<ClaimRepository>();
 
     return Align(
@@ -100,7 +107,9 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
         ),
         decoration: const BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.r28),
+          ),
         ),
         child: SafeArea(
           top: false,
@@ -123,16 +132,32 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
                 const SizedBox(height: 20),
                 Center(child: _Visual(decision: _decision)),
                 const SizedBox(height: 16),
-                Text(_title, textAlign: TextAlign.center, style: AppTextStyles.heroTitle),
+                Text(
+                  _title,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.heroTitle,
+                ),
                 const SizedBox(height: 16),
-                _SubjectRow(claim: widget.claim, listing: listing, decision: _decision),
+                _SubjectRow(
+                  claim: widget.claim,
+                  listing: listing,
+                  decision: _decision,
+                ),
                 const SizedBox(height: 12),
-                _Consequence(decision: _decision, claim: widget.claim, listing: listing),
+                _Consequence(
+                  decision: _decision,
+                  claim: widget.claim,
+                  listing: listing,
+                ),
                 if (_decision == ClaimDecision.reject) ...[
                   const SizedBox(height: 20),
-                  Text('Alasan (opsional)',
-                      style: AppTextStyles.badge
-                          .copyWith(fontSize: 13, color: AppColors.textSecondary)),
+                  Text(
+                    'Alasan (opsional)',
+                    style: AppTextStyles.badge.copyWith(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -142,8 +167,11 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
                         _ReasonChip(
                           label: reason,
                           selected: _selectedReason == reason,
-                          onTap: () => setState(() =>
-                              _selectedReason = _selectedReason == reason ? null : reason),
+                          onTap: () => setState(
+                            () => _selectedReason = _selectedReason == reason
+                                ? null
+                                : reason,
+                          ),
                         ),
                     ],
                   ),
@@ -167,8 +195,10 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
                   ),
                   child: Text(
                     _decision == ClaimDecision.cancel ? 'Tetap klaim' : 'Batal',
-                    style: AppTextStyles.button
-                        .copyWith(fontSize: 15, color: AppColors.textSecondary),
+                    style: AppTextStyles.button.copyWith(
+                      fontSize: 15,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -180,16 +210,16 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
   }
 
   String get _title => switch (_decision) {
-        ClaimDecision.accept => 'Terima klaim ini?',
-        ClaimDecision.reject => 'Tolak klaim ini?',
-        ClaimDecision.cancel => 'Batalkan klaim ini?',
-      };
+    ClaimDecision.accept => 'Terima klaim ini?',
+    ClaimDecision.reject => 'Tolak klaim ini?',
+    ClaimDecision.cancel => 'Batalkan klaim ini?',
+  };
 
   String get _primaryLabel => switch (_decision) {
-        ClaimDecision.accept => 'Terima klaim',
-        ClaimDecision.reject => 'Tolak klaim',
-        ClaimDecision.cancel => 'Batalkan klaim',
-      };
+    ClaimDecision.accept => 'Terima klaim',
+    ClaimDecision.reject => 'Tolak klaim',
+    ClaimDecision.cancel => 'Batalkan klaim',
+  };
 }
 
 /// Accept: green check. Reject/cancel: worried mascot.
@@ -204,15 +234,25 @@ class _Visual extends StatelessWidget {
       return Container(
         width: 88,
         height: 88,
-        decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
-        child: const Icon(Icons.check_rounded, size: 48, color: AppColors.primary),
+        decoration: const BoxDecoration(
+          color: AppColors.primarySoft,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.check_rounded,
+          size: 48,
+          color: AppColors.primary,
+        ),
       );
     }
     return Container(
       width: 96,
       height: 96,
       padding: const EdgeInsets.all(12),
-      decoration: const BoxDecoration(color: AppColors.dangerSoft, shape: BoxShape.circle),
+      decoration: const BoxDecoration(
+        color: AppColors.dangerSoft,
+        shape: BoxShape.circle,
+      ),
       child: Image.asset('assets/images/rasi_worried.png', fit: BoxFit.contain),
     );
   }
@@ -252,25 +292,39 @@ class _SubjectRow extends StatelessWidget {
             radius: 20,
             backgroundColor: AppColors.surface,
             child: forClaimant
-                ? const Icon(Icons.restaurant_rounded, size: 20, color: AppColors.slate)
-                : Text(_initials(claim.claimantName),
-                    style: AppTextStyles.chip
-                        .copyWith(fontSize: 14, color: AppColors.textPrimary)),
+                ? const Icon(
+                    Icons.restaurant_rounded,
+                    size: 20,
+                    color: AppColors.slate,
+                  )
+                : Text(
+                    _initials(claim.claimantName),
+                    style: AppTextStyles.chip.copyWith(
+                      fontSize: 14,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.cardTitle
-                        .copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
-                Text(subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
+                ),
               ],
             ),
           ),
@@ -280,7 +334,11 @@ class _SubjectRow extends StatelessWidget {
   }
 
   String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
@@ -303,28 +361,36 @@ class _Consequence extends StatelessWidget {
   Widget build(BuildContext context) {
     final unit = listing?.unit ?? 'porsi';
     final text = switch (decision) {
-      ClaimDecision.accept => listing == null
-          ? 'Stok berkurang ${claim.quantity} $unit.'
-          : 'Stok berkurang ${claim.quantity} $unit, sisa '
-              '${listing!.quantityRemaining - claim.quantity} $unit.',
+      // The claim already holds its portions; accepting keeps the stock.
+      ClaimDecision.accept =>
+        listing == null
+            ? '${claim.quantity} $unit disiapkan untuk pemohon.'
+            : '${claim.quantity} $unit disiapkan untuk pemohon. '
+                  'Sisa donasi tetap ${listing!.quantityRemaining} $unit.',
       ClaimDecision.reject =>
-        'Keputusan ini tidak bisa diubah. Pemohon di antrean berikutnya akan '
-            'diajukan otomatis.',
-      ClaimDecision.cancel =>
-        'Porsimu dilepas untuk mahasiswa lain. Keputusan ini tidak bisa diubah.',
+        '${claim.quantity} $unit kembali ke donasi. Keputusan ini tidak bisa '
+            'diubah, dan pemohon di antrean berikutnya diajukan otomatis.',
+      ClaimDecision.cancel => 'Porsimu dilepas untuk mahasiswa lain. Keputusan ini tidak bisa diubah.',
     };
 
     return Text(
       text,
       textAlign: TextAlign.center,
-      style: AppTextStyles.body
-          .copyWith(fontSize: 15, height: 1.5, color: AppColors.textSecondary),
+      style: AppTextStyles.body.copyWith(
+        fontSize: 15,
+        height: 1.5,
+        color: AppColors.textSecondary,
+      ),
     );
   }
 }
 
 class _ReasonChip extends StatelessWidget {
-  const _ReasonChip({required this.label, required this.selected, required this.onTap});
+  const _ReasonChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
@@ -343,7 +409,9 @@ class _ReasonChip extends StatelessWidget {
           color: selected ? AppColors.textPrimary : AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadius.pill),
           border: Border.all(
-              color: selected ? AppColors.textPrimary : AppColors.border, width: 1.5),
+            color: selected ? AppColors.textPrimary : AppColors.border,
+            width: 1.5,
+          ),
           boxShadow: [
             BoxShadow(
               color: selected ? AppColors.indigoDark : AppColors.border,
@@ -355,11 +423,13 @@ class _ReasonChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label,
-                style: AppTextStyles.chip.copyWith(
-                  fontSize: 13,
-                  color: selected ? AppColors.surface : AppColors.textPrimary,
-                )),
+            Text(
+              label,
+              style: AppTextStyles.chip.copyWith(
+                fontSize: 13,
+                color: selected ? AppColors.surface : AppColors.textPrimary,
+              ),
+            ),
           ],
         ),
       ),

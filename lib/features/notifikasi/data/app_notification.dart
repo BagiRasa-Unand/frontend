@@ -1,3 +1,5 @@
+import '../../../core/utils/server_time.dart';
+
 enum AppNotificationType { newListing, claimStatus, reminder }
 
 class AppNotification {
@@ -46,11 +48,11 @@ class AppNotification {
       type: parseType(metadata?['type']?.toString()),
       title: json['title']?.toString() ?? 'Notifikasi BagiRasa',
       body: json['body']?.toString() ?? '',
-      createdAt: createdAtRaw != null
-          ? DateTime.tryParse(createdAtRaw.toString()) ?? DateTime.now()
-          : DateTime.now(),
+      createdAt: parseServerTime(createdAtRaw) ?? DateTime.now(),
       isRead: json['isRead'] == true || json['is_read'] == true,
-      refId: metadata?['claimId']?.toString() ?? metadata?['donationId']?.toString(),
+      refId:
+          metadata?['claimId']?.toString() ??
+          metadata?['donationId']?.toString(),
     );
   }
 }

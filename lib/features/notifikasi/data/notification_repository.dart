@@ -5,8 +5,8 @@ import 'notification_api_service.dart';
 
 class NotificationRepository extends ChangeNotifier {
   NotificationRepository({NotificationApiService? apiService})
-      : _apiService = apiService ?? NotificationApiService(),
-        _items = _seed(DateTime.now()) {
+    : _apiService = apiService ?? NotificationApiService(),
+      _items = _seed(DateTime.now()) {
     fetchFromApi();
   }
 
@@ -15,22 +15,42 @@ class NotificationRepository extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  /// Memuat notifikasi dari PostgreSQL backend
-  Future<void> fetchFromApi() async {
-    _isLoading = true;
-    notifyListeners();
+  /// Server notification ids already seen, to spot new ones on a refresh.
+  Set<String>? _knownServerIds;
+
+  /// Called with unread notifications that arrived since the last refresh
+  /// (not on the first load), e.g. to show a banner for a new donation.
+  void Function(List<AppNotification>)? onNewFromServer;
+
+  /// Memuat notifikasi dari PostgreSQL backend.
+  /// [silent] skips the loading state, for background refreshes.
+  Future<void> fetchFromApi({bool silent = false}) async {
+    if (!silent) {
+      _isLoading = true;
+      notifyListeners();
+    }
 
     try {
       final backendList = await _apiService.getNotifications();
       if (backendList != null && backendList.isNotEmpty) {
+        final known = _knownServerIds;
+        final fresh = known == null
+            ? const <AppNotification>[]
+            : backendList
+                  .where((n) => !n.isRead && !known.contains(n.id))
+                  .toList();
+        _knownServerIds = {...?known, ...backendList.map((n) => n.id)};
         _items = backendList;
         notifyListeners();
+        if (fresh.isNotEmpty) onNewFromServer?.call(fresh);
       }
     } catch (e) {
       debugPrint('[NotificationRepository] Fetch error: $e');
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (!silent) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

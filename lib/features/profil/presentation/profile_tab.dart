@@ -33,8 +33,16 @@ class ProfileTab extends StatelessWidget {
         // donasi). Students: portions from their accepted claims.
         final saved = kIsDonor
             ? listings.statsFor(kCurrentUserId).totalSaved
-            : context.watch<ClaimRepository>().totalAcceptedQuantity(kCurrentUserId);
+            : context.watch<ClaimRepository>().totalAcceptedQuantity(
+                kCurrentUserId,
+              );
         final donations = listings.getByDonor(kCurrentUserId).length;
+        final today = DateTime.now();
+        final perDay = context.watch<ClaimRepository>().acceptedPortionsByDay(
+          kCurrentUserId,
+          asDonor: kIsDonor,
+          today: today,
+        );
         final unread = context.watch<NotificationRepository>().unreadCount;
 
         return Scaffold(
@@ -50,15 +58,27 @@ class ProfileTab extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: _Stat(
+                    Expanded(
+                      child: _Stat(
                         value: '$saved',
-                        label: kIsDonor ? 'porsi dibagikan' : 'porsi diselamatkan')),
+                        label: kIsDonor
+                            ? 'porsi dibagikan'
+                            : 'porsi diselamatkan',
+                      ),
+                    ),
                     if (kIsDonor) ...[
                       const SizedBox(width: 12),
-                      Expanded(child: _Stat(value: '$donations', label: 'donasi dibuat')),
+                      Expanded(
+                        child: _Stat(
+                          value: '$donations',
+                          label: 'donasi dibuat',
+                        ),
+                      ),
                     ],
                   ],
                 ),
+                const SizedBox(height: 12),
+                _SavedChart(perDay: perDay, today: today, donor: kIsDonor),
                 const SizedBox(height: 24),
                 if (kIsDonor)
                   FormSection(
@@ -74,7 +94,8 @@ class ProfileTab extends StatelessWidget {
                         _MenuRow(
                           icon: Icons.volunteer_activism_rounded,
                           label: 'Riwayat donasi',
-                          onTap: () => _push(context, const DonationHistoryScreen()),
+                          onTap: () =>
+                              _push(context, const DonationHistoryScreen()),
                         ),
                       ],
                     ),
@@ -88,7 +109,8 @@ class ProfileTab extends StatelessWidget {
                         _MenuRow(
                           icon: Icons.history_rounded,
                           label: 'Riwayat klaim',
-                          onTap: () => _push(context, const ClaimHistoryScreen()),
+                          onTap: () =>
+                              _push(context, const ClaimHistoryScreen()),
                         ),
                       _MenuRow(
                         icon: Icons.notifications_rounded,
@@ -107,7 +129,9 @@ class ProfileTab extends StatelessWidget {
                         _MenuRow(
                           icon: Icons.swap_horiz_rounded,
                           label: 'Pindah akun',
-                          trailingText: AppSession.instance.isDonor ? 'ke Mahasiswa' : 'ke Donatur',
+                          trailingText: AppSession.instance.isDonor
+                              ? 'ke Mahasiswa'
+                              : 'ke Donatur',
                           onTap: () => _switchRole(context),
                         ),
                       ],
@@ -121,11 +145,14 @@ class ProfileTab extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           child: Center(
-                            child: Text('Keluar',
-                                style: AppTextStyles.body.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.danger)),
+                            child: Text(
+                              'Keluar',
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.danger,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -161,11 +188,15 @@ class ProfileTab extends StatelessWidget {
     if (ok) {
       enterApp(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sekarang kamu memakai akun ${roleLabel(role)}')),
+        SnackBar(
+          content: Text('Sekarang kamu memakai akun ${roleLabel(role)}'),
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.serverError ?? 'Gagal pindah akun. Coba lagi.')),
+        SnackBar(
+          content: Text(auth.serverError ?? 'Gagal pindah akun. Coba lagi.'),
+        ),
       );
     }
     auth.dispose();
@@ -176,22 +207,34 @@ class ProfileTab extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.r20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.r20),
+        ),
         title: Text('Keluar dari akun?', style: AppTextStyles.sectionTitle),
-        content: Text('Kamu perlu masuk lagi untuk memakai BagiRasa.',
-            style: AppTextStyles.body.copyWith(color: AppColors.textSecondary)),
+        content: Text(
+          'Kamu perlu masuk lagi untuk memakai BagiRasa.',
+          style: AppTextStyles.body.copyWith(color: AppColors.textSecondary),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Batal',
-                style: AppTextStyles.body.copyWith(
-                    fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            child: Text(
+              'Batal',
+              style: AppTextStyles.body.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('Keluar',
-                style: AppTextStyles.body
-                    .copyWith(fontWeight: FontWeight.w800, color: AppColors.danger)),
+            child: Text(
+              'Keluar',
+              style: AppTextStyles.body.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.danger,
+              ),
+            ),
           ),
         ],
       ),
@@ -226,8 +269,8 @@ class _IdentityCard extends StatelessWidget {
     final initials = parts.length > 1
         ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
         : kCurrentUserName.isNotEmpty
-            ? kCurrentUserName[0].toUpperCase()
-            : '?';
+        ? kCurrentUserName[0].toUpperCase()
+        : '?';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -241,24 +284,34 @@ class _IdentityCard extends StatelessWidget {
             width: 56,
             height: 56,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
-            child: Text(initials,
-                style: AppTextStyles.sectionTitle.copyWith(color: AppColors.primaryDeep)),
+            decoration: const BoxDecoration(
+              color: AppColors.primarySoft,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              initials,
+              style: AppTextStyles.sectionTitle.copyWith(
+                color: AppColors.primaryDeep,
+              ),
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(kCurrentUserName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.sectionTitle),
+                Text(
+                  kCurrentUserName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.sectionTitle,
+                ),
                 const SizedBox(height: 2),
                 Text(
                   [
                     roleLabel(AppSession.instance.role),
-                    if (AppSession.instance.email.isNotEmpty) AppSession.instance.email,
+                    if (AppSession.instance.email.isNotEmpty)
+                      AppSession.instance.email,
                   ].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -290,7 +343,10 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: AppTextStyles.largeTitle.copyWith(fontSize: 28, height: 1.1)),
+          Text(
+            value,
+            style: AppTextStyles.largeTitle.copyWith(fontSize: 28, height: 1.1),
+          ),
           const SizedBox(height: 2),
           Text(label, style: AppTextStyles.caption.copyWith(fontSize: 13)),
         ],
@@ -332,11 +388,19 @@ class _MenuRow extends StatelessWidget {
               child: Icon(icon, size: 19, color: AppColors.primaryDeep),
             ),
             const SizedBox(width: 14),
-            Expanded(child: Text(label, style: AppTextStyles.body.copyWith(fontSize: 16))),
+            Expanded(
+              child: Text(
+                label,
+                style: AppTextStyles.body.copyWith(fontSize: 16),
+              ),
+            ),
             if (trailingText != null)
               Padding(
                 padding: const EdgeInsets.only(right: 4),
-                child: Text(trailingText!, style: AppTextStyles.caption.copyWith(fontSize: 14)),
+                child: Text(
+                  trailingText!,
+                  style: AppTextStyles.caption.copyWith(fontSize: 14),
+                ),
               ),
             if (badge > 0)
               Container(
@@ -349,12 +413,131 @@ class _MenuRow extends StatelessWidget {
                   color: AppColors.danger,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: Text(badge > 99 ? '99+' : '$badge',
-                    style: AppTextStyles.badge.copyWith(color: AppColors.surface)),
+                child: Text(
+                  badge > 99 ? '99+' : '$badge',
+                  style: AppTextStyles.badge.copyWith(color: AppColors.surface),
+                ),
               ),
             const Icon(Icons.chevron_right_rounded, color: AppColors.slate),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Bar chart of accepted portions over the last seven days, today on the
+/// right in solid green.
+class _SavedChart extends StatelessWidget {
+  const _SavedChart({
+    required this.perDay,
+    required this.today,
+    required this.donor,
+  });
+
+  final List<int> perDay;
+  final DateTime today;
+  final bool donor;
+
+  static const _days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  static const _barArea = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = perDay.fold(0, (a, b) => a + b);
+    final peak = perDay.fold(0, (a, b) => a > b ? a : b);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.r20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  donor ? 'Porsi dibagikan' : 'Porsi diselamatkan',
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Text(
+                '7 hari terakhir',
+                style: AppTextStyles.caption.copyWith(fontSize: 13),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            total == 0
+                ? 'Belum ada klaim diterima minggu ini.'
+                : '$total porsi minggu ini',
+            style: AppTextStyles.caption.copyWith(fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: _barArea + 36,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < perDay.length; i++)
+                  Expanded(child: _bar(i, peak)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bar(int i, int peak) {
+    final value = perDay[i];
+    final isToday = i == perDay.length - 1;
+    final day = today.subtract(Duration(days: perDay.length - 1 - i));
+    final height = peak == 0 ? 4.0 : 4 + (_barArea - 4) * value / peak;
+
+    return Semantics(
+      label: '${_days[day.weekday - 1]}: $value porsi',
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Text(
+            value > 0 ? '$value' : '',
+            style: AppTextStyles.badge.copyWith(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Container(
+            width: 22,
+            height: height,
+            decoration: BoxDecoration(
+              color: value == 0
+                  ? AppColors.neutralButton
+                  : isToday
+                  ? AppColors.primary
+                  : AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(AppRadius.r8),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isToday ? 'Hari ini' : _days[day.weekday - 1],
+            style: AppTextStyles.badge.copyWith(
+              fontSize: 10,
+              fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
+              color: isToday ? AppColors.primaryDeep : AppColors.slate,
+            ),
+          ),
+        ],
       ),
     );
   }

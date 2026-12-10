@@ -28,6 +28,16 @@ class NotificationScreen extends StatefulWidget {
 class _NotificationScreenState extends State<NotificationScreen> {
   _NotificationFilter _filter = _NotificationFilter.semua;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<NotificationRepository>().fetchFromApi(silent: true);
+      }
+    });
+  }
+
   static const Map<_NotificationFilter, String> _filterLabels = {
     _NotificationFilter.semua: 'Semua',
     _NotificationFilter.newListing: 'Donasi baru',

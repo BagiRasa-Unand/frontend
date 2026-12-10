@@ -15,7 +15,7 @@ import 'app_session.dart';
 class ServerSync {
   ServerSync._();
 
-  static const interval = Duration(seconds: 20);
+  static const interval = Duration(seconds: 8);
   static Timer? _timer;
 
   static void start({

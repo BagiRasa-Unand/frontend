@@ -21,8 +21,8 @@ class ApiConfig {
     }
     try {
       if (Platform.isAndroid) {
-        // Pakai adb reverse tcp:5000 tcp:5000 agar HP fisik akses backend via localhost:5000
-        return 'http://localhost:5000';
+        // IP Wi-Fi laptop saat ini agar HP fisik terhubung tanpa bergantung pada adb reverse
+        return 'http://192.168.100.251:5000';
       }
     } catch (_) {}
     return 'http://localhost:5000';

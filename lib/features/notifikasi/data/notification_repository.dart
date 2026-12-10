@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/app_session.dart';
 import 'app_notification.dart';
 import 'notification_api_service.dart';
 
@@ -17,6 +18,7 @@ class NotificationRepository extends ChangeNotifier {
 
   /// Server notification ids already seen, to spot new ones on a refresh.
   Set<String>? _knownServerIds;
+  String? _loadedForUserId;
 
   /// Called with unread notifications that arrived since the last refresh
   /// (not on the first load), e.g. to show a banner for a new donation.
@@ -25,6 +27,17 @@ class NotificationRepository extends ChangeNotifier {
   /// Memuat notifikasi dari PostgreSQL backend.
   /// [silent] skips the loading state, for background refreshes.
   Future<void> fetchFromApi({bool silent = false}) async {
+    final activeUserId = AppSession.instance.isSignedIn
+        ? AppSession.instance.userId
+        : null;
+    if (_loadedForUserId != activeUserId) {
+      _loadedForUserId = activeUserId;
+      _knownServerIds = null;
+      if (activeUserId != null) {
+        _items = [];
+      }
+    }
+
     if (!silent) {
       _isLoading = true;
       notifyListeners();
@@ -32,7 +45,7 @@ class NotificationRepository extends ChangeNotifier {
 
     try {
       final backendList = await _apiService.getNotifications();
-      if (backendList != null && backendList.isNotEmpty) {
+      if (backendList != null) {
         final known = _knownServerIds;
         final fresh = known == null
             ? const <AppNotification>[]

@@ -51,7 +51,10 @@ class _HomeScreenBody extends StatelessWidget {
         bottom: false,
         child: RefreshIndicator(
           color: AppColors.primary,
-          onRefresh: () => controller.listingRepository.fetchFromApi(),
+          onRefresh: () => Future.wait([
+            controller.listingRepository.fetchFromApi(),
+            context.read<NotificationRepository>().fetchFromApi(silent: true),
+          ]),
           child: CustomScrollView(
             slivers: [
               SliverPadding(

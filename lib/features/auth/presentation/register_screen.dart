@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -41,6 +43,8 @@ class _RegisterBodyState extends State<_RegisterBody> {
   final _password = TextEditingController();
   bool _showPassword = false;
   int _step = 0;
+  Timer? _emailDebounce;
+  String _lastCheckedEmail = '';
 
   @override
   void initState() {
@@ -50,11 +54,40 @@ class _RegisterBodyState extends State<_RegisterBody> {
 
   @override
   void dispose() {
+    _emailDebounce?.cancel();
     _name.dispose();
     _email.dispose();
     _phone.dispose();
     _password.dispose();
     super.dispose();
+  }
+
+  void _onEmailChanged(String value) {
+    final c = context.read<AuthController>();
+    c.clearError('email');
+    final normalized = value.trim().toLowerCase();
+    if (normalized != _lastCheckedEmail) {
+      c.clearExistingAccount();
+    }
+    _emailDebounce?.cancel();
+    _emailDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) _lookupExistingEmail();
+    });
+  }
+
+  Future<void> _lookupExistingEmail() async {
+    final c = context.read<AuthController>();
+    final normalized = _email.text.trim().toLowerCase();
+    if (normalized == _lastCheckedEmail) return;
+    _lastCheckedEmail = normalized;
+    final info = await c.lookupEmail(normalized);
+    if (!mounted || info == null) return;
+    if (_name.text.trim().isEmpty) {
+      _name.text = info.fullName;
+    }
+    if (_phone.text.trim().isEmpty && info.phone.isNotEmpty) {
+      _phone.text = info.phone;
+    }
   }
 
   void _back() {
@@ -73,6 +106,12 @@ class _RegisterBodyState extends State<_RegisterBody> {
       return;
     }
     if (_step == 1) {
+      _emailDebounce?.cancel();
+      final normalized = _email.text.trim().toLowerCase();
+      if (normalized != _lastCheckedEmail) {
+        await _lookupExistingEmail();
+        if (!mounted) return;
+      }
       final ok = c.validateIdentity(
         fullName: _name.text,
         email: _email.text,
@@ -137,6 +176,7 @@ class _RegisterBodyState extends State<_RegisterBody> {
                               name: _name,
                               email: _email,
                               phone: _phone,
+                              onEmailChanged: _onEmailChanged,
                               onDone: _next,
                             ),
                             _ => _PasswordStep(
@@ -358,6 +398,7 @@ class _IdentityStep extends StatelessWidget {
     required this.name,
     required this.email,
     required this.phone,
+    required this.onEmailChanged,
     required this.onDone,
   });
 
@@ -365,11 +406,13 @@ class _IdentityStep extends StatelessWidget {
   final TextEditingController name;
   final TextEditingController email;
   final TextEditingController phone;
+  final ValueChanged<String> onEmailChanged;
   final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
     final donor = controller.isDonorOnly;
+    final existing = controller.existingAccount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -379,6 +422,26 @@ class _IdentityStep extends StatelessWidget {
               ? 'Nama ini tampil di setiap donasi yang kamu bagikan.'
               : 'Nama ini dilihat donatur saat kamu mengklaim makanan.',
         ),
+        if (existing != null) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(AppRadius.r14),
+            ),
+            child: Text(
+              'Email sudah terdaftar (${existing.roles.map(roleLabel).join(' & ')}). '
+              'Nama dan nomor HP diisi otomatis — mengubahnya akan ditolak.',
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 13,
+                height: 1.35,
+                color: AppColors.primaryDeep,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
         AuthTextField(
           label: donor ? 'Nama usaha atau nama kamu' : 'Nama lengkap',
           hint: donor ? 'Contoh: Kantin Bu Siti' : 'Nama sesuai KTM',
@@ -399,7 +462,7 @@ class _IdentityStep extends StatelessWidget {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
-          onChanged: (_) => controller.clearError('email'),
+          onChanged: onEmailChanged,
         ),
         const SizedBox(height: 16),
         AuthTextField(
@@ -450,9 +513,11 @@ class _PasswordStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _StepTitle(
+        _StepTitle(
           title: 'Amankan akunmu',
-          subtitle: 'Buat kata sandi untuk masuk ke BagiRasa.',
+          subtitle: controller.existingAccount != null
+              ? 'Masukkan kata sandi akunmu untuk menambahkan peran baru.'
+              : 'Buat kata sandi untuk masuk ke BagiRasa.',
         ),
         // What is about to be created, with a way back to change it.
         Container(

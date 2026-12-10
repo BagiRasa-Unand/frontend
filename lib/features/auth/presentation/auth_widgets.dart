@@ -471,16 +471,17 @@ String roleDescription(String role) => role == 'DONATUR'
     ? 'Bagikan makanan berlebih dan putuskan permintaan yang masuk.'
     : 'Temukan makanan berlebih di sekitar kampus dan klaim porsimu.';
 
-/// Bottom sheet to pick one of the account's roles: after login ("Masuk
-/// sebagai") and from Profil ("Pindah akun", with [current] marked).
-/// Returns the picked role, or null when closed.
+/// Bottom sheet to switch between an account's roles from Profil ("Pindah akun").
+/// Shows selectable "Akun Mahasiswa" / "Akun Donatur" cards and confirms via
+/// explicit Batal / Konfirmasi buttons. Returns the picked role, or null.
 Future<String?> showRolePickerSheet(
   BuildContext context, {
   required List<String> roles,
-  required String title,
-  required String subtitle,
+  String title = 'Pilih akun yang ingin kamu gunakan',
+  String? subtitle,
   String? current,
 }) {
+  var selected = current ?? (roles.isNotEmpty ? roles.first : null);
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: AppColors.surface,
@@ -488,46 +489,170 @@ Future<String?> showRolePickerSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
     ),
-    builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: AppColors.handle,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setModalState) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.handle,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Text(title, style: AppTextStyles.sectionTitle),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: AppTextStyles.caption.copyWith(fontSize: 14, height: 1.35),
-            ),
-            const SizedBox(height: 18),
-            for (final role in roles) ...[
-              RoleChoiceCard(
-                icon: roleIcon(role),
-                title: role == current
-                    ? '${roleLabel(role)} · sedang dipakai'
-                    : roleLabel(role),
-                description: roleDescription(role),
-                selected: role == current,
-                onTap: () => Navigator.of(ctx).pop(role),
+              const SizedBox(height: 22),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
               ),
-              const SizedBox(height: 12),
+              if (subtitle != null && subtitle.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.caption.copyWith(fontSize: 13.5, height: 1.35),
+                ),
+              ],
+              const SizedBox(height: 20),
+              for (final role in roles) ...[
+                _SwitchAccountOptionTile(
+                  role: role,
+                  selected: role == selected,
+                  onTap: () => setModalState(() => selected = role),
+                ),
+                const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        side: const BorderSide(color: AppColors.border, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        foregroundColor: AppColors.textPrimary,
+                      ),
+                      child: Text(
+                        'Batal',
+                        style: AppTextStyles.button.copyWith(
+                          fontSize: 15,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: selected == null
+                          ? null
+                          : () => Navigator.of(ctx).pop(selected),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        elevation: 0,
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                      ),
+                      child: Text(
+                        'Konfirmasi',
+                        style: AppTextStyles.button.copyWith(fontSize: 15),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
-          ],
+          ),
         ),
       ),
     ),
   );
+}
+
+class _SwitchAccountOptionTile extends StatelessWidget {
+  const _SwitchAccountOptionTile({
+    required this.role,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String role;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.surface : AppColors.neutralButton,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.r16),
+        side: BorderSide(
+          color: selected ? AppColors.primary : Colors.transparent,
+          width: 1.8,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.r16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.primarySoft : AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.r12),
+                ),
+                child: Icon(
+                  roleIcon(role),
+                  size: 21,
+                  color: selected ? AppColors.primaryDeep : AppColors.slate,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  'Akun ${roleLabel(role)}',
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: selected
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 24,
+                  color: AppColors.primary,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

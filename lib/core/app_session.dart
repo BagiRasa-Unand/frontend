@@ -140,7 +140,7 @@ String roleLabel(String role) => switch (role) {
 /// Accounts, all with password demo1234:
 ///   mahasiswa@bagirasa.com, donatur@bagirasa.com, dual@bagirasa.com (dua peran)
 /// Set to false to log in against the real backend.
-const bool kDemoAuth = true;
+const bool kDemoAuth = false;
 
 /// Development switch: skip the login/register screens and open the app as
 /// the backend's development user (Warung Bu Siti, donatur). Useful while no

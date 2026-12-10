@@ -34,10 +34,14 @@ class AuthController extends ChangeNotifier {
   Map<String, String> _fieldErrors = const {};
   Set<AccountRole> _roles = {AccountRole.mahasiswa};
   AuthResult? _pendingLogin;
+  String? _pendingEmail;
+  String? _pendingPassword;
+  ExistingAccountInfo? _existingAccount;
 
   bool get isSubmitting => _submitting;
   String? get serverError => _serverError;
   String? errorFor(String field) => _fieldErrors[field];
+  ExistingAccountInfo? get existingAccount => _existingAccount;
 
   /// Roles picked on the register screen; one or both.
   Set<AccountRole> get roles => Set.unmodifiable(_roles);
@@ -93,12 +97,16 @@ class AuthController extends ChangeNotifier {
       if (password.isEmpty) 'password': 'Masukkan kata sandi',
     };
     _pendingLogin = null;
+    _pendingEmail = null;
+    _pendingPassword = null;
     final ok = await _submit(
       errors,
       () => _api.login(email: e, password: password),
       save: (r) async {
         if (r.roles.length > 1) {
           _pendingLogin = r;
+          _pendingEmail = e;
+          _pendingPassword = password;
         } else {
           await _save(r);
         }
@@ -115,17 +123,34 @@ class AuthController extends ChangeNotifier {
     if (pending == null) return false;
     final ok = await _submit(
       const {},
-      () async => role == pending.role
-          ? pending
-          : _api.switchRole(role, accessToken: pending.accessToken),
+      () async {
+        if (pending.multiAccount &&
+            _pendingEmail != null &&
+            _pendingPassword != null) {
+          return _api.login(
+            email: _pendingEmail!,
+            password: _pendingPassword!,
+            role: role,
+          );
+        }
+        return role == pending.role
+            ? pending
+            : _api.switchRole(role, accessToken: pending.accessToken);
+      },
     );
-    if (ok) _pendingLogin = null;
+    if (ok) {
+      _pendingLogin = null;
+      _pendingEmail = null;
+      _pendingPassword = null;
+    }
     return ok;
   }
 
   /// The role sheet was closed without a choice: nothing is signed in.
   void cancelRoleChoice() {
     _pendingLogin = null;
+    _pendingEmail = null;
+    _pendingPassword = null;
   }
 
   /// Pindah akun: switches the signed-in session to another of its roles.
@@ -135,22 +160,64 @@ class AuthController extends ChangeNotifier {
   /// Register is three steps: 0 role, 1 identity, 2 password.
   static const int registerSteps = 3;
 
+  /// Checks if [email] is already registered so Register can auto-fill identity
+  /// and reject mismatched edits.
+  Future<ExistingAccountInfo?> lookupEmail(String email) async {
+    final e = email.trim().toLowerCase();
+    if (!_emailPattern.hasMatch(e)) {
+      if (_existingAccount != null) {
+        _existingAccount = null;
+        notifyListeners();
+      }
+      return null;
+    }
+    final info = await _api.checkEmail(e);
+    _existingAccount = info;
+    notifyListeners();
+    return info;
+  }
+
+  void clearExistingAccount() {
+    if (_existingAccount == null) return;
+    _existingAccount = null;
+    notifyListeners();
+  }
+
   Map<String, String> _identityErrors(
     String name,
     String email,
     String phone,
-  ) => {
-    if (name.isEmpty)
-      'name': isDonorOnly
-          ? 'Masukkan nama usaha atau nama kamu'
-          : 'Masukkan nama lengkap',
-    if (email.isEmpty)
-      'email': 'Masukkan email'
-    else if (!_emailPattern.hasMatch(email))
-      'email': 'Format email belum benar',
-    if (phone.isNotEmpty && !RegExp(r'^\+?[0-9]{9,15}$').hasMatch(phone))
-      'phone': 'Nomor HP 9–15 angka',
-  };
+  ) {
+    final errors = <String, String>{
+      if (name.isEmpty)
+        'name': isDonorOnly
+            ? 'Masukkan nama usaha atau nama kamu'
+            : 'Masukkan nama lengkap',
+      if (email.isEmpty)
+        'email': 'Masukkan email'
+      else if (!_emailPattern.hasMatch(email))
+        'email': 'Format email belum benar',
+      if (phone.isNotEmpty && !RegExp(r'^\+?[0-9]{9,15}$').hasMatch(phone))
+        'phone': 'Nomor HP 9–15 angka',
+    };
+    final existing = _existingAccount;
+    if (existing != null && errors.isEmpty) {
+      if (name != existing.fullName.trim()) {
+        errors['name'] =
+            'Email sudah terdaftar dengan nama "${existing.fullName}". Data tidak boleh diubah.';
+      }
+      if (phone != existing.phone.trim()) {
+        errors['phone'] = existing.phone.trim().isEmpty
+            ? 'Email sudah terdaftar tanpa nomor HP. Kosongkan nomor HP.'
+            : 'Email sudah terdaftar dengan nomor HP "${existing.phone}". Data tidak boleh diubah.';
+      }
+      if (_roles.every((r) => existing.roles.contains(r.apiValue))) {
+        errors['email'] =
+            'Email ini sudah terdaftar untuk peran yang dipilih. Silakan masuk.';
+      }
+    }
+    return errors;
+  }
 
   Map<String, String> _passwordErrors(String password) => {
     if (password.length < minPasswordLength)

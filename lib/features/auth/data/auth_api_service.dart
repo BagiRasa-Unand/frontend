@@ -5,6 +5,19 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
 
+/// Existing account summary returned by GET /auth/check-email.
+class ExistingAccountInfo {
+  const ExistingAccountInfo({
+    required this.fullName,
+    required this.phone,
+    required this.roles,
+  });
+
+  final String fullName;
+  final String phone;
+  final List<String> roles;
+}
+
 /// User + tokens returned by /auth/login and /auth/register.
 class AuthResult {
   const AuthResult({
@@ -15,6 +28,7 @@ class AuthResult {
     this.roles = const [],
     required this.accessToken,
     this.refreshToken,
+    this.multiAccount = false,
   });
 
   final String userId;
@@ -28,6 +42,9 @@ class AuthResult {
   final List<String> roles;
   final String accessToken;
   final String? refreshToken;
+
+  /// True when multiple separate accounts share the same email & password.
+  final bool multiAccount;
 }
 
 /// Thrown with a message that can be shown to the user as is.
@@ -73,6 +90,33 @@ class AuthApiService {
       'roles': roles,
       if (phone != null && phone.isNotEmpty) 'phone': phone,
     });
+  }
+
+  /// GET /auth/check-email?email=...: returns existing profile info for
+  /// auto-filling registration when adding a second role to the same email.
+  Future<ExistingAccountInfo?> checkEmail(String email) async {
+    try {
+      final uri = Uri.parse('${ApiConfig.baseUrl}/auth/check-email')
+          .replace(queryParameters: {'email': email.trim().toLowerCase()});
+      final res = await _client
+          .get(uri, headers: ApiConfig.headers())
+          .timeout(ApiConfig.timeout);
+      if (res.statusCode < 200 || res.statusCode >= 300) return null;
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      final data = json['data'] as Map<String, dynamic>?;
+      if (data == null || data['exists'] != true) return null;
+      final rawRoles = data['roles'];
+      final roles = rawRoles is List
+          ? rawRoles.map((r) => r.toString()).toList()
+          : const <String>[];
+      return ExistingAccountInfo(
+        fullName: data['fullName']?.toString() ?? '',
+        phone: data['phone']?.toString() ?? '',
+        roles: roles,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// POST /auth/switch-role: new tokens for another role of the same account.
@@ -153,8 +197,21 @@ class AuthApiService {
       throw const AuthException('Respons server tidak lengkap. Coba lagi.');
     }
     final role = user['role']?.toString() ?? 'PENERIMA';
-    final roles =
-        (user['roles'] as List?)?.map((r) => r.toString()).toList() ?? [role];
+    final rawRoles = user['roles'];
+    final List<String> roles;
+    if (rawRoles is List) {
+      roles = rawRoles.map((r) => r.toString()).toList();
+    } else if (rawRoles is String && rawRoles.isNotEmpty) {
+      final parsed = rawRoles
+          .replaceAll(RegExp(r'^\{|\}$'), '')
+          .split(',')
+          .map((r) => r.trim())
+          .where((r) => r.isNotEmpty)
+          .toList();
+      roles = parsed.isEmpty ? [role] : parsed;
+    } else {
+      roles = [role];
+    }
     return AuthResult(
       userId: id,
       fullName:
@@ -164,6 +221,7 @@ class AuthApiService {
       roles: roles,
       accessToken: token,
       refreshToken: data['refreshToken']?.toString(),
+      multiAccount: data['multiAccount'] == true,
     );
   }
 }

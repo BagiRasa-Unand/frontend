@@ -25,112 +25,117 @@ class ProfileTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final listings = context.watch<FoodListingRepository>();
-    // Donors: portions shared from their listings (same number as Riwayat
-    // donasi). Students: portions from their accepted claims.
-    final saved = kIsDonor
-        ? listings.statsFor(kCurrentUserId).totalSaved
-        : context.watch<ClaimRepository>().totalAcceptedQuantity(kCurrentUserId);
-    final donations = listings.getByDonor(kCurrentUserId).length;
-    final unread = context.watch<NotificationRepository>().unreadCount;
+    return ListenableBuilder(
+      listenable: AppSession.instance,
+      builder: (context, _) {
+        final listings = context.watch<FoodListingRepository>();
+        // Donors: portions shared from their listings (same number as Riwayat
+        // donasi). Students: portions from their accepted claims.
+        final saved = kIsDonor
+            ? listings.statsFor(kCurrentUserId).totalSaved
+            : context.watch<ClaimRepository>().totalAcceptedQuantity(kCurrentUserId);
+        final donations = listings.getByDonor(kCurrentUserId).length;
+        final unread = context.watch<NotificationRepository>().unreadCount;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            Text('Profil', style: AppTextStyles.largeTitle),
-            const SizedBox(height: 20),
-            const _IdentityCard(),
-            const SizedBox(height: 12),
-            Row(
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            bottom: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               children: [
-                Expanded(child: _Stat(
-                    value: '$saved',
-                    label: kIsDonor ? 'porsi dibagikan' : 'porsi diselamatkan')),
-                if (kIsDonor) ...[
-                  const SizedBox(width: 12),
-                  Expanded(child: _Stat(value: '$donations', label: 'donasi dibuat')),
-                ],
+                Text('Profil', style: AppTextStyles.largeTitle),
+                const SizedBox(height: 20),
+                const _IdentityCard(),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: _Stat(
+                        value: '$saved',
+                        label: kIsDonor ? 'porsi dibagikan' : 'porsi diselamatkan')),
+                    if (kIsDonor) ...[
+                      const SizedBox(width: 12),
+                      Expanded(child: _Stat(value: '$donations', label: 'donasi dibuat')),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 24),
+                if (kIsDonor)
+                  FormSection(
+                    title: 'Donasi',
+                    child: FormGroup(
+                      dividerIndent: 64,
+                      children: [
+                        _MenuRow(
+                          icon: Icons.storefront_rounded,
+                          label: 'Titik pengambilan',
+                          onTap: () => _openPickupPoints(context),
+                        ),
+                        _MenuRow(
+                          icon: Icons.volunteer_activism_rounded,
+                          label: 'Riwayat donasi',
+                          onTap: () => _push(context, const DonationHistoryScreen()),
+                        ),
+                      ],
+                    ),
+                  ),
+                FormSection(
+                  title: 'Aktivitas',
+                  child: FormGroup(
+                    dividerIndent: 64,
+                    children: [
+                      if (!kIsDonor)
+                        _MenuRow(
+                          icon: Icons.history_rounded,
+                          label: 'Riwayat klaim',
+                          onTap: () => _push(context, const ClaimHistoryScreen()),
+                        ),
+                      _MenuRow(
+                        icon: Icons.notifications_rounded,
+                        label: 'Notifikasi',
+                        badge: unread,
+                        onTap: () => _push(context, const NotificationScreen()),
+                      ),
+                    ],
+                  ),
+                ),
+                if (AppSession.instance.hasMultipleRoles)
+                  FormSection(
+                    title: 'Akun',
+                    child: FormGroup(
+                      children: [
+                        _MenuRow(
+                          icon: Icons.swap_horiz_rounded,
+                          label: 'Pindah akun',
+                          trailingText: AppSession.instance.isDonor ? 'ke Mahasiswa' : 'ke Donatur',
+                          onTap: () => _switchRole(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (AppSession.instance.isSignedIn)
+                  FormGroup(
+                    children: [
+                      InkWell(
+                        onTap: () => _confirmSignOut(context),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: Text('Keluar',
+                                style: AppTextStyles.body.copyWith(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.danger)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
-            const SizedBox(height: 24),
-            if (kIsDonor)
-              FormSection(
-                title: 'Donasi',
-                child: FormGroup(
-                  dividerIndent: 64,
-                  children: [
-                    _MenuRow(
-                      icon: Icons.storefront_rounded,
-                      label: 'Titik pengambilan',
-                      onTap: () => _openPickupPoints(context),
-                    ),
-                    _MenuRow(
-                      icon: Icons.volunteer_activism_rounded,
-                      label: 'Riwayat donasi',
-                      onTap: () => _push(context, const DonationHistoryScreen()),
-                    ),
-                  ],
-                ),
-              ),
-            FormSection(
-              title: 'Aktivitas',
-              child: FormGroup(
-                dividerIndent: 64,
-                children: [
-                  if (!kIsDonor)
-                    _MenuRow(
-                      icon: Icons.history_rounded,
-                      label: 'Riwayat klaim',
-                      onTap: () => _push(context, const ClaimHistoryScreen()),
-                    ),
-                  _MenuRow(
-                    icon: Icons.notifications_rounded,
-                    label: 'Notifikasi',
-                    badge: unread,
-                    onTap: () => _push(context, const NotificationScreen()),
-                  ),
-                ],
-              ),
-            ),
-            if (AppSession.instance.hasMultipleRoles)
-              FormSection(
-                title: 'Akun',
-                child: FormGroup(
-                  children: [
-                    _MenuRow(
-                      icon: Icons.swap_horiz_rounded,
-                      label: 'Pindah akun',
-                      trailingText: AppSession.instance.isDonor ? 'ke Mahasiswa' : 'ke Donatur',
-                      onTap: () => _switchRole(context),
-                    ),
-                  ],
-                ),
-              ),
-            if (AppSession.instance.isSignedIn)
-              FormGroup(
-                children: [
-                  InkWell(
-                    onTap: () => _confirmSignOut(context),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Center(
-                        child: Text('Keluar',
-                            style: AppTextStyles.body.copyWith(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.danger)),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -146,8 +151,7 @@ class ProfileTab extends StatelessWidget {
       context,
       roles: session.roles,
       current: session.role,
-      title: 'Pindah akun',
-      subtitle: 'Pilih peran yang ingin kamu pakai. Menu aplikasi menyesuaikan perannya.',
+      title: 'Pilih akun yang ingin kamu gunakan',
     );
     if (role == null || role == session.role || !context.mounted) return;
 

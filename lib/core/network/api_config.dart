@@ -21,8 +21,8 @@ class ApiConfig {
     }
     try {
       if (Platform.isAndroid) {
-        // Android Emulator menggunakan 10.0.2.2 untuk mengakses localhost komputer/host
-        return 'http://10.0.2.2:5000';
+        // Pakai adb reverse tcp:5000 tcp:5000 agar HP fisik akses backend via localhost:5000
+        return 'http://localhost:5000';
       }
     } catch (_) {}
     return 'http://localhost:5000';

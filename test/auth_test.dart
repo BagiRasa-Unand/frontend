@@ -4,8 +4,10 @@ import 'package:first_project/core/app_session.dart';
 import 'package:first_project/core/network/api_config.dart';
 import 'package:first_project/features/auth/data/auth_api_service.dart';
 import 'package:first_project/features/auth/logic/auth_controller.dart';
+import 'package:first_project/features/auth/presentation/auth_widgets.dart';
 import 'package:first_project/features/auth/presentation/login_screen.dart';
 import 'package:first_project/features/auth/presentation/register_screen.dart';
+import 'package:first_project/features/auth/presentation/role_picker_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -114,6 +116,61 @@ void main() {
       expect(kIsDonor, isFalse);
     });
 
+    test('multi-account same email login picks specific account by role', () async {
+      final c = controllerWith((req) {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        if (body['role'] == 'PENERIMA') {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'message': 'Login berhasil.',
+              'data': {
+                'user': {
+                  'id': 'uuid-mahasiswa',
+                  'email': 'nusa@unand.ac.id',
+                  'full_name': 'Nusa Mahasiswa',
+                  'role': 'PENERIMA',
+                  'roles': ['PENERIMA'],
+                },
+                'accessToken': 'mhs-token',
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Login berhasil.',
+            'data': {
+              'user': {
+                'id': 'uuid-donatur',
+                'email': 'nusa@unand.ac.id',
+                'full_name': 'Nusa Donatur',
+                'role': 'DONATUR',
+                'roles': ['DONATUR', 'PENERIMA'],
+              },
+              'accessToken': 'donor-token',
+              'multiAccount': true,
+            },
+          }),
+          200,
+        );
+      });
+
+      expect(await c.login(email: 'nusa@unand.ac.id', password: 'rahasia123'),
+          LoginStep.chooseRole);
+      expect(c.rolesToChoose, ['DONATUR', 'PENERIMA']);
+
+      expect(await c.completeLogin('PENERIMA'), isTrue);
+      expect(requests.last.url.path, '/api/v1/auth/login');
+      expect(jsonDecode(requests.last.body)['role'], 'PENERIMA');
+      expect(kCurrentUserId, 'uuid-mahasiswa');
+      expect(kCurrentUserName, 'Nusa Mahasiswa');
+      expect(kIsDonor, isFalse);
+      expect(AppSession.instance.roles, ['PENERIMA']);
+    });
+
     test('pindah akun swaps the session role', () async {
       final c = controllerWith((req) => req.url.path.endsWith('/switch-role')
           ? _ok('DONATUR', roles: ['PENERIMA', 'DONATUR'], token: 'donor-token')
@@ -183,6 +240,64 @@ void main() {
       expect(AppSession.instance.isSignedIn, isFalse);
       expect(ApiConfig.headers().containsKey('Authorization'), isFalse);
     });
+
+    test('lookupEmail validates and rejects mismatched name or phone', () async {
+      final c = controllerWith((req) {
+        if (req.url.path.endsWith('/check-email')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'message': 'Email sudah terdaftar.',
+              'data': {
+                'exists': true,
+                'fullName': 'Nusa',
+                'phone': '081234567890',
+                'roles': ['PENERIMA'],
+              },
+            }),
+            200,
+          );
+        }
+        return _ok('DONATUR');
+      });
+      c.toggleRole(AccountRole.donatur);
+      c.toggleRole(AccountRole.mahasiswa); // DONATUR only
+
+      final info = await c.lookupEmail('nusa@unand.ac.id');
+      expect(info?.fullName, 'Nusa');
+      expect(info?.phone, '081234567890');
+
+      // Changing name or phone is rejected.
+      expect(
+        c.validateIdentity(
+          fullName: 'Nusa Beda',
+          email: 'nusa@unand.ac.id',
+          phone: '081234567890',
+        ),
+        isFalse,
+      );
+      expect(c.errorFor('name'), contains('Nusa'));
+
+      expect(
+        c.validateIdentity(
+          fullName: 'Nusa',
+          email: 'nusa@unand.ac.id',
+          phone: '089999999999',
+        ),
+        isFalse,
+      );
+      expect(c.errorFor('phone'), contains('081234567890'));
+
+      // Exact match passes.
+      expect(
+        c.validateIdentity(
+          fullName: 'Nusa',
+          email: 'nusa@unand.ac.id',
+          phone: '081234567890',
+        ),
+        isTrue,
+      );
+    });
   });
 
   group('Auth screens', () {
@@ -233,7 +348,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'rahasia123');
       await tester.pump();
       expect(find.text('Cukup'), findsOneWidget);
-      expect(requests, isEmpty);
+      expect(requests.where((r) => r.method == 'POST'), isEmpty);
     });
 
     testWidgets('login secondary button opens register', (tester) async {
@@ -245,6 +360,94 @@ void main() {
       await tester.tap(find.text('Buat akun baru'));
       await tester.pumpAndSettle();
       expect(find.byType(RegisterScreen), findsOneWidget);
+    });
+
+    testWidgets('two-role login opens RolePickerScreen', (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final c = controllerWith((_) => _ok('PENERIMA', roles: ['PENERIMA', 'DONATUR']));
+
+      await tester.pumpWidget(MaterialApp(home: LoginScreen(controller: c)));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).at(0), 'rina@unand.ac.id');
+      await tester.enterText(find.byType(TextField).at(1), 'rahasia123');
+      await tester.tap(find.text('Masuk').last);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RolePickerScreen), findsOneWidget);
+      expect(find.text('Pilih Role'), findsOneWidget);
+      expect(find.text('Mahasiswa'), findsOneWidget);
+      expect(find.text('Donatur'), findsOneWidget);
+    });
+
+    testWidgets('RolePickerScreen picks a role and completes login', (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      var entered = false;
+      final c = controllerWith((req) => req.url.path.endsWith('/switch-role')
+          ? _ok('DONATUR', roles: ['PENERIMA', 'DONATUR'], token: 'donor-token')
+          : _ok('PENERIMA', roles: ['PENERIMA', 'DONATUR']));
+      await c.login(email: 'rina@unand.ac.id', password: 'rahasia123');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RolePickerScreen(
+            controller: c,
+            onSignedIn: () => entered = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Donatur'));
+      await tester.pumpAndSettle();
+
+      expect(entered, isTrue);
+      expect(AppSession.instance.role, 'DONATUR');
+      expect(AppSession.instance.accessToken, 'donor-token');
+    });
+
+    testWidgets('switch account bottom sheet selects role and confirms', (tester) async {
+      String? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () async {
+                  picked = await showRolePickerSheet(
+                    ctx,
+                    roles: const ['PENERIMA', 'DONATUR'],
+                    current: 'PENERIMA',
+                  );
+                },
+                child: const Text('Buka'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pilih akun yang ingin kamu gunakan'), findsOneWidget);
+      expect(find.text('Akun Mahasiswa'), findsOneWidget);
+      expect(find.text('Akun Donatur'), findsOneWidget);
+      expect(find.text('Batal'), findsOneWidget);
+      expect(find.text('Konfirmasi'), findsOneWidget);
+
+      await tester.tap(find.text('Akun Donatur'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Konfirmasi'));
+      await tester.pumpAndSettle();
+
+      expect(picked, 'DONATUR');
     });
   });
 }

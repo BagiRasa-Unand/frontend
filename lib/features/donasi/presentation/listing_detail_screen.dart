@@ -67,9 +67,8 @@ class _ListingDetailBody extends StatelessWidget {
     final now = controller.now;
     final status = listing.statusAt(now);
     final isOwner = showOwnerActions && listing.donorId == kCurrentUserId;
-    final isClosed =
-        status == ListingStatus.habisDiklaim ||
-        status == ListingStatus.kadaluarsa;
+    final isExpired = status == ListingStatus.kadaluarsa;
+    final isQueueOnly = status == ListingStatus.habisDiklaim;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -135,7 +134,8 @@ class _ListingDetailBody extends StatelessWidget {
       ),
       bottomNavigationBar: _ActionBar(
         isOwner: isOwner,
-        isClosed: isClosed,
+        isExpired: isExpired,
+        isQueueOnly: isQueueOnly,
         onEdit: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => ListingFormScreen(listing: listing),
@@ -730,14 +730,16 @@ class _SectionDivider extends StatelessWidget {
 class _ActionBar extends StatelessWidget {
   const _ActionBar({
     required this.isOwner,
-    required this.isClosed,
+    required this.isExpired,
+    required this.isQueueOnly,
     required this.onEdit,
     required this.onDelete,
     required this.onClaim,
   });
 
   final bool isOwner;
-  final bool isClosed;
+  final bool isExpired;
+  final bool isQueueOnly;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onClaim;
@@ -827,16 +829,25 @@ class _ActionBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ChunkyButton(
-          label: isClosed ? 'Tidak bisa diklaim' : 'Klaim makanan',
-          onTap: isClosed ? null : onClaim,
+          label: isExpired
+              ? 'Tidak bisa diklaim'
+              : isQueueOnly
+                  ? 'Masuk antrean'
+                  : 'Klaim makanan',
+          onTap: isExpired ? null : onClaim,
           height: 54,
           borderRadius: AppRadius.r14,
+          fillColor: isQueueOnly && !isExpired ? AppColors.amberSoft : null,
+          shadowColor: isQueueOnly && !isExpired ? AppColors.amberBorder : null,
+          textColor: isQueueOnly && !isExpired ? AppColors.amberDark : null,
         ),
         const SizedBox(height: 4),
         Text(
-          isClosed
-              ? 'Makanan ini sudah habis atau melewati batas waktu.'
-              : 'Gratis · maks. 2 porsi per klaim',
+          isExpired
+              ? 'Waktu pengambilan makanan ini sudah habis.'
+              : isQueueOnly
+                  ? 'Stok sedang penuh · masuk daftar antrean FIFO'
+                  : 'Gratis · maks. 2 porsi per klaim',
           style: AppTextStyles.caption,
           textAlign: TextAlign.center,
         ),

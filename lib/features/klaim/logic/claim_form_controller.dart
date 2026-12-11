@@ -20,8 +20,18 @@ class ClaimFormController extends ChangeNotifier {
     int initialQuantity = 1,
   }) : _quantity = initialQuantity.clamp(
          1,
-         listing.quantityRemaining > 0 ? listing.quantityRemaining : 1,
+         _computeMaxQuantity(listing),
        );
+
+  static int _computeMaxQuantity(FoodListing listing) {
+    // Maksimal 2 porsi per klaim agar makanan bisa terbagi merata.
+    // Dibatasi oleh total porsi donasi (bukan sisa stok) agar mahasiswa
+    // tetap bisa memilih 1-2 porsi untuk masuk jalur antrean FIFO saat
+    // sisa stok < permintaan atau stok penuh.
+    const int hardCap = 2;
+    final totalLimit = listing.quantityTotal > 0 ? listing.quantityTotal : 1;
+    return totalLimit < hardCap ? totalLimit : hardCap;
+  }
 
   final FoodListing listing;
   final ClaimRepository claimRepository;
@@ -35,14 +45,7 @@ class ClaimFormController extends ChangeNotifier {
   ClaimFormVariant? get previewVariant => _previewVariant;
 
   int get minQuantity => 1;
-  int get maxQuantity {
-    // Maksimal 2 porsi per klaim agar makanan bisa terbagi merata
-    const int hardCap = 2;
-    final stockLimit = listing.quantityRemaining > 0
-        ? listing.quantityRemaining
-        : 1;
-    return stockLimit < hardCap ? stockLimit : hardCap;
-  }
+  int get maxQuantity => _computeMaxQuantity(listing);
 
   /// Mengetahui apakah pengguna saat ini sudah memiliki klaim aktif di listing ini.
   bool get hasActiveClaim =>

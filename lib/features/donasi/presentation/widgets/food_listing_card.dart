@@ -29,8 +29,7 @@ class FoodListingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = listing.statusAt(now);
-    final isClosed = status == ListingStatus.habisDiklaim ||
-        status == ListingStatus.kadaluarsa;
+    final isExpired = status == ListingStatus.kadaluarsa;
 
     return Material(
       color: AppColors.surface,
@@ -41,7 +40,7 @@ class FoodListingCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Opacity(
-            opacity: isClosed ? 0.55 : 1,
+            opacity: isExpired ? 0.55 : 1,
             child: Row(
               children: [
                 _ListingPhoto(path: listing.photoPath),
@@ -51,7 +50,7 @@ class FoodListingCard extends StatelessWidget {
                     listing: listing,
                     pickupPointName: pickupPointName,
                     status: status,
-                    isClosed: isClosed,
+                    isExpired: isExpired,
                     now: now,
                     onTap: onTap,
                   ),
@@ -94,7 +93,7 @@ class _ListingDetails extends StatelessWidget {
     required this.listing,
     required this.pickupPointName,
     required this.status,
-    required this.isClosed,
+    required this.isExpired,
     required this.now,
     required this.onTap,
   });
@@ -102,12 +101,13 @@ class _ListingDetails extends StatelessWidget {
   final FoodListing listing;
   final String pickupPointName;
   final ListingStatus status;
-  final bool isClosed;
+  final bool isExpired;
   final DateTime now;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final isQueueOnly = status == ListingStatus.habisDiklaim && !kIsDonor;
     return SizedBox(
       height: 92,
       child: Column(
@@ -138,7 +138,8 @@ class _ListingDetails extends StatelessWidget {
               const SizedBox(width: 8),
               _ClaimPill(
                 label: _actionLabel(),
-                enabled: !isClosed,
+                enabled: !isExpired,
+                isQueue: isQueueOnly,
                 onTap: onTap,
               ),
             ],
@@ -149,12 +150,12 @@ class _ListingDetails extends StatelessWidget {
   }
 
   String _quantityText() {
-    if (status == ListingStatus.habisDiklaim) return 'Habis';
+    if (status == ListingStatus.habisDiklaim) return 'Stok penuh';
     return 'Sisa ${listing.quantityRemaining} ${listing.unit}';
   }
 
   String _actionLabel() => switch (status) {
-        ListingStatus.habisDiklaim => 'Habis',
+        ListingStatus.habisDiklaim => kIsDonor ? 'Lihat' : 'Antre',
         ListingStatus.kadaluarsa => 'Usai',
         // Donors cannot claim; they can only look.
         _ => kIsDonor ? 'Lihat' : 'Klaim',
@@ -162,7 +163,6 @@ class _ListingDetails extends StatelessWidget {
 
   String _timeText() {
     if (status == ListingStatus.kadaluarsa) return 'Waktu habis';
-    if (status == ListingStatus.habisDiklaim) return 'Selesai diambil';
     final duration = listing.timeLeftAt(now);
     if (duration == Duration.zero) return 'Waktu habis';
     if (duration.inHours > 0) {
@@ -221,11 +221,13 @@ class _ClaimPill extends StatefulWidget {
   const _ClaimPill({
     required this.label,
     required this.enabled,
+    this.isQueue = false,
     required this.onTap,
   });
 
   final String label;
   final bool enabled;
+  final bool isQueue;
   final VoidCallback onTap;
 
   @override
@@ -243,6 +245,20 @@ class _ClaimPillState extends State<_ClaimPill> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.enabled;
+    final fillColor = !enabled
+        ? AppColors.neutralButton
+        : widget.isQueue
+            ? AppColors.amberSoft
+            : AppColors.primary;
+    final shadowColor = widget.isQueue
+        ? AppColors.amberBorder
+        : AppColors.primaryDark;
+    final textColor = !enabled
+        ? AppColors.slate
+        : widget.isQueue
+            ? AppColors.amberDark
+            : AppColors.surface;
+
     return GestureDetector(
       onTap: enabled ? widget.onTap : null,
       onTapDown: (_) => _setPressed(true),
@@ -257,14 +273,14 @@ class _ClaimPillState extends State<_ClaimPill> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: enabled ? AppColors.primary : AppColors.neutralButton,
+          color: fillColor,
           borderRadius: BorderRadius.circular(AppRadius.r12),
           boxShadow: enabled && !_pressed
-              ? const [
+              ? [
                   BoxShadow(
-                    color: AppColors.primaryDark,
+                    color: shadowColor,
                     blurRadius: 0,
-                    offset: Offset(0, _edge),
+                    offset: const Offset(0, _edge),
                   ),
                 ]
               : null,
@@ -273,7 +289,7 @@ class _ClaimPillState extends State<_ClaimPill> {
           widget.label,
           style: AppTextStyles.button.copyWith(
             fontSize: 13,
-            color: enabled ? AppColors.surface : AppColors.slate,
+            color: textColor,
           ),
         ),
       ),

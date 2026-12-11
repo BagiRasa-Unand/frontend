@@ -163,4 +163,46 @@ void main() {
     expect(merged.code, 'BGR-K7QX');
     expect(repo.getByClaimant('user-1'), hasLength(1));
   });
+
+  test('queuePosition resolves claims by remoteId as well as local id', () async {
+    foodRepo.add(FoodListing(
+      id: 'food-empty',
+      donorId: 'donor-1',
+      donorName: 'Donor',
+      name: 'Nasi Penuh',
+      foodType: FoodType.makananBerat,
+      description: '',
+      quantityTotal: 5,
+      quantityRemaining: 0,
+      pickupPointId: 'pp-1',
+      createdAt: now,
+      expiresAt: now.add(const Duration(hours: 2)),
+    ));
+
+    final local = repo
+        .submitClaim(
+          listing: foodRepo.getById('food-empty')!,
+          claimantId: 'user-1',
+          claimantName: 'User',
+          quantity: 1,
+        )
+        .claim!;
+    expect(local.status, ClaimStatus.antre);
+
+    api.createGate.complete(Claim(
+      id: 'srv-99',
+      remoteId: 'srv-99',
+      listingId: 'food-empty',
+      claimantId: 'user-1',
+      claimantName: 'User',
+      quantity: 1,
+      status: ClaimStatus.antre,
+      seq: 1,
+      createdAt: now,
+    ));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(repo.queuePosition(local.id), 1);
+    expect(repo.queuePosition('srv-99'), 1);
+  });
 }

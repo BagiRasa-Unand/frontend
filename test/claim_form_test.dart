@@ -135,6 +135,37 @@ void main() {
       expect(controller.canIncrement, isFalse);
       expect(controller.canDecrement, isFalse);
     });
+
+    test('allows selecting up to 2 portions to join FIFO queue when remaining is 1 or 0', () {
+      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
+      final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
+
+      final oneLeft = makeListing(id: 'food-one', total: 10, remaining: 1);
+      foodRepo.add(oneLeft);
+      final ctrlOne = ClaimFormController(
+        listing: oneLeft,
+        claimRepository: claimRepo,
+      );
+      expect(ctrlOne.maxQuantity, 2);
+      expect(ctrlOne.computedVariant, ClaimFormVariant.normal);
+      expect(ctrlOne.canIncrement, isTrue);
+      ctrlOne.increment();
+      expect(ctrlOne.quantity, 2);
+      expect(ctrlOne.computedVariant, ClaimFormVariant.queue);
+
+      final zeroLeft = makeListing(id: 'food-zero', total: 8, remaining: 0);
+      foodRepo.add(zeroLeft);
+      final ctrlZero = ClaimFormController(
+        listing: zeroLeft,
+        claimRepository: claimRepo,
+      );
+      expect(ctrlZero.maxQuantity, 2);
+      expect(ctrlZero.computedVariant, ClaimFormVariant.queue);
+      expect(ctrlZero.canIncrement, isTrue);
+      ctrlZero.increment();
+      expect(ctrlZero.quantity, 2);
+      expect(ctrlZero.computedVariant, ClaimFormVariant.queue);
+    });
   });
 
   group('ClaimFormSheet Widget UI', () {

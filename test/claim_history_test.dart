@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:first_project/core/app_session.dart';
-import 'package:first_project/core/widgets/main_shell.dart';
 import 'package:first_project/features/donasi/data/food_listing.dart';
 import 'package:first_project/features/donasi/data/food_listing_repository.dart';
 import 'package:first_project/features/klaim/data/claim.dart';
@@ -13,6 +13,7 @@ import 'package:first_project/features/klaim/presentation/claim_history_screen.d
 import 'package:first_project/features/lokasi/data/pickup_point.dart';
 import 'package:first_project/features/lokasi/data/pickup_point_repository.dart';
 import 'package:first_project/features/notifikasi/data/notification_repository.dart';
+import 'package:first_project/features/profil/presentation/profile_tab.dart';
 
 import 'helpers/fake_donation_api.dart';
 
@@ -270,7 +271,17 @@ void main() {
       expect(find.text('Belum ada riwayat klaim'), findsNothing);
     });
 
-    testWidgets('MainShell has Riwayat Klaim Saya entry in Profil tab', (tester) async {
+    testWidgets('ProfileTab has Riwayat klaim entry and navigates to ClaimHistoryScreen', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await AppSession.instance.signIn(
+        userId: 'student-test-1',
+        fullName: 'Mahasiswa Uji',
+        email: 'mhs@bagirasa.com',
+        role: 'PENERIMA',
+        accessToken: 'test-token',
+      );
+      addTearDown(AppSession.instance.signOut);
+
       final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
@@ -285,18 +296,26 @@ void main() {
             ChangeNotifierProvider.value(value: notifRepo),
           ],
           child: const MaterialApp(
-            home: MainShell(initialIndex: 3),
+            home: ProfileTab(),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Riwayat klaim'), findsOneWidget);
+      final entry = find.text('Riwayat klaim');
+      await tester.scrollUntilVisible(
+        entry,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(entry, findsOneWidget);
 
       // Tap button and verify navigation to ClaimHistoryScreen
-      await tester.tap(find.text('Riwayat klaim'));
+      await tester.tap(entry);
       await tester.pumpAndSettle();
 
+      expect(find.byType(ClaimHistoryScreen), findsOneWidget);
       expect(find.text('Riwayat klaim'), findsOneWidget);
     });
   });

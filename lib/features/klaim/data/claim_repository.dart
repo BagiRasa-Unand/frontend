@@ -164,7 +164,7 @@ class ClaimRepository extends ChangeNotifier {
             )
             .toList()
           ..sort((a, b) => a.seq.compareTo(b.seq));
-    final index = queued.indexWhere((c) => c.id == claimId);
+    final index = queued.indexWhere((c) => c.id == claim.id);
     if (index == -1) return null;
     return index + 1;
   }

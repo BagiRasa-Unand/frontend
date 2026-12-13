@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+
 import '../../../core/network/api_config.dart';
 import 'food_listing.dart';
 
@@ -27,12 +29,14 @@ class DonationApiService {
       if (isUrgent != null) queryParams['isUrgent'] = isUrgent.toString();
       if (search != null && search.isNotEmpty) queryParams['search'] = search;
 
-      final uri = Uri.parse('${ApiConfig.baseUrl}/donations').replace(
-        queryParameters: queryParams.isNotEmpty ? queryParams : null,
-      );
+      final uri = Uri.parse(
+        '${ApiConfig.baseUrl}/donations',
+      ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
 
       debugPrint('📡 [FE ➔ BE] Memuat daftar donasi dari: $uri');
-      final res = await _client.get(uri, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
+      final res = await _client
+          .get(uri, headers: ApiConfig.headers())
+          .timeout(ApiConfig.timeout);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -41,11 +45,15 @@ class DonationApiService {
           final listings = list
               .map((item) => FoodListing.fromJson(item as Map<String, dynamic>))
               .toList();
-          debugPrint('✅ [BE ➔ FE] Sukses memuat ${listings.length} donasi makanan dari database backend.');
+          debugPrint(
+            '✅ [BE ➔ FE] Sukses memuat ${listings.length} donasi makanan dari database backend.',
+          );
           return listings;
         }
       } else {
-        debugPrint('⚠️ [BE Error] getDonations status ${res.statusCode}: ${res.body}');
+        debugPrint(
+          '⚠️ [BE Error] getDonations status ${res.statusCode}: ${res.body}',
+        );
       }
     } catch (e) {
       debugPrint('⚠️ [Network Error] Gagal memuat donasi dari backend: $e');
@@ -54,7 +62,10 @@ class DonationApiService {
   }
 
   /// 2. POST /api/v1/donations (Buat Donasi Baru + Upload Foto Multipart)
-  Future<FoodListing?> createDonation(FoodListing listing, {String? imagePath}) async {
+  Future<FoodListing?> createDonation(
+    FoodListing listing, {
+    String? imagePath,
+  }) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations');
       debugPrint('🚀 [FE ➔ BE] Mengirim listing donasi baru ke: $uri...');
@@ -83,7 +94,8 @@ class DonationApiService {
       }
 
       // Kasus A: Upload file fisik lokal (Android / iOS / Desktop)
-      final isLocalFile = cleanPath.isNotEmpty &&
+      final isLocalFile =
+          cleanPath.isNotEmpty &&
           !kIsWeb &&
           !cleanPath.startsWith('http') &&
           !cleanPath.startsWith('assets') &&
@@ -134,34 +146,50 @@ class DonationApiService {
           }
         }
 
-        final streamed = await request.send().timeout(const Duration(seconds: 15));
+        final streamed = await request.send().timeout(
+          const Duration(seconds: 15),
+        );
         final res = await http.Response.fromStream(streamed);
 
         if (res.statusCode == 201 || res.statusCode == 200) {
           final decoded = jsonDecode(res.body);
           if (decoded['data'] != null) {
-            debugPrint('✅ [BE ➔ FE] Donasi + foto berhasil tersimpan di database & server backend!');
-            return FoodListing.fromJson(decoded['data'] as Map<String, dynamic>);
+            debugPrint(
+              '✅ [BE ➔ FE] Donasi + foto berhasil tersimpan di database & server backend!',
+            );
+            return FoodListing.fromJson(
+              decoded['data'] as Map<String, dynamic>,
+            );
           }
         } else {
-          debugPrint('⚠️ [BE Error] createDonation multipart status ${res.statusCode}: ${res.body}');
+          debugPrint(
+            '⚠️ [BE Error] createDonation multipart status ${res.statusCode}: ${res.body}',
+          );
         }
       } else {
         // Fallback JSON request biasa jika tanpa file gambar
-        final res = await _client.post(
-          uri,
-          headers: ApiConfig.headers(json: true),
-          body: jsonEncode(listing.toJson()),
-        ).timeout(ApiConfig.timeout);
+        final res = await _client
+            .post(
+              uri,
+              headers: ApiConfig.headers(json: true),
+              body: jsonEncode(listing.toJson()),
+            )
+            .timeout(ApiConfig.timeout);
 
         if (res.statusCode == 201 || res.statusCode == 200) {
           final decoded = jsonDecode(res.body);
           if (decoded['data'] != null) {
-            debugPrint('✅ [BE ➔ FE] Donasi berhasil tersimpan di database backend!');
-            return FoodListing.fromJson(decoded['data'] as Map<String, dynamic>);
+            debugPrint(
+              '✅ [BE ➔ FE] Donasi berhasil tersimpan di database backend!',
+            );
+            return FoodListing.fromJson(
+              decoded['data'] as Map<String, dynamic>,
+            );
           }
         } else {
-          debugPrint('⚠️ [BE Error] createDonation json status ${res.statusCode}: ${res.body}');
+          debugPrint(
+            '⚠️ [BE Error] createDonation json status ${res.statusCode}: ${res.body}',
+          );
         }
       }
     } catch (e) {
@@ -174,11 +202,13 @@ class DonationApiService {
   Future<FoodListing?> updateDonation(FoodListing listing) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/${listing.id}');
-      final res = await _client.put(
-        uri,
-        headers: ApiConfig.headers(json: true),
-        body: jsonEncode(listing.toJson()),
-      ).timeout(ApiConfig.timeout);
+      final res = await _client
+          .put(
+            uri,
+            headers: ApiConfig.headers(json: true),
+            body: jsonEncode(listing.toJson()),
+          )
+          .timeout(ApiConfig.timeout);
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
@@ -196,7 +226,9 @@ class DonationApiService {
   Future<bool> cancelDonation(String id) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/$id/cancel');
-      final res = await _client.patch(uri, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
+      final res = await _client
+          .patch(uri, headers: ApiConfig.headers())
+          .timeout(ApiConfig.timeout);
       return res.statusCode == 200;
     } catch (e) {
       debugPrint('⚠️ [Network Error] Gagal cancel donasi ke backend: $e');
@@ -208,7 +240,9 @@ class DonationApiService {
   Future<DonorStats?> getStats() async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/stats');
-      final res = await _client.get(uri, headers: ApiConfig.headers()).timeout(ApiConfig.timeout);
+      final res = await _client
+          .get(uri, headers: ApiConfig.headers())
+          .timeout(ApiConfig.timeout);
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         final data = decoded['data'];

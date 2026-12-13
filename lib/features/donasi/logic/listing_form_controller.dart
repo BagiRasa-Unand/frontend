@@ -101,11 +101,12 @@ class ListingFormController extends ChangeNotifier {
     final quantityValid = _validateQuantity();
     final expiresAtValid = _validateExpiresAt(now);
     final pickupPointValid = _validatePickupPoint();
-    final valid = nameValid &&
-      foodTypeValid &&
-      quantityValid &&
-      expiresAtValid &&
-      pickupPointValid;
+    final valid =
+        nameValid &&
+        foodTypeValid &&
+        quantityValid &&
+        expiresAtValid &&
+        pickupPointValid;
     notifyListeners();
     return valid;
   }

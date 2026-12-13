@@ -56,11 +56,9 @@ class _LoginBodyState extends State<_LoginBody> {
     if (step != LoginStep.chooseRole) return;
 
     // Two-role account: ask which side of BagiRasa to open on a dedicated screen.
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => RolePickerScreen(controller: c),
-      ),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => RolePickerScreen(controller: c)));
   }
 
   @override

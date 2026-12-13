@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../data/location_service.dart';
 import '../logic/location_gate_controller.dart';
@@ -50,7 +51,9 @@ Future<LocationGateResult> ensureLocation(
   if (!context.mounted) return LocationGateResult.cancelled();
 
   final result = await Navigator.of(context).push<LocationGateResult>(
-    MaterialPageRoute(builder: (_) => LocationGateScreen(allowManual: allowManual)),
+    MaterialPageRoute(
+      builder: (_) => LocationGateScreen(allowManual: allowManual),
+    ),
   );
   return result ?? LocationGateResult.cancelled();
 }
@@ -75,16 +78,24 @@ class _LocationGateScreenState extends State<LocationGateScreen> {
     _controller = LocationGateController(
       service: context.read<LocationService>(),
       onResolved: (position) {
-        if (mounted) Navigator.of(context).pop(LocationGateResult.success(position));
+        if (mounted)
+          Navigator.of(context).pop(LocationGateResult.success(position));
       },
       onShowHint: (message) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        AppSnackBar.hideCurrent();
+        AppSnackBar.show(
+          context,
+          AppSnackBar.create(
+            content: Text(message),
+            tone: AppSnackBarTone.info,
+          ),
+        );
       },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _controller.checkStatus());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _controller.checkStatus(),
+    );
   }
 
   @override
@@ -117,8 +128,11 @@ class _LocationGateScreenState extends State<LocationGateScreen> {
                       child: const SizedBox(
                         width: 44,
                         height: 44,
-                        child: Icon(Icons.close_rounded,
-                            size: 22, color: AppColors.textPrimary),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 22,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -171,18 +185,26 @@ class LocationGateView extends StatelessWidget {
                     const SizedBox(height: 24),
                     const _Mascot(),
                     const SizedBox(height: 24),
-                    Text(copy.title,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.largeTitle
-                            .copyWith(fontSize: 26, height: 32 / 26)),
+                    Text(
+                      copy.title,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.largeTitle.copyWith(
+                        fontSize: 26,
+                        height: 32 / 26,
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     Text(
                       copy.body,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.body.copyWith(
-                          fontSize: 15, height: 1.5, color: AppColors.textSecondary),
+                        fontSize: 15,
+                        height: 1.5,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                    if (controller.gateState == LocationGateState.permissionNeeded) ...[
+                    if (controller.gateState ==
+                        LocationGateState.permissionNeeded) ...[
                       const SizedBox(height: 24),
                       const _Benefits(),
                     ],
@@ -195,7 +217,9 @@ class LocationGateView extends StatelessWidget {
               label: controller.isLoading ? 'Memeriksa...' : copy.action,
               height: 54,
               borderRadius: AppRadius.r14,
-              onTap: controller.isLoading ? null : controller.handlePrimaryAction,
+              onTap: controller.isLoading
+                  ? null
+                  : controller.handlePrimaryAction,
             ),
             if (allowManual) ...[
               const SizedBox(height: 10),
@@ -207,8 +231,11 @@ class LocationGateView extends StatelessWidget {
                 height: 50,
                 edge: 3,
                 borderRadius: AppRadius.r14,
-                icon: const Icon(Icons.map_outlined,
-                    size: 18, color: AppColors.textPrimary),
+                icon: const Icon(
+                  Icons.map_outlined,
+                  size: 18,
+                  color: AppColors.textPrimary,
+                ),
                 onTap: () => _pickManually(context),
               ),
             ],
@@ -219,9 +246,13 @@ class LocationGateView extends StatelessWidget {
                 foregroundColor: AppColors.textSecondary,
                 minimumSize: const Size.fromHeight(44),
               ),
-              child: Text('Nanti saja',
-                  style: AppTextStyles.button
-                      .copyWith(fontSize: 15, color: AppColors.textSecondary)),
+              child: Text(
+                'Nanti saja',
+                style: AppTextStyles.button.copyWith(
+                  fontSize: 15,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ],
         );
@@ -247,24 +278,24 @@ class _GateCopy {
   final String action;
 
   static _GateCopy of(LocationGateState state) => switch (state) {
-        LocationGateState.permissionNeeded => const _GateCopy(
-            'Izinkan akses lokasi',
-            'BagiRasa memakai lokasimu untuk menunjukkan makanan terdekat '
-                'dan menghitung rute ke titik pengambilan.',
-            'Izinkan lokasi',
-          ),
-        LocationGateState.permissionDeniedForever => const _GateCopy(
-            'Izin lokasi diblokir',
-            'Kamu pernah menolak izin lokasi. Aktifkan lagi lewat '
-                'Pengaturan aplikasi.',
-            'Buka pengaturan',
-          ),
-        LocationGateState.gpsOff => const _GateCopy(
-            'GPS sedang mati',
-            'Nyalakan GPS di perangkatmu supaya lokasi dan rute bisa dihitung.',
-            'Aktifkan GPS',
-          ),
-      };
+    LocationGateState.permissionNeeded => const _GateCopy(
+      'Izinkan akses lokasi',
+      'BagiRasa memakai lokasimu untuk menunjukkan makanan terdekat '
+          'dan menghitung rute ke titik pengambilan.',
+      'Izinkan lokasi',
+    ),
+    LocationGateState.permissionDeniedForever => const _GateCopy(
+      'Izin lokasi diblokir',
+      'Kamu pernah menolak izin lokasi. Aktifkan lagi lewat '
+          'Pengaturan aplikasi.',
+      'Buka pengaturan',
+    ),
+    LocationGateState.gpsOff => const _GateCopy(
+      'GPS sedang mati',
+      'Nyalakan GPS di perangkatmu supaya lokasi dan rute bisa dihitung.',
+      'Aktifkan GPS',
+    ),
+  };
 }
 
 class _Mascot extends StatelessWidget {
@@ -298,12 +329,20 @@ class _Benefits extends StatelessWidget {
       ),
       child: const Column(
         children: [
-          _BenefitRow(icon: Icons.storefront_rounded, text: 'Temukan makanan terdekat'),
+          _BenefitRow(
+            icon: Icons.storefront_rounded,
+            text: 'Temukan makanan terdekat',
+          ),
           _BenefitDivider(),
           _BenefitRow(
-              icon: Icons.directions_walk_rounded, text: 'Hitung rute dan waktu tempuh'),
+            icon: Icons.directions_walk_rounded,
+            text: 'Hitung rute dan waktu tempuh',
+          ),
           _BenefitDivider(),
-          _BenefitRow(icon: Icons.timer_outlined, text: 'Sampai sebelum batas waktu'),
+          _BenefitRow(
+            icon: Icons.timer_outlined,
+            text: 'Sampai sebelum batas waktu',
+          ),
         ],
       ),
     );
@@ -325,9 +364,13 @@ class _BenefitRow extends StatelessWidget {
           Icon(icon, size: 20, color: AppColors.primary),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text,
-                style: AppTextStyles.cardTitle
-                    .copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+            child: Text(
+              text,
+              style: AppTextStyles.cardTitle.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),

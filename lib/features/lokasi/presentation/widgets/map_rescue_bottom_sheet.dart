@@ -40,9 +40,15 @@ class MapRescueBottomSheet extends StatelessWidget {
         return Container(
           decoration: const BoxDecoration(
             color: AppColors.background,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.r28),
+            ),
             boxShadow: [
-              BoxShadow(color: AppColors.sheetShadow, blurRadius: 24, offset: Offset(0, -6)),
+              BoxShadow(
+                color: AppColors.sheetShadow,
+                blurRadius: 24,
+                offset: Offset(0, -6),
+              ),
             ],
           ),
           child: CustomScrollView(
@@ -109,8 +115,10 @@ class _Header extends StatelessWidget {
                 ),
               ),
               // Required on every map screen.
-              Text('© OpenStreetMap contributors',
-                  style: AppTextStyles.caption.copyWith(fontSize: 10)),
+              Text(
+                '© OpenStreetMap contributors',
+                style: AppTextStyles.caption.copyWith(fontSize: 10),
+              ),
             ],
           ),
         ],
@@ -151,7 +159,9 @@ class _ListingCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.r20),
             border: Border.all(
-                color: selected ? AppColors.primary : AppColors.surface, width: 2),
+              color: selected ? AppColors.primary : AppColors.surface,
+              width: 2,
+            ),
           ),
           child: Row(
             children: [
@@ -160,12 +170,16 @@ class _ListingCard extends StatelessWidget {
                 child: SizedBox(
                   width: 60,
                   height: 60,
-                  child: listing.photoPath != null && listing.photoPath!.isNotEmpty
+                  child:
+                      listing.photoPath != null && listing.photoPath!.isNotEmpty
                       ? buildFoodPhoto(listing.photoPath!)
                       : const ColoredBox(
                           color: AppColors.neutralButton,
-                          child: Icon(Icons.restaurant_rounded,
-                              size: 24, color: AppColors.slate),
+                          child: Icon(
+                            Icons.restaurant_rounded,
+                            size: 24,
+                            color: AppColors.slate,
+                          ),
                         ),
                 ),
               ),
@@ -174,16 +188,22 @@ class _ListingCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(listing.name,
+                    Text(
+                      listing.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.cardTitle.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (details.isNotEmpty)
+                      Text(
+                        details,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.cardTitle
-                            .copyWith(fontSize: 15, fontWeight: FontWeight.w800)),
-                    if (details.isNotEmpty)
-                      Text(details,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                        style: AppTextStyles.caption.copyWith(fontSize: 13),
+                      ),
                     const SizedBox(height: 6),
                     Row(
                       children: [
@@ -192,8 +212,10 @@ class _ListingCard extends StatelessWidget {
                           urgent: urgent,
                         ),
                         const SizedBox(width: 6),
-                        Text('s.d. ${_clock(listing.pickupDeadline)}',
-                            style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                        Text(
+                          's.d. ${_clock(listing.pickupDeadline)}',
+                          style: AppTextStyles.caption.copyWith(fontSize: 12),
+                        ),
                       ],
                     ),
                   ],
@@ -246,9 +268,11 @@ class _Empty extends StatelessWidget {
         children: [
           Image.asset('assets/images/rasi_empty.png', width: 80, height: 80),
           const SizedBox(height: 8),
-          Text('Coba kata lain atau ubah filter.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.caption.copyWith(fontSize: 13)),
+          Text(
+            'Coba kata lain atau ubah filter.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption.copyWith(fontSize: 13),
+          ),
         ],
       ),
     );

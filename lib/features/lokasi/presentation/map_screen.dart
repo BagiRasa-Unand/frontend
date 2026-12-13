@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../donasi/data/food_listing_repository.dart';
 import '../../donasi/presentation/listing_detail_screen.dart';
 import '../data/pickup_point_repository.dart';
@@ -49,10 +50,16 @@ class _MapScreenBody extends StatelessWidget {
   ) async {
     // "Terdekat" needs a real position to sort by.
     if (filter == MapFilterType.terdekat && notifier.userLocation == null) {
-      final messenger = ScaffoldMessenger.of(context);
       if (!await _locateUser(context, notifier)) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Butuh lokasimu untuk mengurutkan dari yang terdekat')),
+        if (!context.mounted) return;
+        AppSnackBar.show(
+          context,
+          AppSnackBar.create(
+            content: const Text(
+              'Butuh lokasimu untuk mengurutkan dari yang terdekat',
+            ),
+            tone: AppSnackBarTone.info,
+          ),
         );
         return;
       }
@@ -84,14 +91,16 @@ class _MapScreenBody extends StatelessWidget {
                 userAgentPackageName: 'com.bagirasa.unand',
               ),
               if (notifier.userLocation != null)
-                MarkerLayer(markers: [
-                  Marker(
-                    point: notifier.userLocation!,
-                    width: 44,
-                    height: 44,
-                    child: const MapUserLocationMarker(),
-                  ),
-                ]),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: notifier.userLocation!,
+                      width: 44,
+                      height: 44,
+                      child: const MapUserLocationMarker(),
+                    ),
+                  ],
+                ),
               MarkerLayer(
                 markers: [
                   for (final point in notifier.activePickupPoints)
@@ -102,7 +111,9 @@ class _MapScreenBody extends StatelessWidget {
                       alignment: Alignment.topCenter,
                       child: MapMarkerPin(
                         title: point.name,
-                        portionCount: notifier.portionCountForPickupPoint(point.id),
+                        portionCount: notifier.portionCountForPickupPoint(
+                          point.id,
+                        ),
                         status: notifier.statusForPickupPoint(point.id),
                         isSelected: notifier.isPickupPointSelected(point.id),
                         onTap: () => notifier.selectPickupPoint(point.id),
@@ -142,8 +153,11 @@ class _MapScreenBody extends StatelessWidget {
                   child: const SizedBox(
                     width: 48,
                     height: 48,
-                    child: Icon(Icons.my_location_rounded,
-                        size: 22, color: AppColors.textPrimary),
+                    child: Icon(
+                      Icons.my_location_rounded,
+                      size: 22,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),

@@ -1,15 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
+
 import 'location_platform.dart';
 
 /// Status of location service and permissions on the device.
-enum LocationStatus {
-  granted,
-  denied,
-  deniedForever,
-  serviceDisabled,
-}
+enum LocationStatus { granted, denied, deniedForever, serviceDisabled }
 
 /// Central application service managing GPS service state, permissions,
 /// and current coordinates.
@@ -17,7 +14,7 @@ enum LocationStatus {
 /// Wraps a [LocationPlatform] adapter for testability and clean architecture.
 class LocationService extends ChangeNotifier {
   LocationService([LocationPlatform? platform])
-      : _platform = platform ?? const GeolocatorLocationPlatform();
+    : _platform = platform ?? const GeolocatorLocationPlatform();
 
   final LocationPlatform _platform;
 
@@ -85,9 +82,9 @@ class LocationService extends ChangeNotifier {
     }
 
     try {
-      final position = await _platform
-          .getCurrentLatLng()
-          .timeout(const Duration(seconds: 10));
+      final position = await _platform.getCurrentLatLng().timeout(
+        const Duration(seconds: 10),
+      );
 
       if (position != null) {
         _lastKnown = position;
@@ -130,4 +127,3 @@ class LocationService extends ChangeNotifier {
     }
   }
 }
-

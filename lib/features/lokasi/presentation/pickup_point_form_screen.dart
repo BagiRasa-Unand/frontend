@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../donasi/presentation/widgets/photo_source_sheet.dart';
@@ -66,7 +67,8 @@ class _FormBodyState extends State<_FormBody> {
     super.dispose();
   }
 
-  PickupPointFormNotifier get _notifier => context.read<PickupPointFormNotifier>();
+  PickupPointFormNotifier get _notifier =>
+      context.read<PickupPointFormNotifier>();
 
   Future<void> _useMyLocation() async {
     final result = await ensureLocation(context, allowManual: true);
@@ -89,7 +91,10 @@ class _FormBodyState extends State<_FormBody> {
   }
 
   Future<void> _pickPhoto() async {
-    final source = await showPhotoSourceSheet(context, title: 'Tambah foto lokasi');
+    final source = await showPhotoSourceSheet(
+      context,
+      title: 'Tambah foto lokasi',
+    );
     if (source == null) return;
     try {
       final image = await _picker.pickImage(
@@ -101,8 +106,12 @@ class _FormBodyState extends State<_FormBody> {
       if (image != null && mounted) _notifier.setPhotoPath(image.path);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal memilih foto')),
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
+          content: const Text('Gagal memilih foto'),
+          tone: AppSnackBarTone.error,
+        ),
       );
     }
   }
@@ -131,11 +140,11 @@ class _FormBodyState extends State<_FormBody> {
     final n = _notifier;
     if (!n.validate()) return;
     n.save(context.read<PickupPointRepository>());
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Titik pengambilan disimpan')),
+    AppSnackBar.show(
+      context,
+      AppSnackBar.create(content: const Text('Titik pengambilan disimpan')),
     );
+    Navigator.of(context).pop();
   }
 
   @override
@@ -166,72 +175,82 @@ class _FormBodyState extends State<_FormBody> {
             ),
             FormSection(
               title: 'Detail',
-              child: FormGroup(children: [
-                FormTextRow(
-                  label: 'Nama',
-                  hint: 'Contoh: Kantin FTI, Stan 4',
-                  controller: _name,
-                  onChanged: n.setName,
-                  error: n.nameError,
-                ),
-                FormTextRow(
-                  label: 'Alamat',
-                  hint: 'Gedung, lantai, dan patokan',
-                  controller: _address,
-                  onChanged: n.setAddress,
-                  error: n.addressError,
-                  maxLines: 2,
-                ),
-              ]),
+              child: FormGroup(
+                children: [
+                  FormTextRow(
+                    label: 'Nama',
+                    hint: 'Contoh: Kantin FTI, Stan 4',
+                    controller: _name,
+                    onChanged: n.setName,
+                    error: n.nameError,
+                  ),
+                  FormTextRow(
+                    label: 'Alamat',
+                    hint: 'Gedung, lantai, dan patokan',
+                    controller: _address,
+                    onChanged: n.setAddress,
+                    error: n.addressError,
+                    maxLines: 2,
+                  ),
+                ],
+              ),
             ),
             FormSection(
               title: 'Jam operasional',
               error: n.timeError,
-              child: FormGroup(children: [
-                FormValueRow(
-                  label: 'Buka',
-                  value: _clock(n.openTime),
-                  hasError: n.timeError != null,
-                  onTap: () => _selectTime(isOpen: true),
-                ),
-                FormValueRow(
-                  label: 'Tutup',
-                  value: _clock(n.closeTime),
-                  hasError: n.timeError != null,
-                  onTap: () => _selectTime(isOpen: false),
-                ),
-              ]),
+              child: FormGroup(
+                children: [
+                  FormValueRow(
+                    label: 'Buka',
+                    value: _clock(n.openTime),
+                    hasError: n.timeError != null,
+                    onTap: () => _selectTime(isOpen: true),
+                  ),
+                  FormValueRow(
+                    label: 'Tutup',
+                    value: _clock(n.closeTime),
+                    hasError: n.timeError != null,
+                    onTap: () => _selectTime(isOpen: false),
+                  ),
+                ],
+              ),
             ),
             FormSection(
               title: 'Catatan',
               trailing: 'Opsional',
-              child: FormGroup(children: [
-                FormTextRow(
-                  hint: 'Contoh: masuk lewat pintu barat, samping kasir',
-                  controller: _note,
-                  onChanged: n.setNote,
-                  maxLines: 3,
-                ),
-              ]),
+              child: FormGroup(
+                children: [
+                  FormTextRow(
+                    hint: 'Contoh: masuk lewat pintu barat, samping kasir',
+                    controller: _note,
+                    onChanged: n.setNote,
+                    maxLines: 3,
+                  ),
+                ],
+              ),
             ),
             FormSection(
               title: 'Foto',
               trailing: 'Opsional',
               child: FormPhotoTile(
                 emptyLabel: 'Tambah foto lokasi',
-                preview: n.photoPath == null ? null : _photoPreview(n.photoPath!),
+                preview: n.photoPath == null
+                    ? null
+                    : _photoPreview(n.photoPath!),
                 onPick: _pickPhoto,
                 onRemove: () => n.setPhotoPath(null),
               ),
             ),
-            FormGroup(children: [
-              _SwitchRow(
-                title: 'Aktifkan sekarang',
-                subtitle: 'Langsung bisa dipilih saat membuat donasi',
-                value: n.autoActivate,
-                onChanged: (_) => n.toggleAutoActivate(),
-              ),
-            ]),
+            FormGroup(
+              children: [
+                _SwitchRow(
+                  title: 'Aktifkan sekarang',
+                  subtitle: 'Langsung bisa dipilih saat membuat donasi',
+                  value: n.autoActivate,
+                  onChanged: (_) => n.toggleAutoActivate(),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -288,7 +307,10 @@ class _SwitchRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: AppTextStyles.body.copyWith(fontSize: 16)),
-                Text(subtitle, style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
+                ),
               ],
             ),
           ),
@@ -338,7 +360,10 @@ class _LocationCard extends StatelessWidget {
             child: SizedBox(
               height: 150,
               child: hasPin
-                  ? _PinMap(point: LatLng(latitude!, longitude!), onTap: onPickOnMap)
+                  ? _PinMap(
+                      point: LatLng(latitude!, longitude!),
+                      onTap: onPickOnMap,
+                    )
                   : _EmptyMap(onTap: onPickOnMap),
             ),
           ),
@@ -363,8 +388,11 @@ class _LocationCard extends StatelessWidget {
                   height: 44,
                   edge: 3,
                   borderRadius: AppRadius.r12,
-                  icon: const Icon(Icons.my_location_rounded,
-                      size: 17, color: AppColors.textPrimary),
+                  icon: const Icon(
+                    Icons.my_location_rounded,
+                    size: 17,
+                    color: AppColors.textPrimary,
+                  ),
                   onTap: onUseMyLocation,
                 ),
               ),
@@ -376,8 +404,11 @@ class _LocationCard extends StatelessWidget {
                   height: 44,
                   edge: 3,
                   borderRadius: AppRadius.r12,
-                  icon: const Icon(Icons.map_outlined,
-                      size: 17, color: AppColors.textPrimary),
+                  icon: const Icon(
+                    Icons.map_outlined,
+                    size: 17,
+                    color: AppColors.textPrimary,
+                  ),
                   onTap: onPickOnMap,
                 ),
               ),
@@ -404,7 +435,9 @@ class _PinMap extends StatelessWidget {
           options: MapOptions(
             initialCenter: point,
             initialZoom: 16.5,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.none,
+            ),
             onTap: (_, _) => onTap(),
           ),
           children: [
@@ -412,16 +445,21 @@ class _PinMap extends StatelessWidget {
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.bagirasa.unand',
             ),
-            MarkerLayer(markers: [
-              Marker(
-                point: point,
-                width: 36,
-                height: 36,
-                alignment: Alignment.topCenter,
-                child: const Icon(Icons.location_on_rounded,
-                    color: AppColors.primary, size: 36),
-              ),
-            ]),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: point,
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.topCenter,
+                  child: const Icon(
+                    Icons.location_on_rounded,
+                    color: AppColors.primary,
+                    size: 36,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
         Positioned(
@@ -433,8 +471,10 @@ class _PinMap extends StatelessWidget {
               color: AppColors.surface.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(AppRadius.r4),
             ),
-            child: Text('© OpenStreetMap contributors',
-                style: AppTextStyles.caption.copyWith(fontSize: 9, height: 1.3)),
+            child: Text(
+              '© OpenStreetMap contributors',
+              style: AppTextStyles.caption.copyWith(fontSize: 9, height: 1.3),
+            ),
           ),
         ),
       ],
@@ -457,12 +497,19 @@ class _EmptyMap extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.add_location_alt_outlined,
-                  size: 32, color: AppColors.slate),
+              const Icon(
+                Icons.add_location_alt_outlined,
+                size: 32,
+                color: AppColors.slate,
+              ),
               const SizedBox(height: 6),
-              Text('Belum ada titik',
-                  style: AppTextStyles.cardTitle.copyWith(
-                      fontSize: 15, color: AppColors.textSecondary)),
+              Text(
+                'Belum ada titik',
+                style: AppTextStyles.cardTitle.copyWith(
+                  fontSize: 15,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ],
           ),
         ),

@@ -79,8 +79,11 @@ class _ListingPhoto extends StatelessWidget {
         child: path == null
             ? const ColoredBox(
                 color: AppColors.neutralButton,
-                child: Icon(Icons.restaurant_rounded,
-                    size: 32, color: AppColors.slate),
+                child: Icon(
+                  Icons.restaurant_rounded,
+                  size: 32,
+                  color: AppColors.slate,
+                ),
               )
             : buildFoodPhoto(path!),
       ),
@@ -134,7 +137,9 @@ class _ListingDetails extends StatelessWidget {
           const Spacer(),
           Row(
             children: [
-              Expanded(child: _TimePill(status: status, text: _timeText())),
+              Expanded(
+                child: _TimePill(status: status, text: _timeText()),
+              ),
               const SizedBox(width: 8),
               _ClaimPill(
                 label: _actionLabel(),
@@ -155,11 +160,11 @@ class _ListingDetails extends StatelessWidget {
   }
 
   String _actionLabel() => switch (status) {
-        ListingStatus.habisDiklaim => kIsDonor ? 'Lihat' : 'Antre',
-        ListingStatus.kadaluarsa => 'Usai',
-        // Donors cannot claim; they can only look.
-        _ => kIsDonor ? 'Lihat' : 'Klaim',
-      };
+    ListingStatus.habisDiklaim => kIsDonor ? 'Lihat' : 'Antre',
+    ListingStatus.kadaluarsa => 'Usai',
+    // Donors cannot claim; they can only look.
+    _ => kIsDonor ? 'Lihat' : 'Klaim',
+  };
 
   String _timeText() {
     if (status == ListingStatus.kadaluarsa) return 'Waktu habis';
@@ -196,7 +201,9 @@ class _TimePill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              urgent ? Icons.local_fire_department_rounded : Icons.schedule_rounded,
+              urgent
+                  ? Icons.local_fire_department_rounded
+                  : Icons.schedule_rounded,
               size: 13,
               color: color,
             ),
@@ -248,16 +255,16 @@ class _ClaimPillState extends State<_ClaimPill> {
     final fillColor = !enabled
         ? AppColors.neutralButton
         : widget.isQueue
-            ? AppColors.amberSoft
-            : AppColors.primary;
+        ? AppColors.amberSoft
+        : AppColors.primary;
     final shadowColor = widget.isQueue
         ? AppColors.amberBorder
         : AppColors.primaryDark;
     final textColor = !enabled
         ? AppColors.slate
         : widget.isQueue
-            ? AppColors.amberDark
-            : AppColors.surface;
+        ? AppColors.amberDark
+        : AppColors.surface;
 
     return GestureDetector(
       onTap: enabled ? widget.onTap : null,
@@ -287,10 +294,7 @@ class _ClaimPillState extends State<_ClaimPill> {
         ),
         child: Text(
           widget.label,
-          style: AppTextStyles.button.copyWith(
-            fontSize: 13,
-            color: textColor,
-          ),
+          style: AppTextStyles.button.copyWith(fontSize: 13, color: textColor),
         ),
       ),
     );

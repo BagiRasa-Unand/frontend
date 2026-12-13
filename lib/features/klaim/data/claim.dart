@@ -86,21 +86,14 @@ enum ClaimEventType {
 }
 
 class ClaimEvent {
-  const ClaimEvent({
-    required this.type,
-    required this.claim,
-  });
+  const ClaimEvent({required this.type, required this.claim});
 
   final ClaimEventType type;
   final Claim claim;
 }
 
 class ClaimResult {
-  const ClaimResult({
-    required this.ok,
-    this.error,
-    this.claim,
-  });
+  const ClaimResult({required this.ok, this.error, this.claim});
 
   factory ClaimResult.success(Claim claim) =>
       ClaimResult(ok: true, claim: claim);
@@ -112,4 +105,3 @@ class ClaimResult {
   final String? error;
   final Claim? claim;
 }
-

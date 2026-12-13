@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'app_colors.dart';
 
 /// Builds the single light [ThemeData] for BagiRasa.
@@ -65,6 +66,11 @@ abstract class AppTheme {
         color: AppColors.border,
         thickness: 1,
         space: 0,
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        contentTextStyle: TextStyle(color: Colors.white),
+        actionTextColor: Colors.white,
+        disabledActionTextColor: AppColors.textSecondary,
       ),
       // Disable global elevation on ElevatedButton; use ChunkyButton instead.
       elevatedButtonTheme: ElevatedButtonThemeData(

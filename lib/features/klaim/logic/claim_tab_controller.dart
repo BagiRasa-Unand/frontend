@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/app_session.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../donasi/data/food_listing.dart';
 import '../../donasi/data/food_listing_repository.dart';
 import '../../lokasi/data/pickup_point.dart';
@@ -64,7 +66,6 @@ class ClaimTabController extends ChangeNotifier {
 
   int get mySavedPortions => claimRepo.totalAcceptedQuantity(kCurrentUserId);
 
-
   List<Claim> get myClaims {
     if (_simulateEmpty) return const [];
 
@@ -88,7 +89,8 @@ class ClaimTabController extends ChangeNotifier {
     if (_incomingFilterIndex == 0) {
       // Perlu diputuskan: menunggu & antre
       return raw.where((c) {
-        return c.status == ClaimStatus.menunggu || c.status == ClaimStatus.antre;
+        return c.status == ClaimStatus.menunggu ||
+            c.status == ClaimStatus.antre;
       }).toList();
     } else {
       // Sudah diputuskan: diterima, ditolak, dibatalkan
@@ -113,10 +115,11 @@ class ClaimTabController extends ChangeNotifier {
   void cancelClaim(BuildContext context, String claimId) {
     final result = claimRepo.cancelClaim(claimId, actorId: kCurrentUserId);
     if (!result.ok && result.error != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
           content: Text(result.error!),
-          backgroundColor: Colors.red,
+          tone: AppSnackBarTone.error,
         ),
       );
     }
@@ -127,8 +130,12 @@ class ClaimTabController extends ChangeNotifier {
   void simulateAccept(BuildContext context, String claimId, String donorId) {
     final result = claimRepo.acceptClaim(claimId, actorId: donorId);
     if (!result.ok && result.error != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.error!), backgroundColor: Colors.red),
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
+          content: Text(result.error!),
+          tone: AppSnackBarTone.error,
+        ),
       );
     }
   }
@@ -140,8 +147,12 @@ class ClaimTabController extends ChangeNotifier {
       reason: 'Ditolak via simulasi demo',
     );
     if (!result.ok && result.error != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.error!), backgroundColor: Colors.red),
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
+          content: Text(result.error!),
+          tone: AppSnackBarTone.error,
+        ),
       );
     }
   }
@@ -154,9 +165,11 @@ class ClaimTabController extends ChangeNotifier {
 
     if (myListings.isEmpty) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+        AppSnackBar.show(
+          context,
+          AppSnackBar.create(
             content: Text('Tidak ada donasi aktif milikmu yang bersisa.'),
+            tone: AppSnackBarTone.info,
           ),
         );
       }
@@ -174,8 +187,12 @@ class ClaimTabController extends ChangeNotifier {
     );
 
     if (!result.ok && result.error != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.error!), backgroundColor: Colors.red),
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
+          content: Text(result.error!),
+          tone: AppSnackBarTone.error,
+        ),
       );
     }
   }
@@ -183,10 +200,11 @@ class ClaimTabController extends ChangeNotifier {
   void triggerReminder(BuildContext context) {
     claimRepo.processReminders(leadOverride: const Duration(days: 30));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
           content: Text('Pemicu pengingat 30 hari telah diproses.'),
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
@@ -202,4 +220,3 @@ class ClaimTabController extends ChangeNotifier {
     super.dispose();
   }
 }
-

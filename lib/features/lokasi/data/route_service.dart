@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+
 import 'location_service.dart';
 
 /// Modes of transport available for routing.
-enum TravelMode {
-  walking,
-  motor,
-}
+enum TravelMode { walking, motor }
 
 /// Result of a routing request or fallback straight-line calculation.
 class RouteResult {
@@ -27,11 +26,9 @@ class RouteResult {
 
 /// Service that handles OSRM route requests, rate-limiting, and caching.
 class RouteService {
-  RouteService({
-    http.Client? client,
-    DateTime Function()? clock,
-  })  : _client = client ?? http.Client(),
-        _clock = clock ?? DateTime.now;
+  RouteService({http.Client? client, DateTime Function()? clock})
+    : _client = client ?? http.Client(),
+      _clock = clock ?? DateTime.now;
 
   final http.Client _client;
   final DateTime Function() _clock;
@@ -73,12 +70,9 @@ class RouteService {
     _lastRequestTime = _clock();
 
     try {
-      final response = await _client.get(
-        url,
-        headers: {
-          'User-Agent': 'BagiRasa/1.0 (student project)',
-        },
-      ).timeout(const Duration(seconds: 8));
+      final response = await _client
+          .get(url, headers: {'User-Agent': 'BagiRasa/1.0 (student project)'})
+          .timeout(const Duration(seconds: 8));
 
       if (response.statusCode != 200) {
         return _fallbackEstimate(origin, destination, mode);
@@ -165,4 +159,3 @@ class RouteService {
     return '${mode.name}_${oLat}_${oLng}_${dLat}_$dLng';
   }
 }
-

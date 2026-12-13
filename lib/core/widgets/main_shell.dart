@@ -28,20 +28,39 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   late int _currentIndex = widget.initialIndex;
 
-  static const _home = _TabItem(Icons.home_outlined, Icons.home_rounded, 'Beranda', HomeScreen());
-  static const _profile =
-      _TabItem(Icons.person_outline_rounded, Icons.person_rounded, 'Profil', ProfileTab());
+  static const _home = _TabItem(
+    Icons.home_outlined,
+    Icons.home_rounded,
+    'Beranda',
+    HomeScreen(),
+  );
+  static const _profile = _TabItem(
+    Icons.person_outline_rounded,
+    Icons.person_rounded,
+    'Profil',
+    ProfileTab(),
+  );
 
   static const _studentTabs = [
     _home,
     _TabItem(Icons.map_outlined, Icons.map_rounded, 'Peta', MapScreen()),
-    _TabItem(Icons.shopping_bag_outlined, Icons.shopping_bag_rounded, 'Klaim', ClaimTabScreen()),
+    _TabItem(
+      Icons.shopping_bag_outlined,
+      Icons.shopping_bag_rounded,
+      'Klaim',
+      ClaimTabScreen(),
+    ),
     _profile,
   ];
 
   static const _donorTabs = [
     _home,
-    _TabItem(Icons.inbox_outlined, Icons.inbox_rounded, 'Permintaan', ClaimTabScreen()),
+    _TabItem(
+      Icons.inbox_outlined,
+      Icons.inbox_rounded,
+      'Permintaan',
+      ClaimTabScreen(),
+    ),
     _profile,
   ];
 
@@ -168,11 +187,16 @@ class _NavItem extends StatelessWidget {
                   width: 56,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: selected ? AppColors.primarySoft : Colors.transparent,
+                    color: selected
+                        ? AppColors.primarySoft
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
-                  child: Icon(selected ? item.selectedIcon : item.icon,
-                      size: 24, color: color),
+                  child: Icon(
+                    selected ? item.selectedIcon : item.icon,
+                    size: 24,
+                    color: color,
+                  ),
                 ),
                 if (badge > 0)
                   Positioned(
@@ -188,9 +212,14 @@ class _NavItem extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         border: Border.all(color: AppColors.surface, width: 2),
                       ),
-                      child: Text(badge > 9 ? '9+' : '$badge',
-                          style: AppTextStyles.badge
-                              .copyWith(fontSize: 10, height: 1, color: AppColors.surface)),
+                      child: Text(
+                        badge > 9 ? '9+' : '$badge',
+                        style: AppTextStyles.badge.copyWith(
+                          fontSize: 10,
+                          height: 1,
+                          color: AppColors.surface,
+                        ),
+                      ),
                     ),
                   ),
               ],

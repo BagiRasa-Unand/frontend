@@ -76,7 +76,8 @@ class PickupPoint {
       if (isActive == false) return PickupPointStatus.nonAktif;
       final s = st?.toString().toLowerCase();
       if (s == 'tutup') return PickupPointStatus.tutup;
-      if (s == 'nonaktif' || s == 'non_aktif') return PickupPointStatus.nonAktif;
+      if (s == 'nonaktif' || s == 'non_aktif')
+        return PickupPointStatus.nonAktif;
       return PickupPointStatus.aktif;
     }
 
@@ -86,8 +87,14 @@ class PickupPoint {
       address: json['address']?.toString() ?? '',
       latitude: parseCoordinate(json['latitude']),
       longitude: parseCoordinate(json['longitude']),
-      openTime: json['openTime']?.toString() ?? json['openHour']?.toString() ?? '08:00',
-      closeTime: json['closeTime']?.toString() ?? json['closeHour']?.toString() ?? '20:00',
+      openTime:
+          json['openTime']?.toString() ??
+          json['openHour']?.toString() ??
+          '08:00',
+      closeTime:
+          json['closeTime']?.toString() ??
+          json['closeHour']?.toString() ??
+          '20:00',
       note: json['note']?.toString() ?? json['picName']?.toString() ?? '',
       photoPath: json['photoPath']?.toString() ?? json['photoUrl']?.toString(),
       activeListingCount: (json['activeListingCount'] as num?)?.toInt() ?? 0,

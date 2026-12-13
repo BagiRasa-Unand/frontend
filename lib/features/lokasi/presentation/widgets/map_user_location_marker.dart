@@ -13,7 +13,10 @@ class MapUserLocationMarker extends StatelessWidget {
         width: 44,
         height: 44,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(color: AppColors.gpsHaloOuter, shape: BoxShape.circle),
+        decoration: const BoxDecoration(
+          color: AppColors.gpsHaloOuter,
+          shape: BoxShape.circle,
+        ),
         child: Container(
           width: 18,
           height: 18,
@@ -22,7 +25,11 @@ class MapUserLocationMarker extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.surface, width: 3),
             boxShadow: const [
-              BoxShadow(color: AppColors.pinShadow, blurRadius: 4, offset: Offset(0, 1)),
+              BoxShadow(
+                color: AppColors.pinShadow,
+                blurRadius: 4,
+                offset: Offset(0, 1),
+              ),
             ],
           ),
         ),

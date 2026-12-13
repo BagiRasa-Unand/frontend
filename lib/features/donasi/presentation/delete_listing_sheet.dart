@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../../klaim/data/claim_repository.dart';
 import '../data/food_listing.dart';
@@ -15,33 +16,45 @@ Future<void> showDeleteListingSheet(
   BuildContext context,
   FoodListing listing,
 ) async {
-  final messenger = ScaffoldMessenger.of(context);
   final repository = context.read<FoodListingRepository>();
-  final pendingClaims = context.read<ClaimRepository>().pendingCountFor(listing.id);
+  final pendingClaims = context.read<ClaimRepository>().pendingCountFor(
+    listing.id,
+  );
 
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.overlay,
-    builder: (_) => _DeleteListingSheet(listing: listing, pendingClaims: pendingClaims),
+    builder: (_) =>
+        _DeleteListingSheet(listing: listing, pendingClaims: pendingClaims),
   );
 
   if (confirmed != true || !context.mounted) return;
 
   if (!repository.delete(listing.id)) {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Donasi tidak dapat dihapus')),
+    AppSnackBar.show(
+      context,
+      AppSnackBar.create(
+        content: const Text('Donasi tidak dapat dihapus'),
+        tone: AppSnackBarTone.error,
+      ),
     );
     return;
   }
 
   Navigator.of(context).maybePop();
-  messenger.showSnackBar(const SnackBar(content: Text('Donasi dihapus')));
+  AppSnackBar.show(
+    context,
+    AppSnackBar.create(content: const Text('Donasi dihapus')),
+  );
 }
 
 class _DeleteListingSheet extends StatelessWidget {
-  const _DeleteListingSheet({required this.listing, required this.pendingClaims});
+  const _DeleteListingSheet({
+    required this.listing,
+    required this.pendingClaims,
+  });
 
   final FoodListing listing;
   final int pendingClaims;
@@ -58,7 +71,9 @@ class _DeleteListingSheet extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 480),
         decoration: const BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.r28),
+          ),
         ),
         child: SafeArea(
           top: false,
@@ -85,11 +100,15 @@ class _DeleteListingSheet extends StatelessWidget {
                     height: 104,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: blocked ? AppColors.neutralButton : AppColors.dangerSoft,
+                      color: blocked
+                          ? AppColors.neutralButton
+                          : AppColors.dangerSoft,
                       shape: BoxShape.circle,
                     ),
-                    child: Image.asset('assets/images/rasi_worried.png',
-                        fit: BoxFit.contain),
+                    child: Image.asset(
+                      'assets/images/rasi_worried.png',
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -104,24 +123,30 @@ class _DeleteListingSheet extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.cardTitle
-                      .copyWith(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   blocked
                       ? '${listing.claimedQuantity} ${listing.unit} sudah diambil '
-                          'mahasiswa, jadi donasi ini tetap tersimpan di riwayat.'
+                            'mahasiswa, jadi donasi ini tetap tersimpan di riwayat.'
                       : 'Donasi ini hilang dari daftar dan tidak bisa diklaim lagi. '
-                          'Tindakan ini tidak bisa dibatalkan.',
+                            'Tindakan ini tidak bisa dibatalkan.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.body.copyWith(
-                      fontSize: 15, height: 1.5, color: AppColors.textSecondary),
+                    fontSize: 15,
+                    height: 1.5,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 if (!blocked && pendingClaims > 0) ...[
                   const SizedBox(height: 16),
                   _Warning(
-                    text: 'Ada $pendingClaims klaim yang masih menunggu. '
+                    text:
+                        'Ada $pendingClaims klaim yang masih menunggu. '
                         'Klaim itu akan dibatalkan otomatis.',
                   ),
                 ],
@@ -148,9 +173,13 @@ class _DeleteListingSheet extends StatelessWidget {
                       foregroundColor: AppColors.textSecondary,
                       minimumSize: const Size.fromHeight(44),
                     ),
-                    child: Text('Batal',
-                        style: AppTextStyles.button
-                            .copyWith(fontSize: 15, color: AppColors.textSecondary)),
+                    child: Text(
+                      'Batal',
+                      style: AppTextStyles.button.copyWith(
+                        fontSize: 15,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ),
                 ],
               ],
@@ -178,12 +207,21 @@ class _Warning extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.amberDark),
+          const Icon(
+            Icons.warning_amber_rounded,
+            size: 18,
+            color: AppColors.amberDark,
+          ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text,
-                style: AppTextStyles.caption
-                    .copyWith(fontSize: 13, height: 1.45, color: AppColors.amberDark)),
+            child: Text(
+              text,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 13,
+                height: 1.45,
+                color: AppColors.amberDark,
+              ),
+            ),
           ),
         ],
       ),

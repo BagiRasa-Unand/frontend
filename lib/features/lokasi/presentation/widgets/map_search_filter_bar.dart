@@ -45,8 +45,14 @@ class MapSearchFilterBar extends StatelessWidget {
               style: AppTextStyles.body.copyWith(fontSize: 16),
               decoration: InputDecoration(
                 hintText: 'Cari makanan atau lokasi',
-                hintStyle: AppTextStyles.body.copyWith(fontSize: 16, color: AppColors.slate),
-                prefixIcon: const Icon(Icons.search_rounded, color: AppColors.slate),
+                hintStyle: AppTextStyles.body.copyWith(
+                  fontSize: 16,
+                  color: AppColors.slate,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: AppColors.slate,
+                ),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 15),
               ),
@@ -63,7 +69,9 @@ class MapSearchFilterBar extends StatelessWidget {
               for (final entry in _labels.entries)
                 _FilterChip(
                   label: entry.value,
-                  icon: entry.key == MapFilterType.terdekat ? Icons.near_me_rounded : null,
+                  icon: entry.key == MapFilterType.terdekat
+                      ? Icons.near_me_rounded
+                      : null,
                   selected: activeFilter == entry.key,
                   onTap: () => onFilterChanged(entry.key),
                 ),
@@ -118,7 +126,10 @@ class _FilterChip extends StatelessWidget {
                 Icon(icon, size: 15, color: fg),
                 const SizedBox(width: 5),
               ],
-              Text(label, style: AppTextStyles.chip.copyWith(fontSize: 13, color: fg)),
+              Text(
+                label,
+                style: AppTextStyles.chip.copyWith(fontSize: 13, color: fg),
+              ),
             ],
           ),
         ),

@@ -522,7 +522,10 @@ Future<String?> showRolePickerSheet(
                 Text(
                   subtitle,
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.caption.copyWith(fontSize: 13.5, height: 1.35),
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 13.5,
+                    height: 1.35,
+                  ),
                 ),
               ],
               const SizedBox(height: 20),
@@ -542,7 +545,10 @@ Future<String?> showRolePickerSheet(
                       onPressed: () => Navigator.of(ctx).pop(),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(50),
-                        side: const BorderSide(color: AppColors.border, width: 1.5),
+                        side: const BorderSide(
+                          color: AppColors.border,
+                          width: 1.5,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),

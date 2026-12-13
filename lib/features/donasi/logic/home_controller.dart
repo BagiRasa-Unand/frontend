@@ -6,7 +6,12 @@ import '../../../features/lokasi/data/pickup_point_repository.dart';
 import '../data/food_listing.dart';
 import '../data/food_listing_repository.dart';
 
-enum TimeFilter { semua, kurangDariSatuJam, satuSampaiTigaJam, lebihDariTigaJam }
+enum TimeFilter {
+  semua,
+  kurangDariSatuJam,
+  satuSampaiTigaJam,
+  lebihDariTigaJam,
+}
 
 class HomeController extends ChangeNotifier {
   HomeController(this.listingRepository, this.pickupPointRepository) {
@@ -35,7 +40,8 @@ class HomeController extends ChangeNotifier {
   List<FoodListing> get visibleListings {
     final query = _searchQuery.trim().toLowerCase();
     final results = listingRepository.getAll().where((listing) {
-      final matchesSearch = query.isEmpty || listing.name.toLowerCase().contains(query);
+      final matchesSearch =
+          query.isEmpty || listing.name.toLowerCase().contains(query);
       final matchesType = _foodType == null || listing.foodType == _foodType;
       final matchesLocation =
           _pickupPointId == null || listing.pickupPointId == _pickupPointId;
@@ -62,7 +68,8 @@ class HomeController extends ChangeNotifier {
 
   /// Number of filters set in the filter sheet (time + location).
   int get sheetFilterCount =>
-      (_timeFilter == TimeFilter.semua ? 0 : 1) + (_pickupPointId == null ? 0 : 1);
+      (_timeFilter == TimeFilter.semua ? 0 : 1) +
+      (_pickupPointId == null ? 0 : 1);
 
   void resetSheetFilters() {
     _timeFilter = TimeFilter.semua;

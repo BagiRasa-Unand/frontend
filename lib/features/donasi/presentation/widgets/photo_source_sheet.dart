@@ -30,7 +30,9 @@ class _PhotoSourceSheet extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.r28),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -69,7 +71,11 @@ class _PhotoSourceSheet extends StatelessWidget {
                     ),
                     Padding(
                       padding: EdgeInsets.only(left: 68),
-                      child: Divider(height: 1, thickness: 1, color: AppColors.border),
+                      child: Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: AppColors.border,
+                      ),
                     ),
                     _Option(
                       source: ImageSource.gallery,
@@ -88,9 +94,13 @@ class _PhotoSourceSheet extends StatelessWidget {
                   foregroundColor: AppColors.textSecondary,
                   minimumSize: const Size.fromHeight(48),
                 ),
-                child: Text('Batal',
-                    style: AppTextStyles.button
-                        .copyWith(fontSize: 15, color: AppColors.textSecondary)),
+                child: Text(
+                  'Batal',
+                  style: AppTextStyles.button.copyWith(
+                    fontSize: 15,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ),
             ],
           ),
@@ -141,10 +151,17 @@ class _Option extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: AppTextStyles.cardTitle
-                          .copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
-                  Text(subtitle, style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                  Text(
+                    title,
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.caption.copyWith(fontSize: 13),
+                  ),
                 ],
               ),
             ),

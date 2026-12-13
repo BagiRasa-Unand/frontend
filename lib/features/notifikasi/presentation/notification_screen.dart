@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../main.dart';
 import '../../donasi/data/food_listing_repository.dart';
@@ -63,7 +64,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Stack(
                 children: [
-                  FormTopBar(title: '', onBack: () => Navigator.of(context).pop()),
+                  FormTopBar(
+                    title: '',
+                    onBack: () => Navigator.of(context).pop(),
+                  ),
                   Positioned(
                     right: 0,
                     top: 2,
@@ -78,8 +82,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           child: const SizedBox(
                             width: 44,
                             height: 44,
-                            child: Icon(Icons.info_outline_rounded,
-                                size: 22, color: AppColors.textPrimary),
+                            child: Icon(
+                              Icons.info_outline_rounded,
+                              size: 22,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -103,13 +110,18 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Notifikasi', style: AppTextStyles.largeTitle),
+                              Text(
+                                'Notifikasi',
+                                style: AppTextStyles.largeTitle,
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 unreadTotal == 0
                                     ? 'Semua sudah dibaca'
                                     : '$unreadTotal belum dibaca',
-                                style: AppTextStyles.caption.copyWith(fontSize: 14),
+                                style: AppTextStyles.caption.copyWith(
+                                  fontSize: 14,
+                                ),
                               ),
                             ],
                           ),
@@ -118,12 +130,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           TextButton(
                             onPressed: repository.markAllRead,
                             style: TextButton.styleFrom(
-                                foregroundColor: AppColors.primaryDeep),
-                            child: Text('Tandai dibaca',
-                                style: AppTextStyles.body.copyWith(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.primaryDeep)),
+                              foregroundColor: AppColors.primaryDeep,
+                            ),
+                            child: Text(
+                              'Tandai dibaca',
+                              style: AppTextStyles.body.copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryDeep,
+                              ),
+                            ),
                           ),
                       ],
                     ),
@@ -145,17 +161,25 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     ),
                     const SizedBox(height: 20),
                     if (items.isEmpty)
-                      _EmptyNotifications(filtered: _filter != _NotificationFilter.semua)
+                      _EmptyNotifications(
+                        filtered: _filter != _NotificationFilter.semua,
+                      )
                     else ...[
                       if (unread.isNotEmpty)
                         FormSection(
                           title: 'Baru',
-                          child: _NotificationGroup(items: unread, onTap: _open),
+                          child: _NotificationGroup(
+                            items: unread,
+                            onTap: _open,
+                          ),
                         ),
                       if (earlier.isNotEmpty)
                         FormSection(
                           title: 'Sebelumnya',
-                          child: _NotificationGroup(items: earlier, onTap: _open),
+                          child: _NotificationGroup(
+                            items: earlier,
+                            onTap: _open,
+                          ),
                         ),
                     ],
                   ],
@@ -169,36 +193,50 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   bool _matchesFilter(AppNotification n) => switch (_filter) {
-        _NotificationFilter.semua => true,
-        _NotificationFilter.newListing => n.type == AppNotificationType.newListing,
-        _NotificationFilter.claimStatus => n.type == AppNotificationType.claimStatus,
-        _NotificationFilter.reminder => n.type == AppNotificationType.reminder,
-      };
+    _NotificationFilter.semua => true,
+    _NotificationFilter.newListing => n.type == AppNotificationType.newListing,
+    _NotificationFilter.claimStatus =>
+      n.type == AppNotificationType.claimStatus,
+    _NotificationFilter.reminder => n.type == AppNotificationType.reminder,
+  };
 
   void _open(AppNotification notification) {
     context.read<NotificationRepository>().markRead(notification.id);
     final refId = notification.refId;
     if (refId == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-
     if (notification.type == AppNotificationType.newListing) {
       final listing = context.read<FoodListingRepository>().getById(refId);
       if (listing == null) {
-        messenger.showSnackBar(
-            const SnackBar(content: Text('Donasi sudah tidak tersedia')));
+        AppSnackBar.show(
+          context,
+          AppSnackBar.create(
+            content: const Text('Donasi sudah tidak tersedia'),
+            tone: AppSnackBarTone.error,
+          ),
+        );
         return;
       }
-      Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => ListingDetailScreen(listingId: listing.id)));
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ListingDetailScreen(listingId: listing.id),
+        ),
+      );
       return;
     }
 
     if (context.read<ClaimRepository>().getById(refId) == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Klaim tidak ditemukan')));
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
+          content: const Text('Klaim tidak ditemukan'),
+          tone: AppSnackBarTone.error,
+        ),
+      );
       return;
     }
     Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ClaimDetailScreen(claimId: refId)));
+      MaterialPageRoute(builder: (_) => ClaimDetailScreen(claimId: refId)),
+    );
   }
 
   void _showPushInfo(BuildContext context) {
@@ -206,7 +244,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
       context: context,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.r28),
+        ),
       ),
       builder: (_) => const _PushInfoSheet(),
     );
@@ -214,7 +254,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
 }
 
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({required this.label, required this.selected, required this.onTap});
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
@@ -237,10 +281,13 @@ class _FilterChip extends StatelessWidget {
               color: selected ? AppColors.textPrimary : AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
-            child: Text(label,
-                style: AppTextStyles.chip.copyWith(
-                    fontSize: 13,
-                    color: selected ? AppColors.surface : AppColors.textPrimary)),
+            child: Text(
+              label,
+              style: AppTextStyles.chip.copyWith(
+                fontSize: 13,
+                color: selected ? AppColors.surface : AppColors.textPrimary,
+              ),
+            ),
           ),
         ),
       ),
@@ -259,7 +306,8 @@ class _NotificationGroup extends StatelessWidget {
     return FormGroup(
       dividerIndent: 68,
       children: [
-        for (final n in items) _NotificationRow(notification: n, onTap: () => onTap(n)),
+        for (final n in items)
+          _NotificationRow(notification: n, onTap: () => onTap(n)),
       ],
     );
   }
@@ -275,12 +323,21 @@ class _NotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final unread = !notification.isRead;
     final (icon, bg, fg) = switch (notification.type) {
-      AppNotificationType.newListing =>
-        (Icons.restaurant_rounded, AppColors.primarySoft, AppColors.primaryDeep),
-      AppNotificationType.claimStatus =>
-        (Icons.receipt_long_rounded, AppColors.neutralButton, AppColors.textPrimary),
-      AppNotificationType.reminder =>
-        (Icons.timer_rounded, AppColors.amberSoft, AppColors.amberDark),
+      AppNotificationType.newListing => (
+        Icons.restaurant_rounded,
+        AppColors.primarySoft,
+        AppColors.primaryDeep,
+      ),
+      AppNotificationType.claimStatus => (
+        Icons.receipt_long_rounded,
+        AppColors.neutralButton,
+        AppColors.textPrimary,
+      ),
+      AppNotificationType.reminder => (
+        Icons.timer_rounded,
+        AppColors.amberSoft,
+        AppColors.amberDark,
+      ),
     };
 
     return InkWell(
@@ -315,14 +372,18 @@ class _NotificationRow extends StatelessWidget {
                           style: AppTextStyles.body.copyWith(
                             fontSize: 15,
                             height: 1.3,
-                            fontWeight: unread ? FontWeight.w800 : FontWeight.w600,
+                            fontWeight: unread
+                                ? FontWeight.w800
+                                : FontWeight.w600,
                             color: AppColors.textPrimary,
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(_relativeTime(notification.createdAt),
-                          style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                      Text(
+                        _relativeTime(notification.createdAt),
+                        style: AppTextStyles.caption.copyWith(fontSize: 12),
+                      ),
                     ],
                   ),
                   if (notification.body.isNotEmpty) ...[
@@ -331,7 +392,10 @@ class _NotificationRow extends StatelessWidget {
                       notification.body,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption.copyWith(fontSize: 14, height: 1.35),
+                      style: AppTextStyles.caption.copyWith(
+                        fontSize: 14,
+                        height: 1.35,
+                      ),
                     ),
                   ],
                 ],
@@ -342,8 +406,10 @@ class _NotificationRow extends StatelessWidget {
                 width: 8,
                 height: 8,
                 margin: const EdgeInsets.only(left: 10, top: 6),
-                decoration:
-                    const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
               ),
           ],
         ),
@@ -373,8 +439,11 @@ class _EmptyNotifications extends StatelessWidget {
         children: [
           Image.asset('assets/images/rasi_empty.png', width: 112, height: 112),
           const SizedBox(height: 16),
-          Text(filtered ? 'Tidak ada di kategori ini' : 'Belum ada notifikasi',
-              style: AppTextStyles.sectionTitle, textAlign: TextAlign.center),
+          Text(
+            filtered ? 'Tidak ada di kategori ini' : 'Belum ada notifikasi',
+            style: AppTextStyles.sectionTitle,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 6),
           Text(
             filtered
@@ -425,9 +494,11 @@ class _PushInfoSheet extends StatelessWidget {
                     value: switch (status) {
                       AuthorizationStatus.authorized => 'Diizinkan',
                       AuthorizationStatus.denied => 'Ditolak',
-                      AuthorizationStatus.deniedPermanently => 'Ditolak permanen',
+                      AuthorizationStatus.deniedPermanently =>
+                        'Ditolak permanen',
                       AuthorizationStatus.provisional => 'Sementara',
-                      AuthorizationStatus.notDetermined || null => 'Belum ditentukan',
+                      AuthorizationStatus.notDetermined ||
+                      null => 'Belum ditentukan',
                     },
                   ),
                 ),
@@ -441,8 +512,11 @@ class _PushInfoSheet extends StatelessWidget {
                         : () async {
                             await Clipboard.setData(ClipboardData(text: id));
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Installation ID disalin')),
+                            AppSnackBar.show(
+                              context,
+                              AppSnackBar.create(
+                                content: const Text('Installation ID disalin'),
+                              ),
                             );
                           },
                   ),
@@ -454,9 +528,15 @@ class _PushInfoSheet extends StatelessWidget {
               builder: (context, note, _) => note == null
                   ? const SizedBox.shrink()
                   : Padding(
-                      padding: const EdgeInsets.only(top: 10, left: 4, right: 4),
-                      child: Text(note,
-                          style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                      padding: const EdgeInsets.only(
+                        top: 10,
+                        left: 4,
+                        right: 4,
+                      ),
+                      child: Text(
+                        note,
+                        style: AppTextStyles.caption.copyWith(fontSize: 13),
+                      ),
                     ),
             ),
           ],
@@ -483,11 +563,18 @@ class _InfoRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                Text(
+                  label,
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
+                ),
                 const SizedBox(height: 2),
-                SelectableText(value,
-                    style: AppTextStyles.body.copyWith(
-                        fontSize: 15, color: AppColors.textPrimary)),
+                SelectableText(
+                  value,
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 15,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -495,7 +582,11 @@ class _InfoRow extends StatelessWidget {
             IconButton(
               tooltip: 'Salin',
               onPressed: onCopy,
-              icon: const Icon(Icons.copy_rounded, size: 20, color: AppColors.primaryDeep),
+              icon: const Icon(
+                Icons.copy_rounded,
+                size: 20,
+                color: AppColors.primaryDeep,
+              ),
             ),
         ],
       ),

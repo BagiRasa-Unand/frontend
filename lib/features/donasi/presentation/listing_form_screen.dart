@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../lokasi/data/pickup_point.dart';
@@ -62,10 +63,14 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
     super.dispose();
   }
 
-  ListingFormController get _controller => context.read<ListingFormController>();
+  ListingFormController get _controller =>
+      context.read<ListingFormController>();
 
   Future<void> _pickPhoto() async {
-    final source = await showPhotoSourceSheet(context, title: 'Tambah foto makanan');
+    final source = await showPhotoSourceSheet(
+      context,
+      title: 'Tambah foto makanan',
+    );
     if (source == null || !mounted) return;
     final controller = _controller;
     try {
@@ -83,7 +88,8 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
       }
       final extension = picked.name.split('.').last.toLowerCase();
       final mimeType = picked.mimeType?.toLowerCase();
-      final supported = ['jpg', 'jpeg', 'png'].contains(extension) ||
+      final supported =
+          ['jpg', 'jpeg', 'png'].contains(extension) ||
           mimeType == 'image/jpeg' ||
           mimeType == 'image/png';
       if (!supported) {
@@ -91,19 +97,26 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
         return;
       }
 
-      controller.setPhotoPath(kIsWeb
-          ? 'data:${mimeType ?? 'image/jpeg'};base64,${base64Encode(await picked.readAsBytes())}'
-          : picked.path);
+      controller.setPhotoPath(
+        kIsWeb
+            ? 'data:${mimeType ?? 'image/jpeg'};base64,${base64Encode(await picked.readAsBytes())}'
+            : picked.path,
+      );
     } catch (_) {
       if (!mounted) return;
-      _showMessage(source == ImageSource.camera
-          ? 'Tidak bisa mengakses kamera.'
-          : 'Tidak bisa membuka galeri.');
+      _showMessage(
+        source == ImageSource.camera
+            ? 'Tidak bisa mengakses kamera.'
+            : 'Tidak bisa membuka galeri.',
+      );
     }
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    AppSnackBar.show(
+      context,
+      AppSnackBar.create(content: Text(message), tone: AppSnackBarTone.error),
+    );
   }
 
   Future<void> _pickDeadline() async {
@@ -122,18 +135,24 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
       initialTime: TimeOfDay.fromDateTime(current),
     );
     if (time == null || !mounted) return;
-    controller.setExpiresAt(DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    controller.setExpiresAt(
+      DateTime(date.year, date.month, date.day, time.hour, time.minute),
+    );
   }
 
   void _save() {
     final controller = _controller;
     if (!controller.validate(DateTime.now())) return;
-    final messenger = ScaffoldMessenger.of(context);
     controller.save(context.read<FoodListingRepository>());
+    AppSnackBar.show(
+      context,
+      AppSnackBar.create(
+        content: Text(
+          controller.isEdit ? 'Perubahan disimpan' : 'Donasi dibagikan',
+        ),
+      ),
+    );
     Navigator.of(context).pop();
-    messenger.showSnackBar(SnackBar(
-      content: Text(controller.isEdit ? 'Perubahan disimpan' : 'Donasi dibagikan'),
-    ));
   }
 
   @override
@@ -144,7 +163,9 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
     final points = context
         .watch<PickupPointRepository>()
         .getAll()
-        .where((p) => p.status == PickupPointStatus.aktif || p.id == c.pickupPointId)
+        .where(
+          (p) => p.status == PickupPointStatus.aktif || p.id == c.pickupPointId,
+        )
         .toList();
 
     return Scaffold(
@@ -166,37 +187,44 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
                 emptyLabel: 'Tambah foto makanan',
                 preview: c.photoPath == null
                     ? null
-                    : buildFoodPhoto(c.photoPath!,
+                    : buildFoodPhoto(
+                        c.photoPath!,
                         fit: BoxFit.cover,
                         width: double.infinity,
-                        height: double.infinity),
+                        height: double.infinity,
+                      ),
                 onPick: _pickPhoto,
                 onRemove: () => c.setPhotoPath(null),
               ),
             ),
             FormSection(
               title: 'Makanan',
-              child: FormGroup(children: [
-                FormTextRow(
-                  label: 'Nama',
-                  hint: 'Contoh: Nasi kotak ayam penyet',
-                  controller: _name,
-                  onChanged: c.setName,
-                  error: c.nameError,
-                ),
-                FormTextRow(
-                  label: 'Catatan (opsional)',
-                  hint: 'Contoh: bawa wadah sendiri, ambil di kasir',
-                  controller: _description,
-                  onChanged: c.setDescription,
-                  maxLines: 3,
-                ),
-              ]),
+              child: FormGroup(
+                children: [
+                  FormTextRow(
+                    label: 'Nama',
+                    hint: 'Contoh: Nasi kotak ayam penyet',
+                    controller: _name,
+                    onChanged: c.setName,
+                    error: c.nameError,
+                  ),
+                  FormTextRow(
+                    label: 'Catatan (opsional)',
+                    hint: 'Contoh: bawa wadah sendiri, ambil di kasir',
+                    controller: _description,
+                    onChanged: c.setDescription,
+                    maxLines: 3,
+                  ),
+                ],
+              ),
             ),
             FormSection(
               title: 'Jenis',
               error: c.foodTypeError,
-              child: _FoodTypeGrid(selected: c.foodType, onSelect: c.setFoodType),
+              child: _FoodTypeGrid(
+                selected: c.foodType,
+                onSelect: c.setFoodType,
+              ),
             ),
             FormSection(
               title: 'Jumlah porsi',
@@ -206,15 +234,19 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
             FormSection(
               title: 'Batas ambil',
               error: c.expiresAtError,
-              child: FormGroup(children: [
-                FormValueRow(
-                  label: 'Ambil sebelum',
-                  value: c.expiresAt == null ? 'Pilih waktu' : _deadlineText(c.expiresAt!),
-                  placeholder: c.expiresAt == null,
-                  hasError: c.expiresAtError != null,
-                  onTap: _pickDeadline,
-                ),
-              ]),
+              child: FormGroup(
+                children: [
+                  FormValueRow(
+                    label: 'Ambil sebelum',
+                    value: c.expiresAt == null
+                        ? 'Pilih waktu'
+                        : _deadlineText(c.expiresAt!),
+                    placeholder: c.expiresAt == null,
+                    hasError: c.expiresAtError != null,
+                    onTap: _pickDeadline,
+                  ),
+                ],
+              ),
             ),
             FormSection(
               title: 'Titik pengambilan',
@@ -224,7 +256,9 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
                 selectedId: c.pickupPointId,
                 onSelect: c.setPickupPoint,
                 onAdd: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PickupPointFormScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const PickupPointFormScreen(),
+                  ),
                 ),
               ),
             ),
@@ -272,8 +306,16 @@ class _FoodTypeGrid extends StatelessWidget {
   final ValueChanged<FoodType> onSelect;
 
   static const Map<FoodType, (String, String, IconData)> _types = {
-    FoodType.makananBerat: ('Makanan berat', 'Nasi, lauk, mie', Icons.lunch_dining_rounded),
-    FoodType.camilan: ('Camilan', 'Kue, roti, gorengan', Icons.bakery_dining_rounded),
+    FoodType.makananBerat: (
+      'Makanan berat',
+      'Nasi, lauk, mie',
+      Icons.lunch_dining_rounded,
+    ),
+    FoodType.camilan: (
+      'Camilan',
+      'Kue, roti, gorengan',
+      Icons.bakery_dining_rounded,
+    ),
     FoodType.minuman: ('Minuman', 'Jus, teh, kopi', Icons.local_cafe_rounded),
     FoodType.lainnya: ('Lainnya', 'Buah, bahan segar', Icons.category_rounded),
   };
@@ -334,7 +376,9 @@ class _TypeTile extends StatelessWidget {
           color: selected ? AppColors.primarySoft : AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadius.r16),
           border: Border.all(
-              color: selected ? AppColors.primary : AppColors.surface, width: 2),
+            color: selected ? AppColors.primary : AppColors.surface,
+            width: 2,
+          ),
           boxShadow: [
             BoxShadow(
               color: selected ? AppColors.primaryDark : AppColors.border,
@@ -345,24 +389,34 @@ class _TypeTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: selected ? AppColors.primaryDeep : AppColors.slate),
+            Icon(
+              icon,
+              size: 22,
+              color: selected ? AppColors.primaryDeep : AppColors.slate,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.cardTitle.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: selected ? AppColors.primaryDeep : AppColors.textPrimary,
-                      )),
-                  Text(hint,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.cardTitle.copyWith(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: selected
+                          ? AppColors.primaryDeep
+                          : AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    hint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption.copyWith(fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -400,9 +454,14 @@ class _QuantityCard extends StatelessWidget {
               ),
               SizedBox(
                 width: 110,
-                child: Text('${c.quantityTotal}',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.largeTitle.copyWith(fontSize: 44, height: 1)),
+                child: Text(
+                  '${c.quantityTotal}',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.largeTitle.copyWith(
+                    fontSize: 44,
+                    height: 1,
+                  ),
+                ),
               ),
               _RoundStepButton(
                 icon: Icons.add_rounded,
@@ -474,12 +533,18 @@ class _RoundStepButtonState extends State<_RoundStepButton> {
             boxShadow: _pressed
                 ? null
                 : const [
-                    BoxShadow(color: AppColors.border, blurRadius: 0, offset: Offset(0, _edge)),
+                    BoxShadow(
+                      color: AppColors.border,
+                      blurRadius: 0,
+                      offset: Offset(0, _edge),
+                    ),
                   ],
           ),
-          child: Icon(widget.icon,
-              size: 26,
-              color: widget.enabled ? AppColors.textPrimary : AppColors.border),
+          child: Icon(
+            widget.icon,
+            size: 26,
+            color: widget.enabled ? AppColors.textPrimary : AppColors.border,
+          ),
         ),
       ),
     );
@@ -517,22 +582,30 @@ class _PickupPointPicker extends StatelessWidget {
                         ? Icons.check_circle_rounded
                         : Icons.radio_button_unchecked_rounded,
                     size: 22,
-                    color: selectedId == point.id ? AppColors.primary : AppColors.border,
+                    color: selectedId == point.id
+                        ? AppColors.primary
+                        : AppColors.border,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(point.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.cardTitle
-                                .copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
-                        Text(point.address,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                        Text(
+                          point.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.cardTitle.copyWith(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          point.address,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption.copyWith(fontSize: 13),
+                        ),
                       ],
                     ),
                   ),
@@ -546,12 +619,20 @@ class _PickupPointPicker extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Row(
               children: [
-                const Icon(Icons.add_circle_outline_rounded,
-                    size: 22, color: AppColors.primaryDeep),
+                const Icon(
+                  Icons.add_circle_outline_rounded,
+                  size: 22,
+                  color: AppColors.primaryDeep,
+                ),
                 const SizedBox(width: 14),
-                Text('Tambah titik baru',
-                    style: AppTextStyles.cardTitle.copyWith(
-                        fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.primaryDeep)),
+                Text(
+                  'Tambah titik baru',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryDeep,
+                  ),
+                ),
               ],
             ),
           ),

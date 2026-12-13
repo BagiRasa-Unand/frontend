@@ -7,6 +7,7 @@ import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../../klaim/presentation/claim_form_sheet.dart';
 import '../../lokasi/data/pickup_point.dart';
@@ -149,9 +150,13 @@ class _ListingDetailBody extends StatelessWidget {
 
   // TODO(stub): share listing via the platform share sheet.
   void _showShareStub(BuildContext context) {
-    ScaffoldMessenger.of(
+    AppSnackBar.show(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Fitur ini belum tersedia')));
+      AppSnackBar.create(
+        content: const Text('Fitur ini belum tersedia'),
+        tone: AppSnackBarTone.info,
+      ),
+    );
   }
 }
 
@@ -758,8 +763,8 @@ class _ActionBar extends StatelessWidget {
           child: isOwner
               ? _ownerActions()
               : kIsDonor
-                  ? _donorNote()
-                  : _claimAction(),
+              ? _donorNote()
+              : _claimAction(),
         ),
       ),
     );
@@ -809,7 +814,11 @@ class _ActionBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded, size: 20, color: AppColors.slate),
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 20,
+            color: AppColors.slate,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -832,8 +841,8 @@ class _ActionBar extends StatelessWidget {
           label: isExpired
               ? 'Tidak bisa diklaim'
               : isQueueOnly
-                  ? 'Masuk antrean'
-                  : 'Klaim makanan',
+              ? 'Masuk antrean'
+              : 'Klaim makanan',
           onTap: isExpired ? null : onClaim,
           height: 54,
           borderRadius: AppRadius.r14,
@@ -846,8 +855,8 @@ class _ActionBar extends StatelessWidget {
           isExpired
               ? 'Waktu pengambilan makanan ini sudah habis.'
               : isQueueOnly
-                  ? 'Stok sedang penuh · masuk daftar antrean FIFO'
-                  : 'Gratis · maks. 2 porsi per klaim',
+              ? 'Stok sedang penuh · masuk daftar antrean FIFO'
+              : 'Gratis · maks. 2 porsi per klaim',
           style: AppTextStyles.caption,
           textAlign: TextAlign.center,
         ),

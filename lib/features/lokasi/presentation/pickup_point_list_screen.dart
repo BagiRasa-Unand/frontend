@@ -88,7 +88,11 @@ class PickupPointListScreen extends StatelessWidget {
               label: 'Tambah titik',
               height: 54,
               borderRadius: AppRadius.r14,
-              icon: const Icon(Icons.add_rounded, size: 22, color: AppColors.surface),
+              icon: const Icon(
+                Icons.add_rounded,
+                size: 22,
+                color: AppColors.surface,
+              ),
               onTap: () => _openForm(context),
             ),
           ),
@@ -123,15 +127,20 @@ class _TopBar extends StatelessWidget {
                   child: const SizedBox(
                     width: 44,
                     height: 44,
-                    child: Icon(Icons.arrow_back_rounded,
-                        size: 22, color: AppColors.textPrimary),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 22,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          Text('Titik pengambilan',
-              style: AppTextStyles.heading.copyWith(fontSize: 17)),
+          Text(
+            'Titik pengambilan',
+            style: AppTextStyles.heading.copyWith(fontSize: 17),
+          ),
         ],
       ),
     );
@@ -155,7 +164,10 @@ class _StatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: AppTextStyles.largeTitle.copyWith(fontSize: 30, height: 1.1)),
+          Text(
+            value,
+            style: AppTextStyles.largeTitle.copyWith(fontSize: 30, height: 1.1),
+          ),
           const SizedBox(height: 2),
           Text(label, style: AppTextStyles.caption.copyWith(fontSize: 13)),
         ],
@@ -197,8 +209,9 @@ class _PointCard extends StatelessWidget {
         children: [
           InkWell(
             onTap: onEdit,
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(AppRadius.r20)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.r20),
+            ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
               child: Row(
@@ -207,38 +220,54 @@ class _PointCard extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: isOpen ? AppColors.primarySoft : AppColors.neutralButton,
+                      color: isOpen
+                          ? AppColors.primarySoft
+                          : AppColors.neutralButton,
                       borderRadius: BorderRadius.circular(AppRadius.r12),
                     ),
-                    child: Icon(Icons.storefront_rounded,
-                        size: 22,
-                        color: isOpen ? AppColors.primaryDeep : AppColors.slate),
+                    child: Icon(
+                      Icons.storefront_rounded,
+                      size: 22,
+                      color: isOpen ? AppColors.primaryDeep : AppColors.slate,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(point.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.cardTitle
-                                .copyWith(fontSize: 16, fontWeight: FontWeight.w800)),
-                        Text(point.address,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                        Text(
+                          point.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.cardTitle.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          point.address,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.caption.copyWith(fontSize: 13),
+                        ),
                         const SizedBox(height: 4),
                         Text.rich(
-                          TextSpan(children: [
-                            TextSpan(
-                              text: statusLabel,
-                              style: TextStyle(
-                                  color: statusColor, fontWeight: FontWeight.w800),
-                            ),
-                            TextSpan(
-                                text: ' · $hours · ${point.activeListingCount} donasi'),
-                          ]),
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: statusLabel,
+                                style: TextStyle(
+                                  color: statusColor,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              TextSpan(
+                                text:
+                                    ' · $hours · ${point.activeListingCount} donasi',
+                              ),
+                            ],
+                          ),
                           style: AppTextStyles.caption.copyWith(fontSize: 13),
                         ),
                       ],
@@ -264,16 +293,22 @@ class _PointCard extends StatelessWidget {
                   color: AppColors.textPrimary,
                   onTap: onEdit,
                   radius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(AppRadius.r20)),
+                    bottomLeft: Radius.circular(AppRadius.r20),
+                  ),
                 ),
-                const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+                const VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: AppColors.border,
+                ),
                 _CardAction(
                   icon: Icons.delete_outline_rounded,
                   label: 'Hapus',
                   color: AppColors.dangerDark,
                   onTap: onDelete,
                   radius: const BorderRadius.only(
-                      bottomRight: Radius.circular(AppRadius.r20)),
+                    bottomRight: Radius.circular(AppRadius.r20),
+                  ),
                 ),
               ],
             ),
@@ -312,8 +347,10 @@ class _CardAction extends StatelessWidget {
             children: [
               Icon(icon, size: 18, color: color),
               const SizedBox(width: 6),
-              Text(label,
-                  style: AppTextStyles.chip.copyWith(fontSize: 14, color: color)),
+              Text(
+                label,
+                style: AppTextStyles.chip.copyWith(fontSize: 14, color: color),
+              ),
             ],
           ),
         ),
@@ -339,11 +376,17 @@ class _EmptyState extends StatelessWidget {
               color: AppColors.primarySoft,
               shape: BoxShape.circle,
             ),
-            child: Image.asset('assets/images/rasi_empty.png', fit: BoxFit.contain),
+            child: Image.asset(
+              'assets/images/rasi_empty.png',
+              fit: BoxFit.contain,
+            ),
           ),
           const SizedBox(height: 20),
-          Text('Belum ada titik pengambilan',
-              textAlign: TextAlign.center, style: AppTextStyles.sectionTitle),
+          Text(
+            'Belum ada titik pengambilan',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.sectionTitle,
+          ),
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -352,7 +395,10 @@ class _EmptyState extends StatelessWidget {
               'mengambil donasimu.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
-                  fontSize: 15, height: 1.5, color: AppColors.textSecondary),
+                fontSize: 15,
+                height: 1.5,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ],

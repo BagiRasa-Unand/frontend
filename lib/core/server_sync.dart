@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'widgets/app_snack_bar.dart';
 import '../features/donasi/data/food_listing_repository.dart';
 import '../features/klaim/data/claim_repository.dart';
 import '../features/notifikasi/data/app_notification.dart';
@@ -42,14 +43,16 @@ class ServerSync {
     if (context == null) return;
     final first = fresh.first;
     final more = fresh.length > 1 ? ' (+${fresh.length - 1} lainnya)' : '';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+    AppSnackBar.show(
+      context,
+      AppSnackBar.create(
         content: Text(
           '${first.title} — ${first.body}$more',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
         duration: const Duration(seconds: 5),
+        tone: AppSnackBarTone.info,
       ),
     );
   }

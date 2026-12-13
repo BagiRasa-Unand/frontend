@@ -42,13 +42,17 @@ class MapNotifier extends ChangeNotifier {
         .getAll()
         .where((food) {
           final status = food.statusAt(now);
-          return status == ListingStatus.tersedia || status == ListingStatus.segeraHabis;
+          return status == ListingStatus.tersedia ||
+              status == ListingStatus.segeraHabis;
         })
-        .map((food) => MapListing.fromFoodListing(
-              food,
-              now: now,
-              pickupPointName: _pickupRepo.getById(food.pickupPointId)?.name ?? '',
-            ))
+        .map(
+          (food) => MapListing.fromFoodListing(
+            food,
+            now: now,
+            pickupPointName:
+                _pickupRepo.getById(food.pickupPointId)?.name ?? '',
+          ),
+        )
         .toList();
     notifyListeners();
   }
@@ -64,7 +68,10 @@ class MapNotifier extends ChangeNotifier {
     final user = _userLocation;
     final point = _pickupRepo.getById(listing.pickupPointId);
     if (user == null || point == null) return null;
-    return LocationService.distanceMeters(user, LatLng(point.latitude, point.longitude));
+    return LocationService.distanceMeters(
+      user,
+      LatLng(point.latitude, point.longitude),
+    );
   }
 
   List<MapListing> get filteredListings {
@@ -73,9 +80,11 @@ class MapNotifier extends ChangeNotifier {
     final q = _searchQuery.trim().toLowerCase();
     if (q.isNotEmpty) {
       list = list
-          .where((l) =>
-              l.name.toLowerCase().contains(q) ||
-              l.pickupPointName.toLowerCase().contains(q))
+          .where(
+            (l) =>
+                l.name.toLowerCase().contains(q) ||
+                l.pickupPointName.toLowerCase().contains(q),
+          )
           .toList();
     }
 
@@ -85,10 +94,15 @@ class MapNotifier extends ChangeNotifier {
       case MapFilterType.terdekat:
         // Without a position there is nothing to sort by; the screen asks
         // for location before selecting this filter.
-        list.sort((a, b) =>
-            (distanceTo(a) ?? double.infinity).compareTo(distanceTo(b) ?? double.infinity));
+        list.sort(
+          (a, b) => (distanceTo(a) ?? double.infinity).compareTo(
+            distanceTo(b) ?? double.infinity,
+          ),
+        );
       case MapFilterType.segeraHabis:
-        list = list.where((l) => l.status == MapListingStatus.segeraHabis).toList();
+        list = list
+            .where((l) => l.status == MapListingStatus.segeraHabis)
+            .toList();
       case MapFilterType.makananBerat:
         list = list.where((l) => l.foodType == FoodType.makananBerat).toList();
       case MapFilterType.camilan:
@@ -105,8 +119,11 @@ class MapNotifier extends ChangeNotifier {
 
   /// Urgent if any listing at the point is almost gone.
   MapListingStatus statusForPickupPoint(String pickupPointId) {
-    return filteredListings.any((l) =>
-            l.pickupPointId == pickupPointId && l.status == MapListingStatus.segeraHabis)
+    return filteredListings.any(
+          (l) =>
+              l.pickupPointId == pickupPointId &&
+              l.status == MapListingStatus.segeraHabis,
+        )
         ? MapListingStatus.segeraHabis
         : MapListingStatus.tersedia;
   }
@@ -116,8 +133,9 @@ class MapNotifier extends ChangeNotifier {
       .where((l) => l.pickupPointId == pickupPointId)
       .fold(0, (sum, l) => sum + l.portionCount);
 
-  bool isPickupPointSelected(String pickupPointId) => filteredListings
-      .any((l) => l.pickupPointId == pickupPointId && l.id == _selectedListingId);
+  bool isPickupPointSelected(String pickupPointId) => filteredListings.any(
+    (l) => l.pickupPointId == pickupPointId && l.id == _selectedListingId,
+  );
 
   void setFilter(MapFilterType filter) {
     _activeFilter = filter;
@@ -133,14 +151,21 @@ class MapNotifier extends ChangeNotifier {
     _selectedListingId = id;
     notifyListeners();
     final listing = _all.where((l) => l.id == id).firstOrNull;
-    final point = listing == null ? null : _pickupRepo.getById(listing.pickupPointId);
+    final point = listing == null
+        ? null
+        : _pickupRepo.getById(listing.pickupPointId);
     if (point != null) {
-      mapController.move(LatLng(point.latitude, point.longitude), mapController.camera.zoom);
+      mapController.move(
+        LatLng(point.latitude, point.longitude),
+        mapController.camera.zoom,
+      );
     }
   }
 
   void selectPickupPoint(String pointId) {
-    final listing = filteredListings.where((l) => l.pickupPointId == pointId).firstOrNull;
+    final listing = filteredListings
+        .where((l) => l.pickupPointId == pointId)
+        .firstOrNull;
     if (listing != null) {
       _selectedListingId = listing.id;
       notifyListeners();

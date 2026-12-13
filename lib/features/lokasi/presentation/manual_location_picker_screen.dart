@@ -25,7 +25,8 @@ class ManualLocationPickerScreen extends StatefulWidget {
       _ManualLocationPickerScreenState();
 }
 
-class _ManualLocationPickerScreenState extends State<ManualLocationPickerScreen> {
+class _ManualLocationPickerScreenState
+    extends State<ManualLocationPickerScreen> {
   final MapController _mapController = MapController();
   late LatLng _center = widget.initialPosition ?? kCampusCenter;
   late bool _hasMoved = widget.initialPosition != null;
@@ -90,8 +91,11 @@ class _ManualLocationPickerScreenState extends State<ManualLocationPickerScreen>
                       child: const SizedBox(
                         width: 46,
                         height: 46,
-                        child: Icon(Icons.arrow_back_rounded,
-                            size: 22, color: AppColors.textPrimary),
+                        child: Icon(
+                          Icons.arrow_back_rounded,
+                          size: 22,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -146,13 +150,17 @@ class _CenterPin extends StatelessWidget {
                     border: Border.all(color: AppColors.surface, width: 3),
                     boxShadow: const [
                       BoxShadow(
-                          color: AppColors.pinShadow,
-                          blurRadius: 6,
-                          offset: Offset(0, 3)),
+                        color: AppColors.pinShadow,
+                        blurRadius: 6,
+                        offset: Offset(0, 3),
+                      ),
                     ],
                   ),
-                  child: const Icon(Icons.person_pin_circle_rounded,
-                      size: 20, color: AppColors.surface),
+                  child: const Icon(
+                    Icons.person_pin_circle_rounded,
+                    size: 20,
+                    color: AppColors.surface,
+                  ),
                 ),
                 Container(width: 3, height: 12, color: AppColors.primaryDark),
               ],
@@ -189,10 +197,15 @@ class _ConfirmSheet extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.r28),
+        ),
         boxShadow: [
           BoxShadow(
-              color: AppColors.sheetShadow, blurRadius: 24, offset: Offset(0, -6)),
+            color: AppColors.sheetShadow,
+            blurRadius: 24,
+            offset: Offset(0, -6),
+          ),
         ],
       ),
       child: SafeArea(
@@ -208,7 +221,7 @@ class _ConfirmSheet extends StatelessWidget {
               Text(
                 hasMoved
                     ? '${center.latitude.toStringAsFixed(5)}, '
-                        '${center.longitude.toStringAsFixed(5)}'
+                          '${center.longitude.toStringAsFixed(5)}'
                     : 'Geser peta sampai pin tepat di lokasimu.',
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 14,
@@ -225,9 +238,11 @@ class _ConfirmSheet extends StatelessWidget {
                 onTap: hasMoved ? onConfirm : null,
               ),
               const SizedBox(height: 10),
-              Text('© OpenStreetMap contributors',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.caption.copyWith(fontSize: 10)),
+              Text(
+                '© OpenStreetMap contributors',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.caption.copyWith(fontSize: 10),
+              ),
             ],
           ),
         ),

@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+
 import '../../../core/network/api_config.dart';
 import 'pickup_point.dart';
 
@@ -62,7 +64,9 @@ class PickupPointRepository extends ChangeNotifier {
 
     try {
       final uri = Uri.parse('$_baseUrl/locations/pickup-points');
-      final res = await http.get(uri, headers: ApiConfig.headers()).timeout(const Duration(seconds: 4));
+      final res = await http
+          .get(uri, headers: ApiConfig.headers())
+          .timeout(const Duration(seconds: 4));
 
       if (res.statusCode == 200) {
         final Map<String, dynamic> body = jsonDecode(res.body);
@@ -70,7 +74,9 @@ class PickupPointRepository extends ChangeNotifier {
           final List<dynamic> dataList = body['data'];
           if (dataList.isNotEmpty) {
             _items = dataList
-                .map((item) => PickupPoint.fromJson(item as Map<String, dynamic>))
+                .map(
+                  (item) => PickupPoint.fromJson(item as Map<String, dynamic>),
+                )
                 .toList();
             _errorMessage = null;
             notifyListeners();
@@ -79,7 +85,9 @@ class PickupPointRepository extends ChangeNotifier {
       }
     } catch (e) {
       // Mode offline / server belum aktif: gunakan data seed lokal tanpa crash
-      debugPrint('[PickupPointRepository] Info: Gagal terhubung ke backend API ($_baseUrl). Menggunakan data lokal. Err: $e');
+      debugPrint(
+        '[PickupPointRepository] Info: Gagal terhubung ke backend API ($_baseUrl). Menggunakan data lokal. Err: $e',
+      );
       _errorMessage = e.toString();
     } finally {
       _isLoading = false;
@@ -97,7 +105,9 @@ class PickupPointRepository extends ChangeNotifier {
       final uri = Uri.parse(
         '$_baseUrl/locations/pickup-points/nearby?lat=$lat&lng=$lng&radius=$radiusMeters',
       );
-      final res = await http.get(uri, headers: ApiConfig.headers()).timeout(const Duration(seconds: 4));
+      final res = await http
+          .get(uri, headers: ApiConfig.headers())
+          .timeout(const Duration(seconds: 4));
 
       if (res.statusCode == 200) {
         final Map<String, dynamic> body = jsonDecode(res.body);
@@ -211,7 +221,9 @@ class PickupPointRepository extends ChangeNotifier {
   Future<void> _syncDelete(String id) async {
     try {
       final uri = Uri.parse('$_baseUrl/locations/pickup-points/$id');
-      await http.delete(uri, headers: ApiConfig.headers()).timeout(const Duration(seconds: 4));
+      await http
+          .delete(uri, headers: ApiConfig.headers())
+          .timeout(const Duration(seconds: 4));
     } catch (e) {
       debugPrint('[PickupPointRepository] Sinkronisasi DELETE gagal: $e');
     }

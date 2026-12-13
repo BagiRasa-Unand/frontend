@@ -5,6 +5,7 @@ import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../auth/logic/auth_controller.dart';
 import '../../auth/presentation/auth_widgets.dart';
@@ -187,15 +188,18 @@ class ProfileTab extends StatelessWidget {
     if (!context.mounted) return;
     if (ok) {
       enterApp(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
           content: Text('Sekarang kamu memakai akun ${roleLabel(role)}'),
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
           content: Text(auth.serverError ?? 'Gagal pindah akun. Coba lagi.'),
+          tone: AppSnackBarTone.error,
         ),
       );
     }

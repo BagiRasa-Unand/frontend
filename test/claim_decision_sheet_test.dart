@@ -49,90 +49,102 @@ void main() {
   }
 
   group('ClaimDecisionSheet UI & Logic', () {
-    testWidgets('renders accept variant with real stock calculation and accepts claim', (tester) async {
-      tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renders accept variant with real stock calculation and accepts claim',
+      (tester) async {
+        tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
+        tester.view.devicePixelRatio = 2.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
-      final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
-      final pickupRepo = PickupPointRepository();
+        final foodRepo = FoodListingRepository(
+          apiService: FakeDonationApiService(),
+        );
+        final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
+        final pickupRepo = PickupPointRepository();
 
-      final listing = makeListing(remaining: 5);
-      foodRepo.add(listing);
-      pickupRepo.add(makePickupPoint());
-      await tester.pump(); // let the (fake) create-sync finish first
+        final listing = makeListing(remaining: 5);
+        foodRepo.add(listing);
+        pickupRepo.add(makePickupPoint());
+        await tester.pump(); // let the (fake) create-sync finish first
 
-      final submitRes = claimRepo.submitClaim(
-        listing: listing,
-        claimantId: 'user-budi',
-        claimantName: 'Budi Santoso',
-        quantity: 3,
-      );
-      final claim = submitRes.claim!;
+        final submitRes = claimRepo.submitClaim(
+          listing: listing,
+          claimantId: 'user-budi',
+          claimantName: 'Budi Santoso',
+          quantity: 3,
+        );
+        final claim = submitRes.claim!;
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider.value(value: foodRepo),
-            ChangeNotifierProvider.value(value: claimRepo),
-            ChangeNotifierProvider.value(value: pickupRepo),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => Center(
-                  child: ElevatedButton(
-                    onPressed: () => showClaimDecisionSheet(
-                      context,
-                      claim,
-                      ClaimDecision.accept,
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider.value(value: foodRepo),
+              ChangeNotifierProvider.value(value: claimRepo),
+              ChangeNotifierProvider.value(value: pickupRepo),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => Center(
+                    child: ElevatedButton(
+                      onPressed: () => showClaimDecisionSheet(
+                        context,
+                        claim,
+                        ClaimDecision.accept,
+                      ),
+                      child: const Text('Buka Sheet'),
                     ),
-                    child: const Text('Buka Sheet'),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Open sheet
-      await tester.tap(find.text('Buka Sheet'));
-      await tester.pumpAndSettle();
+        // Open sheet
+        await tester.tap(find.text('Buka Sheet'));
+        await tester.pumpAndSettle();
 
-      // Check Texts
-      expect(find.text('Terima klaim ini?'), findsOneWidget);
-      expect(find.text('Budi Santoso'), findsOneWidget);
-      expect(find.text('3 porsi · Nasi Ayam Bakar Madu'), findsOneWidget);
+        // Check Texts
+        expect(find.text('Terima klaim ini?'), findsOneWidget);
+        expect(find.text('Budi Santoso'), findsOneWidget);
+        expect(find.text('3 porsi · Nasi Ayam Bakar Madu'), findsOneWidget);
 
-      // Consequence: real numbers (5 - 3 = 2 porsi)
-      expect(find.textContaining('Sisa donasi tetap 2 porsi'), findsOneWidget);
+        // Consequence: real numbers (5 - 3 = 2 porsi)
+        expect(
+          find.textContaining('Sisa donasi tetap 2 porsi'),
+          findsOneWidget,
+        );
 
-      // Primary Button
-      expect(find.text('Terima klaim'), findsOneWidget);
-      expect(find.text('Batal'), findsOneWidget);
+        // Primary Button
+        expect(find.text('Terima klaim'), findsOneWidget);
+        expect(find.text('Batal'), findsOneWidget);
 
-      // Tap YA, TERIMA KLAIM
-      await tester.tap(find.text('Terima klaim'));
-      await tester.pumpAndSettle();
+        // Tap YA, TERIMA KLAIM
+        await tester.tap(find.text('Terima klaim'));
+        await tester.pumpAndSettle();
 
-      // Sheet should close and SnackBar appears
-      expect(find.text('Terima klaim ini?'), findsNothing);
-      expect(find.text('Klaim diterima'), findsOneWidget);
+        // Sheet should close and SnackBar appears
+        expect(find.text('Terima klaim ini?'), findsNothing);
+        expect(find.text('Klaim diterima'), findsOneWidget);
 
-      // Claim status updated
-      expect(claimRepo.getById(claim.id)!.status, ClaimStatus.diterima);
-      // Food remaining decreased
-      expect(foodRepo.getById(listing.id)!.quantityRemaining, 2);
-    });
+        // Claim status updated
+        expect(claimRepo.getById(claim.id)!.status, ClaimStatus.diterima);
+        // Food remaining decreased
+        expect(foodRepo.getById(listing.id)!.quantityRemaining, 2);
+      },
+    );
 
-    testWidgets('renders reject variant with reason chips and rejects claim', (tester) async {
+    testWidgets('renders reject variant with reason chips and rejects claim', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
+      final foodRepo = FoodListingRepository(
+        apiService: FakeDonationApiService(),
+      );
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -204,7 +216,9 @@ void main() {
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
+      final foodRepo = FoodListingRepository(
+        apiService: FakeDonationApiService(),
+      );
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -263,12 +277,16 @@ void main() {
       expect(updated.status, ClaimStatus.dibatalkan);
     });
 
-    testWidgets('tapping Batal closes sheet without modifying claim', (tester) async {
+    testWidgets('tapping Batal closes sheet without modifying claim', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
+      final foodRepo = FoodListingRepository(
+        apiService: FakeDonationApiService(),
+      );
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -320,12 +338,16 @@ void main() {
       expect(claimRepo.getById(claim.id)!.status, ClaimStatus.menunggu);
     });
 
-    testWidgets('on failure shows error in SnackBar and keeps sheet open', (tester) async {
+    testWidgets('on failure shows error in SnackBar and keeps sheet open', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390 * 2.0, 844 * 2.0);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
+      final foodRepo = FoodListingRepository(
+        apiService: FakeDonationApiService(),
+      );
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
@@ -378,7 +400,7 @@ void main() {
 
       // Sheet should STILL BE OPEN and show error SnackBar
       expect(find.text('Terima klaim ini?'), findsOneWidget);
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.textContaining('Hanya pemilik donasi'), findsOneWidget);
     });
   });
 }

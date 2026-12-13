@@ -59,16 +59,18 @@ class _HomeScreenBody extends StatelessWidget {
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(_gutter, 12, _gutter, 0),
-                sliver: SliverList.list(children: [
-                  _Header(
-                    unreadCount: unread,
-                    onNotifications: () => _openNotifications(context),
-                  ),
-                  const SizedBox(height: 20),
-                  _HeroCard(activePortions: controller.activePortions),
-                  const SizedBox(height: 24),
-                  _SearchRow(controller: controller),
-                ]),
+                sliver: SliverList.list(
+                  children: [
+                    _Header(
+                      unreadCount: unread,
+                      onNotifications: () => _openNotifications(context),
+                    ),
+                    const SizedBox(height: 20),
+                    _HeroCard(activePortions: controller.activePortions),
+                    const SizedBox(height: 24),
+                    _SearchRow(controller: controller),
+                  ],
+                ),
               ),
               SliverToBoxAdapter(child: _CategoryChips(controller: controller)),
               SliverPadding(
@@ -84,8 +86,10 @@ class _HomeScreenBody extends StatelessWidget {
                     : SliverList.separated(
                         itemCount: listings.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, i) =>
-                            _ListingItem(listing: listings[i], controller: controller),
+                        itemBuilder: (context, i) => _ListingItem(
+                          listing: listings[i],
+                          controller: controller,
+                        ),
                       ),
               ),
             ],
@@ -96,9 +100,8 @@ class _HomeScreenBody extends StatelessWidget {
   }
 
   void _openNotifications(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const NotificationScreen()),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const NotificationScreen()));
   }
 }
 
@@ -123,12 +126,19 @@ class _Header extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.location_on_rounded,
-                      size: 14, color: AppColors.primary),
+                  const Icon(
+                    Icons.location_on_rounded,
+                    size: 14,
+                    color: AppColors.primary,
+                  ),
                   const SizedBox(width: 4),
-                  Text('Kampus Utama',
-                      style: AppTextStyles.badge.copyWith(
-                          fontSize: 13, color: AppColors.textSecondary)),
+                  Text(
+                    'Kampus Utama',
+                    style: AppTextStyles.badge.copyWith(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 4),
@@ -187,7 +197,10 @@ class _CircleIconButton extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppColors.danger,
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.surface, width: 1.5),
+                        border: Border.all(
+                          color: AppColors.surface,
+                          width: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -223,13 +236,17 @@ class _HeroCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Selamatkan makanan hari ini',
-                    style: AppTextStyles.heroTitle),
+                Text(
+                  'Selamatkan makanan hari ini',
+                  style: AppTextStyles.heroTitle,
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Ambil gratis sebelum terbuang.',
                   style: AppTextStyles.body.copyWith(
-                      color: AppColors.textSecondary, height: 1.35),
+                    color: AppColors.textSecondary,
+                    height: 1.35,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 _PortionPill(count: activePortions),
@@ -269,12 +286,18 @@ class _PortionPill extends StatelessWidget {
             width: 7,
             height: 7,
             decoration: const BoxDecoration(
-                color: AppColors.primary, shape: BoxShape.circle),
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 6),
-          Text('$count porsi tersedia',
-              style: AppTextStyles.badge.copyWith(
-                  fontSize: 12, color: AppColors.primaryDeep)),
+          Text(
+            '$count porsi tersedia',
+            style: AppTextStyles.badge.copyWith(
+              fontSize: 12,
+              color: AppColors.primaryDeep,
+            ),
+          ),
         ],
       ),
     );
@@ -303,8 +326,11 @@ class _SearchRow extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'Cari makanan',
               hintStyle: AppTextStyles.body.copyWith(color: AppColors.slate),
-              prefixIcon: const Icon(Icons.search_rounded,
-                  color: AppColors.slate, size: 22),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppColors.slate,
+                size: 22,
+              ),
               filled: true,
               fillColor: AppColors.surface,
               isDense: true,
@@ -315,7 +341,10 @@ class _SearchRow extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.r14),
-                borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
               ),
             ),
           ),
@@ -336,7 +365,9 @@ class _SearchRow extends StatelessWidget {
       backgroundColor: AppColors.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.r28),
+        ),
       ),
       builder: (_) => _FilterSheet(controller: controller),
     );
@@ -366,9 +397,11 @@ class _FilterButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Icon(Icons.tune_rounded,
-                    size: 22,
-                    color: active ? AppColors.surface : AppColors.textPrimary),
+                Icon(
+                  Icons.tune_rounded,
+                  size: 22,
+                  color: active ? AppColors.surface : AppColors.textPrimary,
+                ),
                 if (active)
                   Positioned(
                     top: 7,
@@ -378,10 +411,16 @@ class _FilterButton extends StatelessWidget {
                       height: 16,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(
-                          color: AppColors.primary, shape: BoxShape.circle),
-                      child: Text('$count',
-                          style: AppTextStyles.badge.copyWith(
-                              fontSize: 10, color: AppColors.surface)),
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$count',
+                        style: AppTextStyles.badge.copyWith(
+                          fontSize: 10,
+                          color: AppColors.surface,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -501,15 +540,21 @@ class _FilterSheet extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                        child: Text('Filter', style: AppTextStyles.sectionTitle)),
+                      child: Text('Filter', style: AppTextStyles.sectionTitle),
+                    ),
                     if (controller.sheetFilterCount > 0)
                       TextButton(
                         onPressed: controller.resetSheetFilters,
                         style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primaryDeep),
-                        child: Text('Atur ulang',
-                            style: AppTextStyles.chip.copyWith(
-                                fontSize: 14, color: AppColors.primaryDeep)),
+                          foregroundColor: AppColors.primaryDeep,
+                        ),
+                        child: Text(
+                          'Atur ulang',
+                          style: AppTextStyles.chip.copyWith(
+                            fontSize: 14,
+                            color: AppColors.primaryDeep,
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -575,9 +620,13 @@ class _SheetLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(text,
-          style: AppTextStyles.badge.copyWith(
-              fontSize: 13, color: AppColors.textSecondary)),
+      child: Text(
+        text,
+        style: AppTextStyles.badge.copyWith(
+          fontSize: 13,
+          color: AppColors.textSecondary,
+        ),
+      ),
     );
   }
 }
@@ -597,9 +646,13 @@ class _SectionHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Expanded(child: Text('Tersedia di kampus', style: AppTextStyles.sectionTitle)),
-        Text('$count makanan',
-            style: AppTextStyles.caption.copyWith(fontSize: 13)),
+        Expanded(
+          child: Text('Tersedia di kampus', style: AppTextStyles.sectionTitle),
+        ),
+        Text(
+          '$count makanan',
+          style: AppTextStyles.caption.copyWith(fontSize: 13),
+        ),
       ],
     );
   }
@@ -613,8 +666,9 @@ class _ListingItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pickupPoint =
-        controller.pickupPointRepository.getById(listing.pickupPointId);
+    final pickupPoint = controller.pickupPointRepository.getById(
+      listing.pickupPointId,
+    );
     return FoodListingCard(
       listing: listing,
       pickupPointName: pickupPoint?.name ?? 'Titik pengambilan',
@@ -642,12 +696,17 @@ class _EmptyResults extends StatelessWidget {
         children: [
           Image.asset('assets/images/rasi_empty.png', width: 112, height: 112),
           const SizedBox(height: 16),
-          Text('Belum ada makanan yang cocok',
-              style: AppTextStyles.heading, textAlign: TextAlign.center),
+          Text(
+            'Belum ada makanan yang cocok',
+            style: AppTextStyles.heading,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 6),
-          Text('Coba kata lain atau ubah filter.',
-              style: AppTextStyles.caption.copyWith(fontSize: 13),
-              textAlign: TextAlign.center),
+          Text(
+            'Coba kata lain atau ubah filter.',
+            style: AppTextStyles.caption.copyWith(fontSize: 13),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -670,17 +729,16 @@ class _DonateButton extends StatelessWidget {
         height: 52,
         borderRadius: AppRadius.pill,
         icon: const Icon(Icons.add_rounded, size: 20, color: AppColors.surface),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const ListingFormScreen()),
-        ),
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const ListingFormScreen())),
       ),
     );
   }
 }
 
 String _foodTypeLabel(FoodType type) => switch (type) {
-      FoodType.makananBerat => 'Makanan berat',
-      FoodType.camilan => 'Camilan',
-      FoodType.minuman => 'Minuman',
-      FoodType.lainnya => 'Lainnya',
-    };
+  FoodType.makananBerat => 'Makanan berat',
+  FoodType.camilan => 'Camilan',
+  FoodType.minuman => 'Minuman',
+  FoodType.lainnya => 'Lainnya',
+};

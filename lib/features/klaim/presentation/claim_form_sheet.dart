@@ -5,6 +5,7 @@ import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../../donasi/data/food_listing.dart';
 import '../../donasi/presentation/widgets/food_photo.dart';
@@ -457,7 +458,6 @@ class _Actions extends StatelessWidget {
   }
 
   Future<void> _submit(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final claimRepo = context.read<ClaimRepository>();
 
@@ -468,18 +468,22 @@ class _Actions extends StatelessWidget {
     if (!context.mounted) return;
 
     if (!result.ok) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(result.error ?? 'Gagal mengajukan klaim')),
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
+          content: Text(result.error ?? 'Gagal mengajukan klaim'),
+          tone: AppSnackBarTone.error,
+        ),
       );
       return;
     }
 
-    navigator.pop();
     final claim = result.claim!;
     final isQueued = claim.status == ClaimStatus.antre;
     final queuePos = claimRepo.queuePosition(claim.id);
-    messenger.showSnackBar(
-      SnackBar(
+    AppSnackBar.show(
+      context,
+      AppSnackBar.create(
         content: Text(
           isQueued
               ? 'Kamu masuk antrean ke-${queuePos ?? 1}'
@@ -487,6 +491,7 @@ class _Actions extends StatelessWidget {
         ),
       ),
     );
+    navigator.pop();
     navigator.push(
       MaterialPageRoute(builder: (_) => ClaimDetailScreen(claimId: claim.id)),
     );

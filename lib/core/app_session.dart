@@ -108,7 +108,15 @@ class AppSession extends ChangeNotifier {
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
-      for (final key in [_kUserId, _kName, _kEmail, _kRole, _kRoles, _kAccess, _kRefresh]) {
+      for (final key in [
+        _kUserId,
+        _kName,
+        _kEmail,
+        _kRole,
+        _kRoles,
+        _kAccess,
+        _kRefresh,
+      ]) {
         await prefs.remove(key);
       }
     } catch (e) {
@@ -129,11 +137,11 @@ const bool kShowDemoControls = false;
 
 /// Label shown to users for a backend role.
 String roleLabel(String role) => switch (role) {
-      'DONATUR' => 'Donatur',
-      'RELAWAN' => 'Relawan',
-      'ADMIN' => 'Admin',
-      _ => 'Mahasiswa',
-    };
+  'DONATUR' => 'Donatur',
+  'RELAWAN' => 'Relawan',
+  'ADMIN' => 'Admin',
+  _ => 'Mahasiswa',
+};
 
 /// Development switch: login and register work offline with demo accounts
 /// (see DemoAuthApiService), so the frontend runs without the backend.

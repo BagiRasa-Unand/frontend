@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 /// The four visual states for the countdown screen.
@@ -30,10 +31,8 @@ class CountdownController extends ChangeNotifier {
     this._totalWindow = const Duration(minutes: 30),
     DateTime Function()? nowProvider,
     bool autoStartTimer = true,
-  })  : _deadline = pickupDeadline,
-        _nowProvider = nowProvider ?? DateTime.now {
-
-
+  }) : _deadline = pickupDeadline,
+       _nowProvider = nowProvider ?? DateTime.now {
     if (autoStartTimer) {
       _startTimer();
     }

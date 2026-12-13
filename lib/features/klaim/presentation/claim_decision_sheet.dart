@@ -5,6 +5,7 @@ import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../../donasi/data/food_listing.dart';
 import '../../donasi/data/food_listing_repository.dart';
@@ -77,18 +78,19 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
       ),
     };
 
-    final messenger = ScaffoldMessenger.of(context);
     if (!result.ok) {
       // Keep the sheet open so the user can see what went wrong.
-      messenger.showSnackBar(
-        SnackBar(
+      AppSnackBar.show(
+        context,
+        AppSnackBar.create(
           content: Text(result.error ?? 'Terjadi kesalahan memproses klaim'),
+          tone: AppSnackBarTone.error,
         ),
       );
       return;
     }
+    AppSnackBar.show(context, AppSnackBar.create(content: Text(message)));
     Navigator.of(context).pop();
-    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

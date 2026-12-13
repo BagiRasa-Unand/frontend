@@ -23,8 +23,11 @@ AppNotification? mapClaimEventToNotification(
   }
 
   final resolvedFood = listing ?? foodRepo?.getById(claim.listingId);
-  final resolvedPickup = pickupPoint ??
-      (resolvedFood != null ? pickupRepo?.getById(resolvedFood.pickupPointId) : null);
+  final resolvedPickup =
+      pickupPoint ??
+      (resolvedFood != null
+          ? pickupRepo?.getById(resolvedFood.pickupPointId)
+          : null);
   final currentTime = now ?? DateTime.now();
 
   final foodName = resolvedFood?.name ?? 'Makanan Surplus';
@@ -34,15 +37,18 @@ AppNotification? mapClaimEventToNotification(
       return null;
 
     case ClaimEventType.accepted:
-      final hour = resolvedFood?.expiresAt.hour.toString().padLeft(2, '0') ?? '18';
-      final minute = resolvedFood?.expiresAt.minute.toString().padLeft(2, '0') ?? '00';
+      final hour =
+          resolvedFood?.expiresAt.hour.toString().padLeft(2, '0') ?? '18';
+      final minute =
+          resolvedFood?.expiresAt.minute.toString().padLeft(2, '0') ?? '00';
       final timeStr = '$hour:$minute';
       final unit = resolvedFood?.unit ?? 'porsi';
       return AppNotification(
         id: 'notif-${claim.id}-${event.type.name}-${currentTime.microsecondsSinceEpoch}',
         type: AppNotificationType.claimStatus,
         title: 'Klaim diterima!',
-        body: 'Klaim ${claim.quantity} $unit $foodName diterima. Ambil sebelum $timeStr.',
+        body:
+            'Klaim ${claim.quantity} $unit $foodName diterima. Ambil sebelum $timeStr.',
         createdAt: currentTime,
         isRead: false,
         refId: claim.id,
@@ -51,7 +57,9 @@ AppNotification? mapClaimEventToNotification(
     case ClaimEventType.rejected:
       final reason = claim.rejectReason?.trim();
       final reasonSuffix = (reason != null && reason.isNotEmpty)
-          ? (reason.toLowerCase().startsWith('alasan:') ? ' $reason' : ' Alasan: $reason')
+          ? (reason.toLowerCase().startsWith('alasan:')
+                ? ' $reason'
+                : ' Alasan: $reason')
           : '';
       return AppNotification(
         id: 'notif-${claim.id}-${event.type.name}-${currentTime.microsecondsSinceEpoch}',
@@ -75,7 +83,8 @@ AppNotification? mapClaimEventToNotification(
       );
 
     case ClaimEventType.cancelled:
-      final isUserCancel = claim.cancelReason == null ||
+      final isUserCancel =
+          claim.cancelReason == null ||
           claim.cancelReason == 'Dibatalkan oleh pemohon' ||
           claim.cancelReason == 'Dibatalkan oleh mahasiswa';
       return AppNotification(
@@ -104,18 +113,21 @@ AppNotification? mapClaimEventToNotification(
     case ClaimEventType.reminderDue:
       // TODO(stub): reminders are in-app only and fire only while the app is running; OS-level scheduled notifications are not implemented
       final minutesLeft = resolvedFood != null
-          ? resolvedFood.expiresAt.difference(currentTime).inMinutes.clamp(0, 9999)
+          ? resolvedFood.expiresAt
+                .difference(currentTime)
+                .inMinutes
+                .clamp(0, 9999)
           : 30;
       final pickupName = resolvedPickup?.name ?? 'titik pengambilan';
       return AppNotification(
         id: 'notif-${claim.id}-${event.type.name}-${currentTime.microsecondsSinceEpoch}',
         type: AppNotificationType.reminder,
         title: 'Waktu pengambilan hampir habis',
-        body: '$foodName: sisa $minutesLeft menit untuk mengambil di $pickupName.',
+        body:
+            '$foodName: sisa $minutesLeft menit untuk mengambil di $pickupName.',
         createdAt: currentTime,
         isRead: false,
         refId: claim.id,
       );
   }
 }
-

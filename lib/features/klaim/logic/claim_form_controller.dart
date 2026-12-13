@@ -18,10 +18,7 @@ class ClaimFormController extends ChangeNotifier {
     required this.listing,
     required this.claimRepository,
     int initialQuantity = 1,
-  }) : _quantity = initialQuantity.clamp(
-         1,
-         _computeMaxQuantity(listing),
-       );
+  }) : _quantity = initialQuantity.clamp(1, _computeMaxQuantity(listing));
 
   static int _computeMaxQuantity(FoodListing listing) {
     // Maksimal 2 porsi per klaim agar makanan bisa terbagi merata.

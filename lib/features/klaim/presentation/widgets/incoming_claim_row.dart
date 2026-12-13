@@ -20,8 +20,9 @@ class IncomingClaimRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final waiting = claim.status == ClaimStatus.menunggu;
     final queued = claim.status == ClaimStatus.antre;
-    final initial =
-        claim.claimantName.isNotEmpty ? claim.claimantName[0].toUpperCase() : '?';
+    final initial = claim.claimantName.isNotEmpty
+        ? claim.claimantName[0].toUpperCase()
+        : '?';
     final meta = [
       '${claim.quantity} porsi',
       'diajukan ${_clock(claim.createdAt)}',
@@ -40,24 +41,34 @@ class IncomingClaimRow extends StatelessWidget {
               CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.neutralButton,
-                child: Text(initial,
-                    style: AppTextStyles.chip
-                        .copyWith(fontSize: 14, color: AppColors.textPrimary)),
+                child: Text(
+                  initial,
+                  style: AppTextStyles.chip.copyWith(
+                    fontSize: 14,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(claim.claimantName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.cardTitle
-                            .copyWith(fontSize: 15, fontWeight: FontWeight.w800)),
-                    Text(meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                    Text(
+                      claim.claimantName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.cardTitle.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption.copyWith(fontSize: 13),
+                    ),
                   ],
                 ),
               ),
@@ -78,7 +89,11 @@ class IncomingClaimRow extends StatelessWidget {
                     fillColor: AppColors.dangerSoft,
                     shadowColor: AppColors.dangerSoftShadow,
                     textColor: AppColors.dangerDark,
-                    onTap: () => showClaimDecisionSheet(context, claim, ClaimDecision.reject),
+                    onTap: () => showClaimDecisionSheet(
+                      context,
+                      claim,
+                      ClaimDecision.reject,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -88,7 +103,11 @@ class IncomingClaimRow extends StatelessWidget {
                     height: 42,
                     edge: 3,
                     borderRadius: AppRadius.r12,
-                    onTap: () => showClaimDecisionSheet(context, claim, ClaimDecision.accept),
+                    onTap: () => showClaimDecisionSheet(
+                      context,
+                      claim,
+                      ClaimDecision.accept,
+                    ),
                   ),
                 ),
               ],

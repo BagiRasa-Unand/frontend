@@ -121,23 +121,20 @@ class AuthController extends ChangeNotifier {
   Future<bool> completeLogin(String role) async {
     final pending = _pendingLogin;
     if (pending == null) return false;
-    final ok = await _submit(
-      const {},
-      () async {
-        if (pending.multiAccount &&
-            _pendingEmail != null &&
-            _pendingPassword != null) {
-          return _api.login(
-            email: _pendingEmail!,
-            password: _pendingPassword!,
-            role: role,
-          );
-        }
-        return role == pending.role
-            ? pending
-            : _api.switchRole(role, accessToken: pending.accessToken);
-      },
-    );
+    final ok = await _submit(const {}, () async {
+      if (pending.multiAccount &&
+          _pendingEmail != null &&
+          _pendingPassword != null) {
+        return _api.login(
+          email: _pendingEmail!,
+          password: _pendingPassword!,
+          role: role,
+        );
+      }
+      return role == pending.role
+          ? pending
+          : _api.switchRole(role, accessToken: pending.accessToken);
+    });
     if (ok) {
       _pendingLogin = null;
       _pendingEmail = null;
@@ -183,11 +180,7 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Map<String, String> _identityErrors(
-    String name,
-    String email,
-    String phone,
-  ) {
+  Map<String, String> _identityErrors(String name, String email, String phone) {
     final errors = <String, String>{
       if (name.isEmpty)
         'name': isDonorOnly
@@ -212,8 +205,7 @@ class AuthController extends ChangeNotifier {
             : 'Email sudah terdaftar dengan nomor HP "${existing.phone}". Data tidak boleh diubah.';
       }
       if (_roles.every((r) => existing.roles.contains(r.apiValue))) {
-        errors['email'] =
-            'Email ini sudah terdaftar untuk peran yang dipilih. Silakan masuk.';
+        errors['email'] = 'Email ini sudah terdaftar untuk peran yang dipilih. Silakan masuk.';
       }
     }
     return errors;

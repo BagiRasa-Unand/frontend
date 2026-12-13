@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/app_session.dart';
+import '../core/widgets/app_snack_bar.dart';
 import '../features/auth/data/auth_api_service.dart';
 import '../features/donasi/data/food_listing_repository.dart';
 import '../features/donasi/presentation/listing_detail_screen.dart';
@@ -82,8 +83,7 @@ class NotificationService {
   /// Inisialisasi izin, registrasi FID, dan listener pesan FCM.
   Future<void> init() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-      statusNote.value =
-          'FID & Push Notification Modul 3 hanya berjalan di Android (HP/Emulator).';
+      statusNote.value = 'FID & Push Notification Modul 3 hanya berjalan di Android (HP/Emulator).';
       debugPrint('ℹ️ ${statusNote.value}');
       return;
     }
@@ -123,8 +123,9 @@ class NotificationService {
 
   void _listenMessages() {
     _foregroundSubscription?.cancel();
-    _foregroundSubscription =
-        FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    _foregroundSubscription = FirebaseMessaging.onMessage.listen((
+      RemoteMessage message,
+    ) {
       debugPrint('Pesan foreground: ${message.messageId}');
       debugPrint('Data pesan: ${message.data}');
       _saveToInAppNotifications(message);
@@ -132,8 +133,9 @@ class NotificationService {
     });
 
     _openedAppSubscription?.cancel();
-    _openedAppSubscription =
-        FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageTap);
+    _openedAppSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
+      _handleMessageTap,
+    );
   }
 
   Future<void> _captureInitialMessage() async {
@@ -158,20 +160,21 @@ class NotificationService {
 
     final typeRaw = message.data['type']?.toString() ?? '';
     final appType = switch (typeRaw) {
-      'NEW_DONATION' || 'detail' || 'new_listing' =>
-        AppNotificationType.newListing,
+      'NEW_DONATION' ||
+      'detail' ||
+      'new_listing' => AppNotificationType.newListing,
       'PICKUP_REMINDER_30M' || 'reminder' => AppNotificationType.reminder,
       _ => AppNotificationType.claimStatus,
     };
 
-    final refId = message.data['donationId']?.toString() ??
+    final refId =
+        message.data['donationId']?.toString() ??
         message.data['claimId']?.toString() ??
         message.data['itemId']?.toString();
 
     repo.add(
       AppNotification(
-        id: message.messageId ??
-            'fcm-${DateTime.now().microsecondsSinceEpoch}',
+        id: message.messageId ?? 'fcm-${DateTime.now().microsecondsSinceEpoch}',
         type: appType,
         title: message.notification?.title ?? 'Notifikasi BagiRasa',
         body: message.notification?.body ?? '',
@@ -191,8 +194,9 @@ class NotificationService {
     final text = (body != null && body.isNotEmpty) ? '$title — $body' : title;
     final hasTarget = _extractTarget(message) != null;
 
-    ScaffoldMessenger.of(overlayContext).showSnackBar(
-      SnackBar(
+    AppSnackBar.show(
+      overlayContext,
+      AppSnackBar.create(
         content: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
         duration: const Duration(seconds: 6),
         action: !hasTarget
@@ -208,12 +212,11 @@ class NotificationService {
   ({String kind, String id})? _extractTarget(RemoteMessage message) {
     final type = message.data['type']?.toString();
     final donationId =
-        message.data['donationId']?.toString() ?? message.data['itemId']?.toString();
+        message.data['donationId']?.toString() ??
+        message.data['itemId']?.toString();
     final claimId = message.data['claimId']?.toString();
 
-    if ((type == 'NEW_DONATION' ||
-            type == 'new_listing' ||
-            type == 'detail') &&
+    if ((type == 'NEW_DONATION' || type == 'new_listing' || type == 'detail') &&
         donationId != null &&
         donationId.isNotEmpty) {
       return (kind: 'donation', id: donationId);
@@ -286,8 +289,9 @@ class NotificationService {
   void _showNotFoundToast(String message) {
     final overlayContext = navigatorKey.currentState?.overlay?.context;
     if (overlayContext == null) return;
-    ScaffoldMessenger.of(overlayContext).showSnackBar(
-      SnackBar(content: Text(message)),
+    AppSnackBar.show(
+      overlayContext,
+      AppSnackBar.create(content: Text(message), tone: AppSnackBarTone.error),
     );
   }
 

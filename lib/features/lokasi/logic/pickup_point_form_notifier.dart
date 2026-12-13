@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../data/pickup_point.dart';
 import '../data/pickup_point_repository.dart';
 
 /// Notifier that manages form state and validation for creating or editing
 /// a [PickupPoint].
 class PickupPointFormNotifier extends ChangeNotifier {
-  PickupPointFormNotifier({
-    this.point,
-  }) {
+  PickupPointFormNotifier({this.point}) {
     if (point != null) {
       _name = point!.name;
       _address = point!.address;
@@ -194,8 +193,9 @@ class PickupPointFormNotifier extends ChangeNotifier {
   // ── Persistence ───────────────────────────────────────────────────────────
 
   PickupPoint save(PickupPointRepository repo) {
-    final status =
-        _autoActivate ? PickupPointStatus.aktif : PickupPointStatus.nonAktif;
+    final status = _autoActivate
+        ? PickupPointStatus.aktif
+        : PickupPointStatus.nonAktif;
 
     if (isEdit) {
       final updated = point!.copyWith(

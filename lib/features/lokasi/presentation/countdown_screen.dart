@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../logic/countdown_controller.dart';
 import 'route_screen.dart';
@@ -95,14 +96,14 @@ class _CountdownBody extends StatelessWidget {
         onRoute: screen.pickupPointId == null
             ? null
             : () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => RouteScreen(
-                      pickupPointId: screen.pickupPointId!,
-                      pickupDeadline: screen.pickupDeadline,
-                      listingName: screen.listingName,
-                    ),
+                MaterialPageRoute(
+                  builder: (_) => RouteScreen(
+                    pickupPointId: screen.pickupPointId!,
+                    pickupDeadline: screen.pickupDeadline,
+                    listingName: screen.listingName,
                   ),
                 ),
+              ),
         onBack: () => Navigator.of(context).pop(),
       ),
     );
@@ -138,15 +139,20 @@ class _TopBar extends StatelessWidget {
                   child: const SizedBox(
                     width: 44,
                     height: 44,
-                    child: Icon(Icons.arrow_back_rounded,
-                        size: 22, color: AppColors.textPrimary),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 22,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          Text('Waktu pengambilan',
-              style: AppTextStyles.heading.copyWith(fontSize: 17)),
+          Text(
+            'Waktu pengambilan',
+            style: AppTextStyles.heading.copyWith(fontSize: 17),
+          ),
         ],
       ),
     );
@@ -189,11 +195,11 @@ class _DemoLevels extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 
 Color _levelColor(CountdownLevel level) => switch (level) {
-      CountdownLevel.normal => AppColors.primary,
-      CountdownLevel.warning => AppColors.amber,
-      CountdownLevel.critical => AppColors.danger,
-      CountdownLevel.expired => AppColors.slate,
-    };
+  CountdownLevel.normal => AppColors.primary,
+  CountdownLevel.warning => AppColors.amber,
+  CountdownLevel.critical => AppColors.danger,
+  CountdownLevel.expired => AppColors.slate,
+};
 
 class _RingTimer extends StatelessWidget {
   const _RingTimer({required this.controller});
@@ -224,9 +230,10 @@ class _RingTimer extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                    color: AppColors.border,
-                    blurRadius: 0,
-                    offset: Offset(0, 6)),
+                  color: AppColors.border,
+                  blurRadius: 0,
+                  offset: Offset(0, 6),
+                ),
               ],
             ),
           ),
@@ -262,7 +269,9 @@ class _RingTimer extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                level == CountdownLevel.expired ? 'berakhir $clock' : 'sampai $clock',
+                level == CountdownLevel.expired
+                    ? 'berakhir $clock'
+                    : 'sampai $clock',
                 style: AppTextStyles.caption.copyWith(fontSize: 14),
               ),
             ],
@@ -322,14 +331,26 @@ class _StatusLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground, icon) = switch (level) {
-      CountdownLevel.normal =>
-        (AppColors.primarySoft, AppColors.primaryDeep, Icons.check_circle_rounded),
-      CountdownLevel.warning =>
-        (AppColors.amberSoft, AppColors.amberDark, Icons.directions_walk_rounded),
-      CountdownLevel.critical =>
-        (AppColors.dangerSoft, AppColors.dangerDark, Icons.priority_high_rounded),
-      CountdownLevel.expired =>
-        (AppColors.neutralButton, AppColors.textSecondary, Icons.timer_off_rounded),
+      CountdownLevel.normal => (
+        AppColors.primarySoft,
+        AppColors.primaryDeep,
+        Icons.check_circle_rounded,
+      ),
+      CountdownLevel.warning => (
+        AppColors.amberSoft,
+        AppColors.amberDark,
+        Icons.directions_walk_rounded,
+      ),
+      CountdownLevel.critical => (
+        AppColors.dangerSoft,
+        AppColors.dangerDark,
+        Icons.priority_high_rounded,
+      ),
+      CountdownLevel.expired => (
+        AppColors.neutralButton,
+        AppColors.textSecondary,
+        Icons.timer_off_rounded,
+      ),
     };
 
     return Center(
@@ -345,10 +366,14 @@ class _StatusLine extends StatelessWidget {
             Icon(icon, size: 16, color: foreground),
             const SizedBox(width: 6),
             Flexible(
-              child: Text(message,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.badge
-                      .copyWith(fontSize: 13, color: foreground)),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.badge.copyWith(
+                  fontSize: 13,
+                  color: foreground,
+                ),
+              ),
             ),
           ],
         ),
@@ -381,8 +406,10 @@ class _CodeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tunjukkan ke petugas',
-                    style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                Text(
+                  'Tunjukkan ke petugas',
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   code,
@@ -405,15 +432,21 @@ class _CodeCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.r12),
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: code));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Kode klaim disalin')),
+                  AppSnackBar.show(
+                    context,
+                    AppSnackBar.create(
+                      content: const Text('Kode klaim disalin'),
+                    ),
                   );
                 },
                 child: const SizedBox(
                   width: 44,
                   height: 44,
-                  child: Icon(Icons.copy_rounded,
-                      size: 20, color: AppColors.textPrimary),
+                  child: Icon(
+                    Icons.copy_rounded,
+                    size: 20,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
@@ -445,19 +478,26 @@ class _PickupCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _Row(icon: Icons.restaurant_rounded, label: 'Makanan', value: listingName),
+          _Row(
+            icon: Icons.restaurant_rounded,
+            label: 'Makanan',
+            value: listingName,
+          ),
           if (merchantName != null && merchantName!.isNotEmpty) ...[
             const _Divider(),
             _Row(
-                icon: Icons.storefront_rounded,
-                label: 'Donatur',
-                value: merchantName!),
+              icon: Icons.storefront_rounded,
+              label: 'Donatur',
+              value: merchantName!,
+            ),
           ],
           const _Divider(),
           _Row(
             icon: Icons.location_on_rounded,
             label: 'Ambil di',
-            value: pickupPointName.isEmpty ? 'Titik pengambilan' : pickupPointName,
+            value: pickupPointName.isEmpty
+                ? 'Titik pengambilan'
+                : pickupPointName,
           ),
         ],
       ),
@@ -491,11 +531,15 @@ class _Row extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label, style: AppTextStyles.caption),
-              Text(value,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.cardTitle
-                      .copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.cardTitle.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),
@@ -548,8 +592,11 @@ class _ActionBar extends StatelessWidget {
                   label: 'Lihat rute',
                   height: 54,
                   borderRadius: AppRadius.r14,
-                  icon: const Icon(Icons.directions_walk_rounded,
-                      size: 20, color: AppColors.surface),
+                  icon: const Icon(
+                    Icons.directions_walk_rounded,
+                    size: 20,
+                    color: AppColors.surface,
+                  ),
                   onTap: onRoute,
                 )
               : ChunkyButton(

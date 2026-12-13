@@ -27,14 +27,17 @@ class DonationHistoryController extends ChangeNotifier {
   DonationHistoryFilter get filter => _filter;
   DonorStats get stats => repository.statsFor(kCurrentUserId);
 
-  List<FoodListing> get listings => repository
-      .getByDonor(kCurrentUserId)
-      .where((listing) => _matches(listing, _filter))
-      .toList()
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<FoodListing> get listings =>
+      repository
+          .getByDonor(kCurrentUserId)
+          .where((listing) => _matches(listing, _filter))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  int countFor(DonationHistoryFilter value) =>
-      repository.getByDonor(kCurrentUserId).where((l) => _matches(l, value)).length;
+  int countFor(DonationHistoryFilter value) => repository
+      .getByDonor(kCurrentUserId)
+      .where((l) => _matches(l, value))
+      .length;
 
   bool _matches(FoodListing listing, DonationHistoryFilter value) {
     final status = listing.statusAt(_now);
@@ -42,7 +45,8 @@ class DonationHistoryController extends ChangeNotifier {
       DonationHistoryFilter.semua => true,
       DonationHistoryFilter.tersedia =>
         status == ListingStatus.tersedia || status == ListingStatus.segeraHabis,
-      DonationHistoryFilter.habisDiklaim => status == ListingStatus.habisDiklaim,
+      DonationHistoryFilter.habisDiklaim =>
+        status == ListingStatus.habisDiklaim,
       DonationHistoryFilter.kadaluarsa => status == ListingStatus.kadaluarsa,
     };
   }

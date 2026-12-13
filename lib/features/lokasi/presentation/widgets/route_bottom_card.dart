@@ -33,9 +33,15 @@ class RouteBottomCard extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.r28),
+        ),
         boxShadow: [
-          BoxShadow(color: AppColors.sheetShadow, blurRadius: 24, offset: Offset(0, -6)),
+          BoxShadow(
+            color: AppColors.sheetShadow,
+            blurRadius: 24,
+            offset: Offset(0, -6),
+          ),
         ],
       ),
       child: SafeArea(
@@ -106,11 +112,15 @@ class RouteBottomCard extends StatelessWidget {
                   width: 26,
                   height: 26,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2.5, color: AppColors.primary),
+                    strokeWidth: 2.5,
+                    color: AppColors.primary,
+                  ),
                 ),
                 const SizedBox(height: 10),
-                Text('Menghitung rute...',
-                    style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                Text(
+                  'Menghitung rute...',
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
+                ),
               ],
             ),
           ),
@@ -120,10 +130,7 @@ class RouteBottomCard extends StatelessWidget {
         return [
           _Eta(controller: controller),
           const SizedBox(height: 16),
-          _ModeSwitch(
-            mode: controller.mode,
-            onChanged: controller.toggleMode,
-          ),
+          _ModeSwitch(mode: controller.mode, onChanged: controller.toggleMode),
           const SizedBox(height: 16),
           following
               ? ChunkyButton(
@@ -133,16 +140,22 @@ class RouteBottomCard extends StatelessWidget {
                   fillColor: AppColors.dangerSoft,
                   shadowColor: AppColors.dangerSoftShadow,
                   textColor: AppColors.dangerDark,
-                  icon: const Icon(Icons.stop_rounded,
-                      size: 20, color: AppColors.dangerDark),
+                  icon: const Icon(
+                    Icons.stop_rounded,
+                    size: 20,
+                    color: AppColors.dangerDark,
+                  ),
                   onTap: controller.stopFollowing,
                 )
               : ChunkyButton(
                   label: 'Mulai',
                   height: 54,
                   borderRadius: AppRadius.r14,
-                  icon: const Icon(Icons.navigation_rounded,
-                      size: 20, color: AppColors.surface),
+                  icon: const Icon(
+                    Icons.navigation_rounded,
+                    size: 20,
+                    color: AppColors.surface,
+                  ),
                   onTap: controller.startFollowing,
                 ),
         ];
@@ -170,16 +183,20 @@ class _Destination extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.sectionTitle),
+              Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.sectionTitle,
+              ),
               if (subtitle != null && subtitle!.isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Text(subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(fontSize: 13)),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(fontSize: 13),
+                ),
               ],
             ],
           ),
@@ -205,10 +222,19 @@ class _CountdownPill extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final (background, foreground) = switch (controller.level) {
-          CountdownLevel.normal => (AppColors.primarySoft, AppColors.primaryDeep),
+          CountdownLevel.normal => (
+            AppColors.primarySoft,
+            AppColors.primaryDeep,
+          ),
           CountdownLevel.warning => (AppColors.amberSoft, AppColors.amberDark),
-          CountdownLevel.critical => (AppColors.dangerSoft, AppColors.dangerDark),
-          CountdownLevel.expired => (AppColors.neutralButton, AppColors.textSecondary),
+          CountdownLevel.critical => (
+            AppColors.dangerSoft,
+            AppColors.dangerDark,
+          ),
+          CountdownLevel.expired => (
+            AppColors.neutralButton,
+            AppColors.textSecondary,
+          ),
         };
         final d = controller.remaining;
         final m = (d.inMinutes % 60).toString().padLeft(2, '0');
@@ -264,17 +290,24 @@ class _Eta extends StatelessWidget {
           child: Text(
             _distance(controller.remainingDistanceMeters),
             style: AppTextStyles.body.copyWith(
-                fontSize: 16, color: AppColors.textSecondary),
+              fontSize: 16,
+              color: AppColors.textSecondary,
+            ),
           ),
         ),
         const Spacer(),
         if (controller.hasArrived)
-          _Tag(text: 'Sudah sampai', color: AppColors.primaryDeep, background: AppColors.primarySoft)
+          _Tag(
+            text: 'Sudah sampai',
+            color: AppColors.primaryDeep,
+            background: AppColors.primarySoft,
+          )
         else if (isEstimate)
           const _Tag(
-              text: 'Perkiraan garis lurus',
-              color: AppColors.textSecondary,
-              background: AppColors.neutralButton),
+            text: 'Perkiraan garis lurus',
+            color: AppColors.textSecondary,
+            background: AppColors.neutralButton,
+          ),
       ],
     );
   }
@@ -295,7 +328,11 @@ class _Eta extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag({required this.text, required this.color, required this.background});
+  const _Tag({
+    required this.text,
+    required this.color,
+    required this.background,
+  });
 
   final String text;
   final Color color;
@@ -333,7 +370,11 @@ class _ModeSwitch extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _segment(TravelMode.walking, 'Jalan kaki', Icons.directions_walk_rounded),
+          _segment(
+            TravelMode.walking,
+            'Jalan kaki',
+            Icons.directions_walk_rounded,
+          ),
           const SizedBox(width: 4),
           _segment(TravelMode.motor, 'Motor', Icons.two_wheeler_rounded),
         ],
@@ -356,22 +397,31 @@ class _ModeSwitch extends StatelessWidget {
             boxShadow: selected
                 ? const [
                     BoxShadow(
-                        color: AppColors.border, blurRadius: 0, offset: Offset(0, 2)),
+                      color: AppColors.border,
+                      blurRadius: 0,
+                      offset: Offset(0, 2),
+                    ),
                   ]
                 : null,
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon,
-                  size: 18,
-                  color: selected ? AppColors.textPrimary : AppColors.textSecondary),
+              Icon(
+                icon,
+                size: 18,
+                color: selected
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
+              ),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: AppTextStyles.chip.copyWith(
                   fontSize: 14,
-                  color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
                 ),
               ),
             ],
@@ -401,8 +451,10 @@ class _Notice extends StatelessWidget {
           Icon(icon, size: 20, color: AppColors.textSecondary),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text,
-                style: AppTextStyles.caption.copyWith(fontSize: 13, height: 1.4)),
+            child: Text(
+              text,
+              style: AppTextStyles.caption.copyWith(fontSize: 13, height: 1.4),
+            ),
           ),
         ],
       ),

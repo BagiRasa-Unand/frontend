@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../data/pickup_point.dart';
 import '../data/pickup_point_repository.dart';
@@ -13,7 +14,6 @@ Future<void> showDeletePickupPointSheet(
   BuildContext context,
   PickupPoint point,
 ) async {
-  final messenger = ScaffoldMessenger.of(context);
   final repo = context.read<PickupPointRepository>();
 
   final confirmed = await showModalBottomSheet<bool>(
@@ -24,12 +24,12 @@ Future<void> showDeletePickupPointSheet(
     builder: (_) => _DeleteSheet(point: point),
   );
 
-  if (confirmed == true) {
-    repo.delete(point.id);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Titik pengambilan dihapus')),
-    );
-  }
+  if (confirmed != true || !context.mounted) return;
+  repo.delete(point.id);
+  AppSnackBar.show(
+    context,
+    AppSnackBar.create(content: const Text('Titik pengambilan dihapus')),
+  );
 }
 
 /// Mascot, one question, the point's name, an optional warning, two actions.
@@ -48,7 +48,9 @@ class _DeleteSheet extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 480),
         decoration: const BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.r28),
+          ),
         ),
         child: SafeArea(
           top: false,
@@ -78,21 +80,28 @@ class _DeleteSheet extends StatelessWidget {
                       color: AppColors.dangerSoft,
                       shape: BoxShape.circle,
                     ),
-                    child: Image.asset('assets/images/rasi_worried.png',
-                        fit: BoxFit.contain),
+                    child: Image.asset(
+                      'assets/images/rasi_worried.png',
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text('Hapus titik ini?',
-                    textAlign: TextAlign.center, style: AppTextStyles.heroTitle),
+                Text(
+                  'Hapus titik ini?',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.heroTitle,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   point.name,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.cardTitle
-                      .copyWith(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(
@@ -100,7 +109,10 @@ class _DeleteSheet extends StatelessWidget {
                   'Tindakan ini tidak bisa dibatalkan.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.body.copyWith(
-                      fontSize: 15, height: 1.5, color: AppColors.textSecondary),
+                    fontSize: 15,
+                    height: 1.5,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 if (activeCount > 0) ...[
                   const SizedBox(height: 16),
@@ -113,15 +125,21 @@ class _DeleteSheet extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.warning_amber_rounded,
-                            size: 18, color: AppColors.amberDark),
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          size: 18,
+                          color: AppColors.amberDark,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'Masih ada $activeCount donasi aktif di titik ini. '
                             'Mahasiswa yang sudah klaim mungkin sedang menuju ke sini.',
                             style: AppTextStyles.caption.copyWith(
-                                fontSize: 13, height: 1.45, color: AppColors.amberDark),
+                              fontSize: 13,
+                              height: 1.45,
+                              color: AppColors.amberDark,
+                            ),
                           ),
                         ),
                       ],
@@ -143,9 +161,13 @@ class _DeleteSheet extends StatelessWidget {
                     foregroundColor: AppColors.textSecondary,
                     minimumSize: const Size.fromHeight(44),
                   ),
-                  child: Text('Batal',
-                      style: AppTextStyles.button
-                          .copyWith(fontSize: 15, color: AppColors.textSecondary)),
+                  child: Text(
+                    'Batal',
+                    style: AppTextStyles.button.copyWith(
+                      fontSize: 15,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ),
               ],
             ),

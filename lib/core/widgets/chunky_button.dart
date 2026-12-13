@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
@@ -73,7 +74,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
     if (widget.fillColor != null) return widget.fillColor!;
     return switch (widget.variant) {
       ChunkyButtonVariant.primary => AppColors.primary,
-      ChunkyButtonVariant.danger  => AppColors.danger,
+      ChunkyButtonVariant.danger => AppColors.danger,
       ChunkyButtonVariant.neutral => AppColors.neutralButton,
     };
   }
@@ -83,7 +84,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
     if (widget.shadowColor != null) return widget.shadowColor!;
     return switch (widget.variant) {
       ChunkyButtonVariant.primary => AppColors.primaryDark,
-      ChunkyButtonVariant.danger  => AppColors.dangerDark,
+      ChunkyButtonVariant.danger => AppColors.dangerDark,
       ChunkyButtonVariant.neutral => AppColors.border,
     };
   }
@@ -93,15 +94,15 @@ class _ChunkyButtonState extends State<ChunkyButton> {
     if (widget.textColor != null) return widget.textColor!;
     return switch (widget.variant) {
       ChunkyButtonVariant.neutral => AppColors.textPrimary,
-      _                           => AppColors.surface,
+      _ => AppColors.surface,
     };
   }
 
   // ── gesture handlers ─────────────────────────────────────────────────────
 
   void _onTapDown(TapDownDetails _) => setState(() => _pressed = true);
-  void _onTapUp(TapUpDetails _)     => setState(() => _pressed = false);
-  void _onTapCancel()               => setState(() => _pressed = false);
+  void _onTapUp(TapUpDetails _) => setState(() => _pressed = false);
+  void _onTapCancel() => setState(() => _pressed = false);
 
   @override
   Widget build(BuildContext context) {
@@ -144,7 +145,8 @@ class _ChunkyButtonState extends State<ChunkyButton> {
               widget.label,
               style: AppTextStyles.button.copyWith(
                 color: _labelColor,
-                letterSpacing: widget.letterSpacing ?? AppTextStyles.button.letterSpacing,
+                letterSpacing:
+                    widget.letterSpacing ?? AppTextStyles.button.letterSpacing,
               ),
             ),
           ],

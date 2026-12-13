@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import 'core/app_session.dart';
 import 'core/server_sync.dart';
 import 'core/theme/app_theme.dart';
@@ -19,14 +20,16 @@ import 'features/notifikasi/data/notification_repository.dart';
 /// Kunci navigator global agar NotificationService dapat membuka layar
 /// ketika notifikasi ditekan saat aplikasi di background maupun terminated.
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-final NotificationService notificationService = NotificationService(navigatorKey);
+final NotificationService notificationService = NotificationService(
+  navigatorKey,
+);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  debugPrint(
+    '✅ Firebase terhubung ke project: ${Firebase.app().options.projectId}',
   );
-  debugPrint('✅ Firebase terhubung ke project: ${Firebase.app().options.projectId}');
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   // Restore the saved login first, so repositories created below already
   // send the user's token on their first requests.

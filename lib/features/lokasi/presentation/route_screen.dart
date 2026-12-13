@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../data/location_platform.dart';
 import '../data/pickup_point.dart';
@@ -70,8 +71,12 @@ class _RouteViewState extends State<_RouteView> {
       pickupDeadline: widget.screen.pickupDeadline,
       onArrived: () {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Kamu sudah sampai di titik pengambilan')),
+        AppSnackBar.show(
+          context,
+          AppSnackBar.create(
+            content: const Text('Kamu sudah sampai di titik pengambilan'),
+            tone: AppSnackBarTone.info,
+          ),
         );
       },
     );
@@ -137,41 +142,46 @@ class _RouteViewState extends State<_RouteView> {
                 ),
                 children: [
                   TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.bagirasa.unand',
                   ),
                   if (route != null && route.points.isNotEmpty)
-                    PolylineLayer(polylines: [
-                      Polyline(
-                        points: route.points,
-                        strokeWidth: isEstimate ? 7 : 10,
-                        color: AppColors.surface,
-                      ),
-                      Polyline(
-                        points: route.points,
-                        strokeWidth: isEstimate ? 4 : 6,
-                        color: AppColors.primary,
-                        pattern: isEstimate
-                            ? StrokePattern.dashed(segments: const [10, 8])
-                            : const StrokePattern.solid(),
-                      ),
-                    ]),
-                  MarkerLayer(markers: [
-                    Marker(
-                      point: _destination,
-                      width: 48,
-                      height: 56,
-                      alignment: Alignment.topCenter,
-                      child: const _DestinationPin(),
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: route.points,
+                          strokeWidth: isEstimate ? 7 : 10,
+                          color: AppColors.surface,
+                        ),
+                        Polyline(
+                          points: route.points,
+                          strokeWidth: isEstimate ? 4 : 6,
+                          color: AppColors.primary,
+                          pattern: isEstimate
+                              ? StrokePattern.dashed(segments: const [10, 8])
+                              : const StrokePattern.solid(),
+                        ),
+                      ],
                     ),
-                    if (position != null)
+                  MarkerLayer(
+                    markers: [
                       Marker(
-                        point: position,
-                        width: 160,
-                        height: 95,
-                        child: const MapUserLocationMarker(),
+                        point: _destination,
+                        width: 48,
+                        height: 56,
+                        alignment: Alignment.topCenter,
+                        child: const _DestinationPin(),
                       ),
-                  ]),
+                      if (position != null)
+                        Marker(
+                          point: position,
+                          width: 160,
+                          height: 95,
+                          child: const MapUserLocationMarker(),
+                        ),
+                    ],
+                  ),
                 ],
               ),
               SafeArea(
@@ -265,11 +275,17 @@ class _DestinationPin extends StatelessWidget {
             border: Border.all(color: AppColors.surface, width: 3),
             boxShadow: const [
               BoxShadow(
-                  color: AppColors.pinShadow, blurRadius: 6, offset: Offset(0, 3)),
+                color: AppColors.pinShadow,
+                blurRadius: 6,
+                offset: Offset(0, 3),
+              ),
             ],
           ),
-          child: const Icon(Icons.storefront_rounded,
-              size: 20, color: AppColors.surface),
+          child: const Icon(
+            Icons.storefront_rounded,
+            size: 20,
+            color: AppColors.surface,
+          ),
         ),
         Container(
           width: 4,
@@ -305,14 +321,23 @@ class _PointNotFound extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              Image.asset('assets/images/rasi_empty.png', width: 112, height: 112),
+              Image.asset(
+                'assets/images/rasi_empty.png',
+                width: 112,
+                height: 112,
+              ),
               const SizedBox(height: 16),
-              Text('Titik pengambilan tidak ditemukan',
-                  style: AppTextStyles.sectionTitle, textAlign: TextAlign.center),
+              Text(
+                'Titik pengambilan tidak ditemukan',
+                style: AppTextStyles.sectionTitle,
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 6),
-              Text('Titik ini mungkin sudah dihapus oleh donatur.',
-                  style: AppTextStyles.caption.copyWith(fontSize: 13),
-                  textAlign: TextAlign.center),
+              Text(
+                'Titik ini mungkin sudah dihapus oleh donatur.',
+                style: AppTextStyles.caption.copyWith(fontSize: 13),
+                textAlign: TextAlign.center,
+              ),
               const Spacer(),
               ChunkyButton(
                 label: 'Kembali',

@@ -8,6 +8,7 @@ import '../../../core/app_session.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_snack_bar.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../../donasi/data/food_listing.dart';
 import '../../donasi/data/food_listing_repository.dart';
@@ -364,13 +365,19 @@ class _ClaimCodeCard extends StatelessWidget {
       return _Card(
         child: Row(
           children: [
-            const Icon(Icons.hourglass_empty_rounded,
-                size: 20, color: AppColors.textSecondary),
+            const Icon(
+              Icons.hourglass_empty_rounded,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Kode klaim muncul setelah klaimmu tersimpan di server.',
-                style: AppTextStyles.caption.copyWith(fontSize: 13, height: 1.4),
+                style: AppTextStyles.caption.copyWith(
+                  fontSize: 13,
+                  height: 1.4,
+                ),
               ),
             ),
           ],
@@ -409,8 +416,11 @@ class _ClaimCodeCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.r12),
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: code));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Kode klaim disalin')),
+                  AppSnackBar.show(
+                    context,
+                    AppSnackBar.create(
+                      content: const Text('Kode klaim disalin'),
+                    ),
                   );
                 },
                 child: const SizedBox(

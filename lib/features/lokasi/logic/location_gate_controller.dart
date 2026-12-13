@@ -1,13 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:latlong2/latlong.dart';
+
 import '../data/location_service.dart';
 
 /// Presentation gate states corresponding to device location status.
-enum LocationGateState {
-  permissionNeeded,
-  permissionDeniedForever,
-  gpsOff,
-}
+enum LocationGateState { permissionNeeded, permissionDeniedForever, gpsOff }
 
 /// Pure function mapping [LocationStatus] to [LocationGateState].
 LocationGateState gateStateFor(LocationStatus status) {
@@ -26,7 +23,8 @@ LocationGateState gateStateFor(LocationStatus status) {
 ///
 /// Implements [WidgetsBindingObserver] to observe app lifecycle transitions and
 /// automatically re-evaluates location/GPS readiness when returning from device settings.
-class LocationGateController extends ChangeNotifier with WidgetsBindingObserver {
+class LocationGateController extends ChangeNotifier
+    with WidgetsBindingObserver {
   LocationGateController({
     required this.service,
     this.onResolved,

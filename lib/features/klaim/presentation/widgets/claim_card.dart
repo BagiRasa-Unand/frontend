@@ -44,7 +44,9 @@ class ClaimCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.r20),
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ClaimDetailScreen(claimId: claim.id)),
+            MaterialPageRoute(
+              builder: (_) => ClaimDetailScreen(claimId: claim.id),
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -69,43 +71,44 @@ class ClaimCard extends StatelessWidget {
   List<Widget> _footer(BuildContext context) {
     final Widget? line = switch (claim.status) {
       ClaimStatus.diterima when !isHistory => _PickupLine(
-          deadline: listing.expiresAt,
-          now: now,
-          onOpen: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => CountdownScreen(
-                pickupDeadline: listing.expiresAt,
-                listingName: listing.name,
-                pickupPointName: pickupPoint?.name ?? '',
-                pickupPointId: pickupPoint?.id,
-                merchantName: listing.donorName,
-                orderCode: claim.code,
-              ),
+        deadline: listing.expiresAt,
+        now: now,
+        onOpen: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CountdownScreen(
+              pickupDeadline: listing.expiresAt,
+              listingName: listing.name,
+              pickupPointName: pickupPoint?.name ?? '',
+              pickupPointId: pickupPoint?.id,
+              merchantName: listing.donorName,
+              orderCode: claim.code,
             ),
           ),
         ),
+      ),
       ClaimStatus.menunggu => _InfoLine(
-          icon: Icons.hourglass_empty_rounded,
-          text: 'Menunggu persetujuan donatur',
-          onCancel: onCancel,
-        ),
+        icon: Icons.hourglass_empty_rounded,
+        text: 'Menunggu persetujuan donatur',
+        onCancel: onCancel,
+      ),
       ClaimStatus.antre => _InfoLine(
-          icon: Icons.people_outline_rounded,
-          text: 'Antrean ke-${queuePosition ?? 1} · diajukan otomatis jika ada sisa',
-          onCancel: onCancel,
-        ),
+        icon: Icons.people_outline_rounded,
+        text:
+            'Antrean ke-${queuePosition ?? 1} · diajukan otomatis jika ada sisa',
+        onCancel: onCancel,
+      ),
       ClaimStatus.ditolak when isHistory => _InfoLine(
-          icon: Icons.info_outline_rounded,
-          text: claim.rejectReason != null
-              ? 'Alasan: ${claim.rejectReason}'
-              : 'Ditolak oleh donatur',
-        ),
+        icon: Icons.info_outline_rounded,
+        text: claim.rejectReason != null
+            ? 'Alasan: ${claim.rejectReason}'
+            : 'Ditolak oleh donatur',
+      ),
       ClaimStatus.dibatalkan when isHistory => _InfoLine(
-          icon: Icons.info_outline_rounded,
-          text: claim.cancelReason != null
-              ? 'Alasan: ${claim.cancelReason}'
-              : 'Klaim dibatalkan',
-        ),
+        icon: Icons.info_outline_rounded,
+        text: claim.cancelReason != null
+            ? 'Alasan: ${claim.cancelReason}'
+            : 'Klaim dibatalkan',
+      ),
       _ => null,
     };
     return line == null ? const [] : [const SizedBox(height: 10), line];
@@ -116,8 +119,22 @@ class ClaimCard extends StatelessWidget {
     bool sameDay(DateTime a, DateTime b) =>
         a.year == b.year && a.month == b.month && a.day == b.day;
     if (sameDay(date, now)) return 'Hari ini, $time';
-    if (sameDay(date, now.subtract(const Duration(days: 1)))) return 'Kemarin, $time';
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    if (sameDay(date, now.subtract(const Duration(days: 1))))
+      return 'Kemarin, $time';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
     return '${date.day} ${months[date.month - 1]}, $time';
   }
 
@@ -142,7 +159,8 @@ class _Header extends StatelessWidget {
     final path = listing.photoPath;
     final details = [
       '${claim.quantity} ${listing.unit}',
-      if (pickupPointName != null && pickupPointName!.isNotEmpty) pickupPointName!,
+      if (pickupPointName != null && pickupPointName!.isNotEmpty)
+        pickupPointName!,
     ].join(' · ');
 
     return Row(
@@ -156,7 +174,11 @@ class _Header extends StatelessWidget {
                 ? buildFoodPhoto(path)
                 : const ColoredBox(
                     color: AppColors.neutralButton,
-                    child: Icon(Icons.restaurant_rounded, size: 26, color: AppColors.slate),
+                    child: Icon(
+                      Icons.restaurant_rounded,
+                      size: 26,
+                      color: AppColors.slate,
+                    ),
                   ),
           ),
         ),
@@ -171,8 +193,11 @@ class _Header extends StatelessWidget {
                 listing.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.cardTitle
-                    .copyWith(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.2),
+                style: AppTextStyles.cardTitle.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                ),
               ),
               Text(
                 subtitle ?? details,
@@ -191,7 +216,11 @@ class _Header extends StatelessWidget {
 
 /// Accepted claim: deadline + a small chunky button to the countdown.
 class _PickupLine extends StatelessWidget {
-  const _PickupLine({required this.deadline, required this.now, required this.onOpen});
+  const _PickupLine({
+    required this.deadline,
+    required this.now,
+    required this.onOpen,
+  });
 
   final DateTime deadline;
   final DateTime now;
@@ -206,8 +235,8 @@ class _PickupLine extends StatelessWidget {
     final leftText = left.isNegative || left == Duration.zero
         ? 'waktu habis'
         : left.inHours > 0
-            ? '${left.inHours}j ${left.inMinutes % 60}m lagi'
-            : '${left.inMinutes}m lagi';
+        ? '${left.inHours}j ${left.inMinutes % 60}m lagi'
+        : '${left.inMinutes}m lagi';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
@@ -221,12 +250,18 @@ class _PickupLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Ambil sebelum $clock',
-                    style: AppTextStyles.cardTitle.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: urgent ? AppColors.amberDark : AppColors.primaryDeep)),
-                Text(leftText, style: AppTextStyles.caption.copyWith(fontSize: 12)),
+                Text(
+                  'Ambil sebelum $clock',
+                  style: AppTextStyles.cardTitle.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: urgent ? AppColors.amberDark : AppColors.primaryDeep,
+                  ),
+                ),
+                Text(
+                  leftText,
+                  style: AppTextStyles.caption.copyWith(fontSize: 12),
+                ),
               ],
             ),
           ),
@@ -247,7 +282,12 @@ class _InfoLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(12, onCancel == null ? 10 : 2, 4, onCancel == null ? 10 : 2),
+      padding: EdgeInsets.fromLTRB(
+        12,
+        onCancel == null ? 10 : 2,
+        4,
+        onCancel == null ? 10 : 2,
+      ),
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(AppRadius.r14),
@@ -257,17 +297,26 @@ class _InfoLine extends StatelessWidget {
           Icon(icon, size: 16, color: AppColors.textSecondary),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption.copyWith(fontSize: 13)),
+            child: Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption.copyWith(fontSize: 13),
+            ),
           ),
           if (onCancel != null)
             TextButton(
               onPressed: onCancel,
-              style: TextButton.styleFrom(foregroundColor: AppColors.dangerDark),
-              child: Text('Batalkan',
-                  style: AppTextStyles.chip.copyWith(fontSize: 13, color: AppColors.dangerDark)),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.dangerDark,
+              ),
+              child: Text(
+                'Batalkan',
+                style: AppTextStyles.chip.copyWith(
+                  fontSize: 13,
+                  color: AppColors.dangerDark,
+                ),
+              ),
             ),
         ],
       ),
@@ -309,11 +358,20 @@ class _SmallChunkyButtonState extends State<_SmallChunkyButton> {
           boxShadow: _pressed
               ? null
               : const [
-                  BoxShadow(color: AppColors.primaryDark, blurRadius: 0, offset: Offset(0, _edge)),
+                  BoxShadow(
+                    color: AppColors.primaryDark,
+                    blurRadius: 0,
+                    offset: Offset(0, _edge),
+                  ),
                 ],
         ),
-        child: Text(widget.label,
-            style: AppTextStyles.button.copyWith(fontSize: 13, color: AppColors.surface)),
+        child: Text(
+          widget.label,
+          style: AppTextStyles.button.copyWith(
+            fontSize: 13,
+            color: AppColors.surface,
+          ),
+        ),
       ),
     );
   }

@@ -45,13 +45,19 @@ class MapMarkerPin extends StatelessWidget {
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.r8),
                 boxShadow: const [
-                  BoxShadow(color: AppColors.pinShadow, blurRadius: 4, offset: Offset(0, 1)),
+                  BoxShadow(
+                    color: AppColors.pinShadow,
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
                 ],
               ),
-              child: Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.badge.copyWith(fontSize: 12)),
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.badge.copyWith(fontSize: 12),
+              ),
             ),
           AnimatedContainer(
             duration: const Duration(milliseconds: 160),
@@ -63,7 +69,11 @@ class MapMarkerPin extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.surface, width: 3),
               boxShadow: const [
-                BoxShadow(color: AppColors.pinShadow, blurRadius: 6, offset: Offset(0, 3)),
+                BoxShadow(
+                  color: AppColors.pinShadow,
+                  blurRadius: 6,
+                  offset: Offset(0, 3),
+                ),
               ],
             ),
             child: Text(

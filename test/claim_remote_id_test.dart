@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_donation_api.dart';
 
-/// API fake: createClaim waits on [createGate]; other calls are recorded.
+
 class FakeClaimApi extends ClaimApiService {
   final Completer<Claim?> createGate = Completer<Claim?>();
   final List<String> cancelledIds = [];
@@ -139,7 +139,7 @@ void main() {
     api.createGate.complete(serverClaim());
     await Future<void>.delayed(Duration.zero);
 
-    // Same claim from /claims/my-claims, without recipient fields.
+    
     api.myClaims = [
       Claim(
         id: 'srv-42',

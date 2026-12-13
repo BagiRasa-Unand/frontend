@@ -8,8 +8,8 @@ import '../../data/claim.dart';
 import 'claim_decision_sheet.dart';
 import 'claim_status_badge.dart';
 
-/// One incoming claim inside a donation group: who, how many, when, and
-/// Tolak / Terima for waiting claims.
+
+
 class IncomingClaimRow extends StatelessWidget {
   const IncomingClaimRow({super.key, required this.claim, this.queuePosition});
 

@@ -8,7 +8,7 @@ class FoodListingRepository extends ChangeNotifier {
   FoodListingRepository({DonationApiService? apiService})
     : _apiService = apiService ?? DonationApiService(),
       _items = _seed(DateTime.now()) {
-    // Sinkronisasi data awal langsung dari PostgreSQL backend
+    
     fetchFromApi();
   }
 
@@ -17,8 +17,8 @@ class FoodListingRepository extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  /// Memuat daftar donasi makanan riil dari PostgreSQL backend.
-  /// [silent] skips the loading state, for background refreshes.
+  
+  
   Future<void> fetchFromApi({
     String? search,
     String? categoryId,
@@ -81,7 +81,7 @@ class FoodListingRepository extends ChangeNotifier {
           notifyListeners();
         }
       } else {
-        // Rollback jika server backend menolak agar UI tidak menampilkan data palsu
+        
         _items.removeWhere((item) => item.id == listing.id);
         notifyListeners();
         debugPrint(
@@ -106,7 +106,7 @@ class FoodListingRepository extends ChangeNotifier {
 
   Future<void> _syncUpdate(FoodListing listing) async {
     try {
-      // Take the server's numbers (it recomputes the remaining portions).
+      
       final saved = await _apiService.updateDonation(listing);
       if (saved == null) return;
       final idx = _items.indexWhere((item) => item.id == listing.id);
@@ -137,9 +137,9 @@ class FoodListingRepository extends ChangeNotifier {
     }
   }
 
-  /// Mirrors a stock change the server already made for a claim (portions
-  /// are held when a claim is made and returned when it is rejected,
-  /// cancelled or expires). Local only: sending it would subtract twice.
+  
+  
+  
   bool decreaseStock(String id, int qty) {
     final listing = getById(id);
     if (listing == null || qty <= 0 || qty > listing.quantityRemaining) {
@@ -149,7 +149,7 @@ class FoodListingRepository extends ChangeNotifier {
     return true;
   }
 
-  /// Returns held portions to a listing; local only, like [decreaseStock].
+  
   void increaseStock(String id, int qty) {
     final listing = getById(id);
     if (listing == null || qty <= 0) return;

@@ -12,10 +12,10 @@ import '../../donasi/data/food_listing_repository.dart';
 import '../data/claim.dart';
 import '../data/claim_repository.dart';
 
-/// What the sheet confirms: the donor accepts/rejects, or the claimant cancels.
+
 enum ClaimDecision { accept, reject, cancel }
 
-/// Shows the confirmation sheet for [decision] on [claim].
+
 Future<void> showClaimDecisionSheet(
   BuildContext context,
   Claim claim,
@@ -30,7 +30,7 @@ Future<void> showClaimDecisionSheet(
   );
 }
 
-/// One question, who/what it is about, one consequence line, one action.
+
 class ClaimDecisionSheet extends StatefulWidget {
   const ClaimDecisionSheet({
     super.key,
@@ -79,7 +79,7 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
     };
 
     if (!result.ok) {
-      // Keep the sheet open so the user can see what went wrong.
+      
       AppSnackBar.show(
         context,
         AppSnackBar.create(
@@ -224,7 +224,7 @@ class _ClaimDecisionSheetState extends State<ClaimDecisionSheet> {
   };
 }
 
-/// Accept: green check. Reject/cancel: worried mascot.
+
 class _Visual extends StatelessWidget {
   const _Visual({required this.decision});
 
@@ -260,7 +260,7 @@ class _Visual extends StatelessWidget {
   }
 }
 
-/// Who (donor view) or what (claimant view) the decision is about.
+
 class _SubjectRow extends StatelessWidget {
   const _SubjectRow({
     required this.claim,
@@ -347,7 +347,7 @@ class _SubjectRow extends StatelessWidget {
   }
 }
 
-/// One line saying what happens next, based on real data.
+
 class _Consequence extends StatelessWidget {
   const _Consequence({
     required this.decision,
@@ -363,7 +363,7 @@ class _Consequence extends StatelessWidget {
   Widget build(BuildContext context) {
     final unit = listing?.unit ?? 'porsi';
     final text = switch (decision) {
-      // The claim already holds its portions; accepting keeps the stock.
+      
       ClaimDecision.accept =>
         listing == null
             ? '${claim.quantity} $unit disiapkan untuk pemohon.'

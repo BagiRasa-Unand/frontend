@@ -190,7 +190,7 @@ void main() {
 
       expect(controller.formattedTimer, '00:00:03');
 
-      // Advance simulated clock
+      
       simulatedTime = simulatedTime.add(const Duration(seconds: 1));
       await Future<void>.delayed(const Duration(milliseconds: 1050));
       expect(tickCount, greaterThanOrEqualTo(1));

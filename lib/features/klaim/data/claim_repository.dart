@@ -48,10 +48,10 @@ class ClaimRepository extends ChangeNotifier {
     }
   }
 
-  // --- Queries ---
+  
 
-  /// Finds a claim by its local [Claim.id] or by its server id
-  /// ([Claim.remoteId]), e.g. from a push notification.
+  
+  
   Claim? getById(String claimId) {
     for (final claim in _claims) {
       if (claim.id == claimId || claim.remoteId == claimId) return claim;
@@ -59,7 +59,7 @@ class ClaimRepository extends ChangeNotifier {
     return null;
   }
 
-  /// Index of the local claim that represents server claim [remote], or -1.
+  
   int _indexOfServerClaim(Claim remote) {
     final serverId = remote.remoteId ?? remote.id;
     return _claims.indexWhere(
@@ -67,10 +67,10 @@ class ClaimRepository extends ChangeNotifier {
     );
   }
 
-  /// Replaces the claim at [index] with [remote] while keeping its local id.
-  /// Takes the server's state but keeps the local id and seq, and any field
-  /// the server response leaves empty (e.g. some endpoints omit the
-  /// recipient), so a sync never blanks out who claimed or what.
+  
+  
+  
+  
   void _mergeServerClaim(int index, Claim remote) {
     final local = _claims[index];
     _claims[index] = remote.copyWith(
@@ -114,7 +114,7 @@ class ClaimRepository extends ChangeNotifier {
     return List.unmodifiable(list);
   }
 
-  /// Incoming claims on [donorId]'s donations that still need a decision.
+  
   int pendingIncomingCount(String donorId) => getIncomingFor(donorId)
       .where(
         (c) =>
@@ -122,7 +122,7 @@ class ClaimRepository extends ChangeNotifier {
       )
       .length;
 
-  /// Claims on [listingId] still waiting (menunggu) or queued (antre).
+  
   int pendingCountFor(String listingId) => _claims
       .where(
         (c) =>
@@ -131,16 +131,16 @@ class ClaimRepository extends ChangeNotifier {
       )
       .length;
 
-  /// Portions a new claim can take right away. Same rule as the backend: a
-  /// waiting (menunggu) claim already holds its portions, so they are not in
-  /// [FoodListing.quantityRemaining] any more.
+  
+  
+  
   int availableToRequest(String listingId) {
     final listing = foodRepo.getById(listingId);
     if (listing == null) return 0;
     return listing.quantityRemaining > 0 ? listing.quantityRemaining : 0;
   }
 
-  /// Applies a stock change without triggering a reconcile in between.
+  
   void _withStock(void Function() change) {
     _suspendReconcile = true;
     try {
@@ -189,9 +189,9 @@ class ClaimRepository extends ChangeNotifier {
         .fold(0, (sum, c) => sum + c.quantity);
   }
 
-  /// Accepted portions per day for the last [days] days, oldest first and
-  /// ending today: as a student, from [userId]'s own claims; as a donor,
-  /// from claims accepted on [userId]'s donations. Dated by the decision.
+  
+  
+  
   List<int> acceptedPortionsByDay(
     String userId, {
     required bool asDonor,
@@ -218,7 +218,7 @@ class ClaimRepository extends ChangeNotifier {
     return totals;
   }
 
-  // --- Commands ---
+  
 
   ClaimResult submitClaim({
     required FoodListing listing,
@@ -239,13 +239,13 @@ class ClaimRepository extends ChangeNotifier {
       );
     }
 
-    // A claim larger than the whole donation could never be served.
+    
     if (quantity > currentListing.quantityTotal) {
       return ClaimResult.failure('Jumlah pesanan melebihi jumlah porsi donasi');
     }
 
-    // Like the backend, a sold-out donation still takes claims into the
-    // queue; only an expired one is closed.
+    
+    
     if (currentListing.statusAt(now) == ListingStatus.kadaluarsa) {
       return ClaimResult.failure(
         'Makanan sudah tidak tersedia atau telah kadaluarsa',
@@ -283,14 +283,14 @@ class ClaimRepository extends ChangeNotifier {
     );
 
     _claims.add(claim);
-    // A waiting claim holds its portions at once, as on the server.
+    
     if (claimStatus == ClaimStatus.menunggu) {
       _withStock(() => foodRepo.decreaseStock(currentListing.id, quantity));
     }
     _emit(ClaimEventType.submitted, claim);
     notifyListeners();
 
-    // Kirim sinkronisasi ke backend API
+    
     _syncCreateClaimToBackend(claim, currentListing.id, quantity);
 
     return ClaimResult.success(claim);
@@ -319,8 +319,8 @@ class ClaimRepository extends ChangeNotifier {
       );
     }
 
-    // The portions were held when the claim was made; accepting does not
-    // change the stock again.
+    
+    
     final accepted = claim.copyWith(
       status: ClaimStatus.diterima,
       decidedAt: _now(),
@@ -331,7 +331,7 @@ class ClaimRepository extends ChangeNotifier {
 
     reconcile();
 
-    // Kirim sinkronisasi ke backend API
+    
     _syncDecisionToBackend(claim.remoteId, 'ACCEPT');
 
     return ClaimResult.success(accepted);
@@ -372,7 +372,7 @@ class ClaimRepository extends ChangeNotifier {
     _emit(ClaimEventType.rejected, rejected);
     notifyListeners();
 
-    // Kirim sinkronisasi ke backend API
+    
     _syncDecisionToBackend(claim.remoteId, 'REJECT', reason: reason);
 
     return ClaimResult.success(rejected);
@@ -409,15 +409,15 @@ class ClaimRepository extends ChangeNotifier {
     _emit(ClaimEventType.cancelled, cancelled);
     notifyListeners();
 
-    // Kirim sinkronisasi ke backend API
-    // If the claim is not on the server yet, the create-sync sends the cancel
-    // once the server id is known.
+    
+    
+    
     _syncCancelToBackend(claim.remoteId, reason: 'Dibatalkan oleh pemohon');
 
     return ClaimResult.success(cancelled);
   }
 
-  // --- Backend API Synchronization ---
+  
 
   Future<void> syncFromBackend() async {
     try {
@@ -475,8 +475,8 @@ class ClaimRepository extends ChangeNotifier {
       final serverId = backendClaim.remoteId ?? backendClaim.id;
       final changedLocally = current.status != localClaim.status;
 
-      // Keep the local id (screens and lookups hold it). Take the server id,
-      // code and — unless the user already acted on it — the server status.
+      
+      
       _claims[idx] = current.copyWith(
         remoteId: serverId,
         code: backendClaim.code,
@@ -484,7 +484,7 @@ class ClaimRepository extends ChangeNotifier {
       );
       notifyListeners();
 
-      // Cancelled before the server knew the claim: send it now.
+      
       if (changedLocally && current.status == ClaimStatus.dibatalkan) {
         _syncCancelToBackend(serverId, reason: current.cancelReason);
       }
@@ -498,7 +498,7 @@ class ClaimRepository extends ChangeNotifier {
     String action, {
     String? reason,
   }) async {
-    if (remoteId == null) return; // local-only claim, nothing to sync
+    if (remoteId == null) return; 
     final claimId = remoteId;
     try {
       await apiService.decideClaim(
@@ -512,7 +512,7 @@ class ClaimRepository extends ChangeNotifier {
   }
 
   Future<void> _syncCancelToBackend(String? remoteId, {String? reason}) async {
-    if (remoteId == null) return; // sent later by the create-sync
+    if (remoteId == null) return; 
     final claimId = remoteId;
     try {
       await apiService.cancelClaim(claimId: claimId, reason: reason);
@@ -536,7 +536,7 @@ class ClaimRepository extends ChangeNotifier {
     return false;
   }
 
-  // --- Internal & Lifecycle ---
+  
 
   void promoteQueue(String listingId) {
     final listing = foodRepo.getById(listingId);
@@ -556,8 +556,8 @@ class ClaimRepository extends ChangeNotifier {
 
       final head = queued.first;
 
-      // Like the backend: the head of the queue moves up once enough
-      // portions are free and takes them; otherwise it keeps waiting.
+      
+      
       if (head.quantity > availableToRequest(listingId)) break;
 
       final promoted = head.copyWith(status: ClaimStatus.menunggu);
@@ -586,8 +586,8 @@ class ClaimRepository extends ChangeNotifier {
       if (listing == null) {
         cancelReason = 'Listing sudah dihapus';
       } else {
-        // A sold-out listing keeps its waiting and queued claims (a waiting
-        // claim may hold the last portions itself); only expiry ends them.
+        
+        
         if (listing.statusAt(now) == ListingStatus.kadaluarsa) {
           cancelReason = 'Waktu pengambilan sudah habis';
         }
@@ -652,7 +652,7 @@ class ClaimRepository extends ChangeNotifier {
   void seedDemoData() {
     final now = _now();
 
-    // (1) on another donor's listing with stock >= 4, kCurrentUserId submits qty 2 -> menunggu
+    
     final l1 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
       (l) =>
           l != null &&
@@ -672,7 +672,7 @@ class ClaimRepository extends ChangeNotifier {
       );
     }
 
-    // (2) on another listing, kCurrentUserId submits qty 1 and it is accepted with the donor as actor
+    
     final l2 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
       (l) =>
           l != null &&
@@ -696,7 +696,7 @@ class ClaimRepository extends ChangeNotifier {
       }
     }
 
-    // (3) on another listing, kCurrentUserId submits qty 1 and it is rejected by the donor
+    
     final l3 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
       (l) =>
           l != null &&
@@ -725,7 +725,7 @@ class ClaimRepository extends ChangeNotifier {
       }
     }
 
-    // (4) on a listing from another donor, dummy claimant 'Rudi' submits qty = remaining, then kCurrentUserId submits qty 1 -> antre
+    
     final l4 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
       (l) =>
           l != null &&
@@ -754,7 +754,7 @@ class ClaimRepository extends ChangeNotifier {
       );
     }
 
-    // (5) on a listing owned by kCurrentUserId with stock >= 6: dummy 'Budi' qty 3 -> menunggu, dummy 'Sari' qty 2 -> menunggu, dummy 'Andi' qty 3 -> antre
+    
     final l5 = foodRepo.getAll().cast<FoodListing?>().firstWhere(
       (l) =>
           l != null &&

@@ -11,13 +11,13 @@ import '../../../core/widgets/chunky_button.dart';
 import '../logic/auth_controller.dart';
 import 'auth_widgets.dart';
 
-/// Daftar — three short steps with a lesson-style progress bar:
-/// choose a role, tell us who you are, secure the account.
-/// Submits to POST /auth/register.
+
+
+
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key, this.controller});
 
-  /// Injectable for tests.
+  
   final AuthController? controller;
 
   @override
@@ -49,7 +49,7 @@ class _RegisterBodyState extends State<_RegisterBody> {
   @override
   void initState() {
     super.initState();
-    _password.addListener(() => setState(() {})); // live strength meter
+    _password.addListener(() => setState(() {})); 
   }
 
   @override
@@ -259,7 +259,7 @@ class _RegisterBodyState extends State<_RegisterBody> {
   }
 }
 
-/// Back button, a thick rounded progress bar and the step count.
+
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.step, required this.onBack});
 
@@ -358,7 +358,7 @@ class _StepTitle extends StatelessWidget {
   }
 }
 
-// ── Step 1: role ────────────────────────────────────────────────────────────
+
 
 class _RoleStep extends StatelessWidget {
   const _RoleStep({required this.controller});
@@ -390,7 +390,7 @@ class _RoleStep extends StatelessWidget {
   }
 }
 
-// ── Step 2: identity ────────────────────────────────────────────────────────
+
 
 class _IdentityStep extends StatelessWidget {
   const _IdentityStep({
@@ -482,7 +482,7 @@ class _IdentityStep extends StatelessWidget {
   }
 }
 
-// ── Step 3: password ────────────────────────────────────────────────────────
+
 
 class _PasswordStep extends StatelessWidget {
   const _PasswordStep({
@@ -519,7 +519,7 @@ class _PasswordStep extends StatelessWidget {
               ? 'Masukkan kata sandi akunmu untuk menambahkan peran baru.'
               : 'Buat kata sandi untuk masuk ke BagiRasa.',
         ),
-        // What is about to be created, with a way back to change it.
+        
         Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
           decoration: BoxDecoration(
@@ -613,7 +613,7 @@ class _PasswordStep extends StatelessWidget {
 class _StrengthMeter extends StatelessWidget {
   const _StrengthMeter({required this.strength});
 
-  /// 0 (empty) to 3 (strong).
+  
   final int strength;
 
   @override

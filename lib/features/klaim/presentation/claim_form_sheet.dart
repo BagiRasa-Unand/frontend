@@ -15,7 +15,7 @@ import '../data/claim_repository.dart';
 import '../logic/claim_form_controller.dart';
 import 'claim_detail_screen.dart';
 
-/// Menampilkan bottom sheet "Form Klaim" untuk sebuah [FoodListing].
+
 Future<void> showClaimSheet(BuildContext context, FoodListing listing) {
   final claimRepo = context.read<ClaimRepository>();
 
@@ -32,7 +32,7 @@ Future<void> showClaimSheet(BuildContext context, FoodListing listing) {
   );
 }
 
-/// Form Klaim — one question (how many portions), one status line, one action.
+
 class ClaimFormSheet extends StatelessWidget {
   const ClaimFormSheet({super.key, required this.listing});
 
@@ -224,7 +224,7 @@ class _ListingSummary extends StatelessWidget {
   }
 }
 
-/// Big centred stepper with chunky round buttons.
+
 class _QuantityStepper extends StatelessWidget {
   const _QuantityStepper({required this.controller});
 
@@ -348,7 +348,7 @@ class _StepperButtonState extends State<_StepperButton> {
   }
 }
 
-/// One quiet line telling the user what happens next.
+
 class _StatusNote extends StatelessWidget {
   const _StatusNote({required this.controller});
 
@@ -498,7 +498,7 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// Demo-only switcher to preview the three variants (kShowDemoControls).
+
 class _VariantSwitcher extends StatelessWidget {
   const _VariantSwitcher({required this.controller});
 

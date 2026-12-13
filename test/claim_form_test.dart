@@ -49,7 +49,7 @@ void main() {
       );
 
       expect(controller.quantity, 1);
-      expect(controller.maxQuantity, 2); // hard cap: 2 portions per claim
+      expect(controller.maxQuantity, 2); 
       expect(controller.minQuantity, 1);
       expect(controller.computedVariant, ClaimFormVariant.normal);
       expect(controller.variant, ClaimFormVariant.normal);
@@ -72,9 +72,9 @@ void main() {
       controller.increment();
       expect(controller.quantity, 2);
       expect(controller.canDecrement, isTrue);
-      expect(controller.canIncrement, isFalse); // cap reached
+      expect(controller.canIncrement, isFalse); 
 
-      controller.increment(); // Should not exceed max
+      controller.increment(); 
       expect(controller.quantity, 2);
 
       controller.decrement();
@@ -87,7 +87,7 @@ void main() {
       final listing = makeListing(remaining: 3);
       foodRepo.add(listing);
 
-      // Submit claim by dummy user for 2 portions -> availableToRequest becomes 1
+      
       claimRepo.submitClaim(
         listing: listing,
         claimantId: 'user-other',
@@ -100,11 +100,11 @@ void main() {
         claimRepository: claimRepo,
       );
 
-      // Quantity 1 <= available (1) -> normal
+      
       expect(controller.quantity, 1);
       expect(controller.computedVariant, ClaimFormVariant.normal);
 
-      // Quantity 2 > available (1) -> queue
+      
       controller.increment();
       expect(controller.quantity, 2);
       expect(controller.computedVariant, ClaimFormVariant.queue);
@@ -117,7 +117,7 @@ void main() {
       final listing = makeListing(remaining: 3);
       foodRepo.add(listing);
 
-      // Current user submits claim
+      
       claimRepo.submitClaim(
         listing: listing,
         claimantId: kCurrentUserId,
@@ -200,11 +200,11 @@ void main() {
         ),
       );
 
-      // Tap open button
+      
       await tester.tap(find.text('Open Sheet'));
       await tester.pumpAndSettle();
 
-      // Verify Header & Components
+      
       expect(find.text('Klaim makanan'), findsOneWidget);
       expect(find.text('Nasi Ayam Bakar Madu'), findsOneWidget);
       expect(find.text('Berapa porsi?'), findsOneWidget);
@@ -213,22 +213,22 @@ void main() {
       expect(find.text('Ajukan klaim'), findsOneWidget);
       expect(find.text('Batal'), findsOneWidget);
 
-      // Increment quantity
+      
       final plusButton = find.byIcon(Icons.add_rounded);
       await tester.tap(plusButton);
       await tester.pumpAndSettle();
 
       expect(find.text('2'), findsOneWidget);
 
-      // Submit Claim
+      
       final submitButton = find.text('Ajukan klaim');
       await tester.ensureVisible(submitButton);
       await tester.tap(submitButton);
       await tester.pumpAndSettle();
 
-      // Sheet closed and snackbar appears
+      
       expect(find.text('Klaim diajukan'), findsOneWidget);
-      // Pushed ClaimDetailScreen
+      
       expect(find.text('Detail klaim'), findsOneWidget);
     });
   });

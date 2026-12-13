@@ -40,7 +40,7 @@ class ClaimHistoryController extends ChangeNotifier {
 
   int get totalSaved => claimRepo.totalAcceptedQuantity(kCurrentUserId);
 
-  /// Levels: 1 = 0–5 portions, 2 = 6–10, 3 = 11–20, then +1 per 10 portions.
+  
   int get level {
     final t = totalSaved;
     if (t < 6) return 1;
@@ -49,23 +49,23 @@ class ClaimHistoryController extends ChangeNotifier {
     return 4 + (t - 21) ~/ 10;
   }
 
-  /// Portions at which the current level starts.
+  
   int get currentLevelStart => _levelStart(level);
 
-  /// Portions needed to reach the next level.
+  
   int get nextLevelTarget => _levelStart(level + 1);
 
   int get remainingToNextLevel => nextLevelTarget - totalSaved;
 
-  /// 0.0–1.0 progress inside the current level.
+  
   double get levelProgress {
     final span = nextLevelTarget - currentLevelStart;
     return ((totalSaved - currentLevelStart) / span).clamp(0.0, 1.0);
   }
 
-  /// Badge name for a level, shown instead of a bare number:
-  /// Pemula (0–5 porsi), Penyelamat (6–10), Pahlawan Pangan (11–20),
-  /// then Legenda Pangan, with a star count from 31 portions on.
+  
+  
+  
   static String levelName(int level) => switch (level) {
     1 => 'Pemula',
     2 => 'Penyelamat',

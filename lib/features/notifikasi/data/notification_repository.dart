@@ -16,16 +16,16 @@ class NotificationRepository extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  /// Server notification ids already seen, to spot new ones on a refresh.
+  
   Set<String>? _knownServerIds;
   String? _loadedForUserId;
 
-  /// Called with unread notifications that arrived since the last refresh
-  /// (not on the first load), e.g. to show a banner for a new donation.
+  
+  
   void Function(List<AppNotification>)? onNewFromServer;
 
-  /// Memuat notifikasi dari PostgreSQL backend.
-  /// [silent] skips the loading state, for background refreshes.
+  
+  
   Future<void> fetchFromApi({bool silent = false}) async {
     final activeUserId = AppSession.instance.isSignedIn
         ? AppSession.instance.userId

@@ -12,8 +12,8 @@ import '../data/claim_repository.dart';
 import '../logic/claim_history_controller.dart';
 import 'widgets/claim_card.dart';
 
-/// Riwayat Klaim — a progress card (portions saved, badge, bar to the next
-/// badge), filter chips with counts, then the claims.
+
+
 class ClaimHistoryScreen extends StatelessWidget {
   const ClaimHistoryScreen({super.key});
 
@@ -110,7 +110,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Duolingo-style progress: big number, level pill, thick bar to next level.
+
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({required this.controller});
 
@@ -277,7 +277,7 @@ class _FilterChips extends StatelessWidget {
   }
 }
 
-/// Duolingo chip with a count, same family as Beranda's category chips.
+
 class _Chip extends StatelessWidget {
   const _Chip({
     required this.label,
@@ -347,7 +347,7 @@ class _HistoryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A deleted donation still shows in history, labelled honestly.
+    
     final listing =
         controller.getListing(claim.listingId) ??
         FoodListing(

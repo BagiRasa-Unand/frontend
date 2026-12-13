@@ -7,28 +7,28 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/network/api_config.dart';
 import 'pickup_point.dart';
 
-/// Koordinat pusat kampus (Universitas Andalas, Padang).
-/// Tim dapat mengubah nilai ini sesuai lokasi kampus masing-masing.
+
+
 const double kCampusCenterLat = -0.9140;
 const double kCampusCenterLng = 100.4590;
 const LatLng kCampusCenter = LatLng(kCampusCenterLat, kCampusCenterLng);
 
-/// Repository untuk [PickupPoint] yang terintegrasi langsung dengan
-/// BagiRasa REST API (Modul C - Titik Pengambilan & Geospasial).
-///
-/// Mengimplementasikan [ChangeNotifier] dan caching lokal dengan fallback
-/// otomatis agar aplikasi tetap responsif saat offline.
+
+
+
+
+
 class PickupPointRepository extends ChangeNotifier {
   PickupPointRepository({String? customBaseUrl}) {
     if (customBaseUrl != null) {
       _baseUrl = customBaseUrl;
     }
     _items = _seed();
-    // Sinkronisasi otomatis dari Backend REST API saat inisialisasi
+    
     fetchFromApi();
   }
 
-  /// Base URL API Backend BagiRasa
+  
   static String get defaultBaseUrl => ApiConfig.baseUrl;
 
   String _baseUrl = ApiConfig.baseUrl;
@@ -45,7 +45,7 @@ class PickupPointRepository extends ChangeNotifier {
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
-  // ── Public API (Sinkron & Kompatibel dengan UI yang ada) ────────────────────
+  
 
   List<PickupPoint> getAll() => List.unmodifiable(_items);
 
@@ -57,7 +57,7 @@ class PickupPointRepository extends ChangeNotifier {
     }
   }
 
-  /// Sinkronisasi titik lokasi dari backend PostgreSQL via REST API
+  
   Future<void> fetchFromApi() async {
     _isLoading = true;
     _errorMessage = null;
@@ -84,7 +84,7 @@ class PickupPointRepository extends ChangeNotifier {
         }
       }
     } catch (e) {
-      // Mode offline / server belum aktif: gunakan data seed lokal tanpa crash
+      
       debugPrint(
         '[PickupPointRepository] Info: Gagal terhubung ke backend API ($_baseUrl). Menggunakan data lokal. Err: $e',
       );
@@ -95,7 +95,7 @@ class PickupPointRepository extends ChangeNotifier {
     }
   }
 
-  /// Mengambil titik lokasi terdekat menggunakan query spasial PostGIS ST_DWithin & ST_Distance
+  
   Future<List<PickupPoint>> fetchNearby({
     required double lat,
     required double lng,
@@ -122,11 +122,11 @@ class PickupPointRepository extends ChangeNotifier {
       debugPrint('[PickupPointRepository] Error fetchNearby: $e');
     }
 
-    // Fallback: kembalikan semua item aktif yang ada
+    
     return _items.where((p) => p.status == PickupPointStatus.aktif).toList();
   }
 
-  /// Menambahkan titik lokasi baru (Optimistic UI + kirim POST ke backend)
+  
   void add(PickupPoint point) {
     _items.add(point);
     notifyListeners();
@@ -172,7 +172,7 @@ class PickupPointRepository extends ChangeNotifier {
     }
   }
 
-  /// Memperbarui titik lokasi (Optimistic UI + kirim PUT ke backend)
+  
   void update(PickupPoint updated) {
     final idx = _items.indexWhere((p) => p.id == updated.id);
     if (idx != -1) {
@@ -210,7 +210,7 @@ class PickupPointRepository extends ChangeNotifier {
     }
   }
 
-  /// Menghapus titik lokasi (Optimistic UI + kirim DELETE ke backend)
+  
   void delete(String id) {
     _items.removeWhere((p) => p.id == id);
     notifyListeners();
@@ -229,7 +229,7 @@ class PickupPointRepository extends ChangeNotifier {
     }
   }
 
-  // ── Seed data fallback (agar aplikasi tidak blank saat offline) ────────────
+  
 
   List<PickupPoint> _seed() {
     return [

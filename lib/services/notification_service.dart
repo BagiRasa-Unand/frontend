@@ -14,34 +14,34 @@ import '../features/klaim/presentation/claim_detail_screen.dart';
 import '../features/notifikasi/data/app_notification.dart';
 import '../features/notifikasi/data/notification_repository.dart';
 
-/// Handler untuk pesan FCM yang tiba saat aplikasi berada di background
-/// atau sudah ditutup (terminated).
-///
-/// Harus berupa top-level function dengan anotasi `@pragma('vm:entry-point')`
-/// agar tetap berjalan pada isolate terpisah di mode debug maupun release.
+
+
+
+
+
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   debugPrint('Pesan background diterima: ${message.messageId}');
   debugPrint('Data pesan background: ${message.data}');
 }
 
-/// Layanan Firebase Cloud Messaging (FCM) terpusat untuk BagiRasa.
-/// Mengelola izin notifikasi, registrasi Firebase Installation ID (FID),
-/// pesan foreground, background, serta navigasi saat notifikasi ditekan.
+
+
+
 class NotificationService {
   NotificationService(this.navigatorKey);
 
   final GlobalKey<NavigatorState> navigatorKey;
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
 
-  /// Firebase Installation ID (FID) perangkat ini untuk pengujian via Firebase Console.
+  
   final ValueNotifier<String?> installationId = ValueNotifier<String?>(null);
 
-  /// Status izin notifikasi dari sistem operasi.
+  
   final ValueNotifier<AuthorizationStatus?> authorizationStatus =
       ValueNotifier<AuthorizationStatus?>(null);
 
-  /// Pesan info/error jika perangkat belum mendukung FCM (misal non-Android / tanpa Google Play Services).
+  
   final ValueNotifier<String?> statusNote = ValueNotifier<String?>(null);
 
   StreamSubscription<String>? _registrationSubscription;
@@ -55,9 +55,9 @@ class NotificationService {
 
   String? _sentTokenFor;
 
-  /// Sends this device's FCM registration token to POST /auth/device-token
-  /// for the signed-in user, so the backend's pushes reach this phone.
-  /// Called when the token arrives and again after login.
+  
+  
+  
   Future<void> syncDeviceToken({AuthApiService? api}) async {
     final token = installationId.value;
     final session = AppSession.instance;
@@ -68,8 +68,8 @@ class NotificationService {
     if (ok) _sentTokenFor = key;
   }
 
-  /// Menghubungkan repository aplikasi agar pesan masuk bisa disinkronkan
-  /// ke halaman Notifikasi serta divalidasi sebelum navigasi detail.
+  
+  
   void attachRepositories({
     NotificationRepository? notificationRepo,
     FoodListingRepository? foodRepo,
@@ -80,7 +80,7 @@ class NotificationService {
     _claimRepo = claimRepo;
   }
 
-  /// Inisialisasi izin, registrasi FID, dan listener pesan FCM.
+  
   Future<void> init() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       statusNote.value = 'FID & Push Notification Modul 3 hanya berjalan di Android (HP/Emulator).';
@@ -106,7 +106,7 @@ class NotificationService {
     debugPrint('Status izin: ${settings.authorizationStatus}');
   }
 
-  /// Berlangganan `onRegistered` sebelum memanggil `register()` agar FID tidak terlewat.
+  
   void _listenRegistration() {
     _registrationSubscription?.cancel();
     _registrationSubscription = _messaging.onRegistered.listen(
@@ -145,8 +145,8 @@ class NotificationService {
     }
   }
 
-  /// Menjalankan navigasi untuk notifikasi yang membuka aplikasi dari keadaan tertutup.
-  /// Dipanggil setelah `MainShell` ter-mount agar `navigatorKey` dan splash tidak menimpa rute.
+  
+  
   Future<void> handlePendingInitialMessage() async {
     final message = _pendingInitialMessage;
     if (message == null) return;

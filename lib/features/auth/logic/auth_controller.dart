@@ -10,14 +10,14 @@ enum AccountRole {
 
   const AccountRole(this.apiValue);
 
-  /// Backend enum value.
+  
   final String apiValue;
 }
 
 enum LoginStep { failed, signedIn, chooseRole }
 
-/// Shared state for the login and register forms: field errors, the
-/// server's message and the submit spinner. Saves the session on success.
+
+
 class AuthController extends ChangeNotifier {
   AuthController({AuthApiService? api, AppSession? session})
     : _api = api ?? (kDemoAuth ? DemoAuthApiService() : AuthApiService()),
@@ -43,15 +43,15 @@ class AuthController extends ChangeNotifier {
   String? errorFor(String field) => _fieldErrors[field];
   ExistingAccountInfo? get existingAccount => _existingAccount;
 
-  /// Roles picked on the register screen; one or both.
+  
   Set<AccountRole> get roles => Set.unmodifiable(_roles);
   bool hasRole(AccountRole role) => _roles.contains(role);
 
-  /// Only a donor: the name is a business or kitchen name.
+  
   bool get isDonorOnly =>
       _roles.length == 1 && _roles.contains(AccountRole.donatur);
 
-  /// Picking a role card toggles it; the last selected role cannot be removed.
+  
   void toggleRole(AccountRole role) {
     if (_roles.contains(role)) {
       if (_roles.length == 1) return;
@@ -62,13 +62,13 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// "Mahasiswa", "Donatur" or "Mahasiswa & Donatur".
+  
   String get rolesLabel => AccountRole.values
       .where(_roles.contains)
       .map((r) => roleLabel(r.apiValue))
       .join(' & ');
 
-  /// Clears a field's error as soon as the user edits it.
+  
   void clearError(String field) {
     if (!_fieldErrors.containsKey(field) && _serverError == null) return;
     _fieldErrors = Map.of(_fieldErrors)..remove(field);
@@ -76,18 +76,18 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Roles to choose from after the password was accepted, for an account
-  /// that has two. Null when there is nothing to choose.
+  
+  
   List<String>? get rolesToChoose => _pendingLogin?.roles;
 
-  /// Checks the credentials. Returns [LoginStep.signedIn] for a single-role
-  /// account, or [LoginStep.chooseRole] when the user must pick a role next
-  /// (see [completeLogin]).
+  
+  
+  
   Future<LoginStep> login({
     required String email,
     required String password,
   }) async {
-    // The backend matches emails exactly, so always send them lower-cased.
+    
     final e = email.trim().toLowerCase();
     final errors = <String, String>{
       if (e.isEmpty)
@@ -116,8 +116,8 @@ class AuthController extends ChangeNotifier {
     return _pendingLogin == null ? LoginStep.signedIn : LoginStep.chooseRole;
   }
 
-  /// Finishes a two-role login with the role the user picked. The server's
-  /// token is for the account's main role; another role needs a new token.
+  
+  
   Future<bool> completeLogin(String role) async {
     final pending = _pendingLogin;
     if (pending == null) return false;
@@ -143,22 +143,22 @@ class AuthController extends ChangeNotifier {
     return ok;
   }
 
-  /// The role sheet was closed without a choice: nothing is signed in.
+  
   void cancelRoleChoice() {
     _pendingLogin = null;
     _pendingEmail = null;
     _pendingPassword = null;
   }
 
-  /// Pindah akun: switches the signed-in session to another of its roles.
+  
   Future<bool> switchRole(String role) =>
       _submit(const {}, () => _api.switchRole(role));
 
-  /// Register is three steps: 0 role, 1 identity, 2 password.
+  
   static const int registerSteps = 3;
 
-  /// Checks if [email] is already registered so Register can auto-fill identity
-  /// and reject mismatched edits.
+  
+  
   Future<ExistingAccountInfo?> lookupEmail(String email) async {
     final e = email.trim().toLowerCase();
     if (!_emailPattern.hasMatch(e)) {
@@ -216,7 +216,7 @@ class AuthController extends ChangeNotifier {
       'password': 'Minimal $minPasswordLength karakter',
   };
 
-  /// Validates the identity step before moving on. True when it is valid.
+  
   bool validateIdentity({
     required String fullName,
     required String email,
@@ -232,7 +232,7 @@ class AuthController extends ChangeNotifier {
     return _fieldErrors.isEmpty;
   }
 
-  /// The register step that holds the first field error, if any.
+  
   int? get firstErrorStep {
     if (_fieldErrors.keys.any(
       (k) => k == 'name' || k == 'email' || k == 'phone',
@@ -243,8 +243,8 @@ class AuthController extends ChangeNotifier {
     return null;
   }
 
-  /// 0 (empty) to 3 (strong): length, letters and digits mixed, and upper
-  /// case or symbols each add a point once the minimum length is met.
+  
+  
   static int passwordStrength(String password) {
     if (password.isEmpty) return 0;
     if (!meetsMinLength(password)) return 1;
@@ -272,7 +272,7 @@ class AuthController extends ChangeNotifier {
     required String password,
   }) async {
     final name = fullName.trim();
-    // The backend matches emails exactly, so always send them lower-cased.
+    
     final e = email.trim().toLowerCase();
     final p = phone.trim().replaceAll(' ', '');
     final errors = {

@@ -14,7 +14,7 @@ Widget buildFoodPhoto(
 }) {
   if (path.isEmpty) return _invalidPhoto();
 
-  // 1. Asset path lokal (assets/...)
+  
   if (path.startsWith('assets/')) {
     return Image.asset(
       path,
@@ -25,7 +25,7 @@ Widget buildFoodPhoto(
     );
   }
 
-  // 2. Full HTTP / HTTPS network URL
+  
   if (path.startsWith('http://') || path.startsWith('https://')) {
     return Image.network(
       path,
@@ -36,7 +36,7 @@ Widget buildFoodPhoto(
     );
   }
 
-  // 3. Relative backend path (contoh: /uploads/donations/... atau uploads/donations/...)
+  
   if (path.startsWith('/uploads') || path.startsWith('uploads/')) {
     final fullUrl = ApiConfig.resolveImageUrl(path);
     if (fullUrl != null) {
@@ -50,7 +50,7 @@ Widget buildFoodPhoto(
     }
   }
 
-  // 4. Base64 Data URL (data:image/...)
+  
   if (path.startsWith('data:image/')) {
     final separator = path.indexOf(',');
     if (separator > 0) {
@@ -68,7 +68,7 @@ Widget buildFoodPhoto(
     }
   }
 
-  // 5. File URI (file://...)
+  
   if (path.startsWith('file://')) {
     try {
       final file = File.fromUri(Uri.parse(path));
@@ -84,7 +84,7 @@ Widget buildFoodPhoto(
     } catch (_) {}
   }
 
-  // 6. Flutter Web Network Fallback
+  
   if (kIsWeb) {
     return Image.network(
       path,
@@ -95,7 +95,7 @@ Widget buildFoodPhoto(
     );
   }
 
-  // 7. Regular Local File
+  
   try {
     final file = File(path);
     if (file.existsSync()) {

@@ -21,8 +21,8 @@ import 'listing_form_screen.dart';
 import 'widgets/food_photo.dart';
 import 'widgets/status_badge.dart';
 
-/// Detail Makanan — full-bleed photo, a white sheet with the essentials, and
-/// one clear action at the bottom. Only real data is shown.
+
+
 class ListingDetailScreen extends StatelessWidget {
   const ListingDetailScreen({
     super.key,
@@ -77,8 +77,8 @@ class _ListingDetailBody extends StatelessWidget {
         children: [
           CustomScrollView(
             slivers: [
-              // Photo and sheet share one box so the sheet's rounded top can
-              // overlap the photo (separate slivers would clip it).
+              
+              
               SliverToBoxAdapter(
                 child: Column(
                   children: [
@@ -148,7 +148,7 @@ class _ListingDetailBody extends StatelessWidget {
     );
   }
 
-  // TODO(stub): share listing via the platform share sheet.
+  
   void _showShareStub(BuildContext context) {
     AppSnackBar.show(
       context,
@@ -160,9 +160,9 @@ class _ListingDetailBody extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Photo + floating buttons
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _Photo extends StatelessWidget {
   const _Photo({required this.path});
@@ -245,9 +245,9 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Title, donor, stock
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _TitleBlock extends StatelessWidget {
   const _TitleBlock({
@@ -333,7 +333,7 @@ class _TitleBlock extends StatelessWidget {
   }
 }
 
-/// Neutral tile with three facts and a Duolingo-style progress bar.
+
 class _StockCard extends StatelessWidget {
   const _StockCard({
     required this.listing,
@@ -483,7 +483,7 @@ class _ProgressBar extends StatelessWidget {
                   color: color,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                // Duolingo-style highlight strip on top of the fill.
+                
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: Container(
@@ -504,9 +504,9 @@ class _ProgressBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Pickup point
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _PickupSection extends StatelessWidget {
   const _PickupSection({required this.point});
@@ -651,9 +651,9 @@ class _MapAttribution extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Description + note
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _DescriptionSection extends StatelessWidget {
   const _DescriptionSection({required this.description});
@@ -728,9 +728,9 @@ class _SectionDivider extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Bottom action bar
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _ActionBar extends StatelessWidget {
   const _ActionBar({
@@ -807,7 +807,7 @@ class _ActionBar extends StatelessWidget {
     );
   }
 
-  /// Donors cannot claim. Point two-role accounts to Pindah akun.
+  
   Widget _donorNote() {
     final canSwitch = AppSession.instance.roles.contains('PENERIMA');
     return Padding(
@@ -865,9 +865,9 @@ class _ActionBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 String _clock(DateTime value) =>
     '${value.hour.toString().padLeft(2, '0')}.${value.minute.toString().padLeft(2, '0')}';

@@ -53,7 +53,7 @@ void main() {
     final events = <ClaimEvent>[];
     claimRepo.onEvent = events.add;
 
-    // First claim: fits in available stock (3 <= 5) -> menunggu
+    
     final result1 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-1',
@@ -62,11 +62,11 @@ void main() {
     );
     expect(result1.ok, isTrue);
     expect(result1.claim!.status, ClaimStatus.menunggu);
-    // The waiting claim holds its portions right away, as on the server.
+    
     expect(foodRepo.getById(listing.id)!.quantityRemaining, 2);
     expect(claimRepo.availableToRequest(listing.id), 2);
 
-    // Second claim: 3 > 2 (available) and 3 <= 5 (remaining) -> antre
+    
     final result2 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-2',
@@ -92,7 +92,7 @@ void main() {
     );
     foodRepo.add(listing);
 
-    // 8 requested -> menunggu, 2 remaining available
+    
     final r1 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-1',
@@ -101,7 +101,7 @@ void main() {
     );
     expect(r1.claim!.status, ClaimStatus.menunggu);
 
-    // 3 requested -> does not fit in 2 available -> antre
+    
     final r2 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-2',
@@ -110,7 +110,7 @@ void main() {
     );
     expect(r2.claim!.status, ClaimStatus.antre);
 
-    // 1 requested -> fits in 2 available, but queue exists -> antre
+    
     final r3 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-3',
@@ -126,7 +126,7 @@ void main() {
     final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
-    // Test promotion after reject
+    
     final listing1 = makeTestListing(
       id: 'test-promote-reject',
       donorId: 'donor-promo',
@@ -167,7 +167,7 @@ void main() {
     expect(promotedEvents.length, 1);
     expect(promotedEvents.first.claim.id, r2.claim!.id);
 
-    // Test promotion after cancel
+    
     final listing2 = makeTestListing(
       id: 'test-promote-cancel',
       total: 5,
@@ -212,7 +212,7 @@ void main() {
     );
     foodRepo.add(listing);
 
-    // Reserved: 2, available: 3
+    
     final r1 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-1',
@@ -221,7 +221,7 @@ void main() {
     );
     expect(r1.claim!.status, ClaimStatus.menunggu);
 
-    // Head of queue wants 4 (available is 3) -> misfit
+    
     final r2 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-2',
@@ -230,7 +230,7 @@ void main() {
     );
     expect(r2.claim!.status, ClaimStatus.antre);
 
-    // Second in queue wants 2 (fits in 3, but blocked by head)
+    
     final r3 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-3',
@@ -239,16 +239,16 @@ void main() {
     );
     expect(r3.claim!.status, ClaimStatus.antre);
 
-    // Trigger promoteQueue
+    
     claimRepo.promoteQueue(listing.id);
 
-    // Strict FIFO: head (r2) does not fit, so evaluation STOPPED.
-    // r3 must NOT be promoted despite having qty 2 <= available 3.
+    
+    
     expect(claimRepo.getById(r2.claim!.id)!.status, ClaimStatus.antre);
     expect(claimRepo.getById(r3.claim!.id)!.status, ClaimStatus.antre);
 
-    // Rejecting r1 returns its 2 portions (remaining 5): r2 moves up and
-    // takes 4, leaving 1, so r3 (wants 2) keeps waiting — as on the server.
+    
+    
     claimRepo.rejectClaim(r1.claim!.id, actorId: listing.donorId);
     expect(claimRepo.getById(r2.claim!.id)!.status, ClaimStatus.menunggu);
     expect(foodRepo.getById(listing.id)!.quantityRemaining, 1);
@@ -308,7 +308,7 @@ void main() {
     expect(acceptRes.claim!.status, ClaimStatus.diterima);
     expect(foodRepo.getById(listing.id)!.quantityRemaining, 0);
 
-    // Reconcile was called, but the claim being accepted is diterima, NOT auto-cancelled
+    
     final freshClaim = claimRepo.getById(r1.claim!.id)!;
     expect(freshClaim.status, ClaimStatus.diterima);
     expect(freshClaim.cancelReason, isNull);
@@ -334,9 +334,9 @@ void main() {
       quantity: 2,
     );
 
-    // 3 portions, claim of 2 -> 1 left. The server already subtracted the
-    // 2, so accepting must not subtract again (the old "stok tidak
-    // mencukupi" bug, and 3 - 1 claimed showing 1 left instead of 2).
+    
+    
+    
     expect(foodRepo.getById(listing.id)!.quantityRemaining, 1);
     final acceptRes = claimRepo.acceptClaim(r1.claim!.id, actorId: 'donor-1');
     expect(acceptRes.ok, isTrue);
@@ -363,7 +363,7 @@ void main() {
     );
     expect(r1.ok, isTrue);
 
-    // Same user claims again while first claim is menunggu -> refused
+    
     final r2 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-1',
@@ -373,7 +373,7 @@ void main() {
     expect(r2.ok, isFalse);
     expect(r2.error, contains('klaim aktif'));
 
-    // User in antre also cannot create another active claim
+    
     final r3 = claimRepo.submitClaim(
       listing: listing,
       claimantId: 'user-2',
@@ -539,7 +539,7 @@ void main() {
     final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
-    // 1. Expired listing
+    
     final expiredListing = makeTestListing(
       id: 'listing-expired',
       total: 5,
@@ -556,7 +556,7 @@ void main() {
     );
     expect(claimExp.claim!.status, ClaimStatus.menunggu);
 
-    // 2. Deleted listing
+    
     final deletedListing = makeTestListing(
       id: 'listing-deleted',
       total: 5,
@@ -572,7 +572,7 @@ void main() {
     );
     expect(claimDel.claim!.status, ClaimStatus.menunggu);
 
-    // 3. Sold-out listing
+    
     final soldOutListing = makeTestListing(
       id: 'listing-soldout',
       total: 5,
@@ -588,12 +588,12 @@ void main() {
     );
     expect(claimSold.claim!.status, ClaimStatus.menunggu);
 
-    // Perform deletions and expiration. (A donation with held portions
-    // cannot be deleted, so release the claim's portion first.)
+    
+    
     foodRepo.increaseStock(deletedListing.id, 1);
     expect(foodRepo.delete(deletedListing.id), isTrue);
-    foodRepo.decreaseStock(soldOutListing.id, 4); // remaining becomes 0 (sold out)
-    currentTime = currentTime.add(const Duration(minutes: 25)); // expires listing-expired
+    foodRepo.decreaseStock(soldOutListing.id, 4); 
+    currentTime = currentTime.add(const Duration(minutes: 25)); 
 
     claimRepo.reconcile();
 
@@ -605,7 +605,7 @@ void main() {
     expect(cDel.status, ClaimStatus.dibatalkan);
     expect(cDel.cancelReason, 'Listing sudah dihapus');
 
-    // The waiting claim may hold the last portions itself: it stays.
+    
     final cSold = claimRepo.getById(claimSold.claim!.id)!;
     expect(cSold.status, ClaimStatus.menunggu);
   });
@@ -614,7 +614,7 @@ void main() {
     final foodRepo = FoodListingRepository(apiService: FakeDonationApiService());
     final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: clock);
 
-    // Listing expires in 30 minutes from currentTime
+    
     final listing = makeTestListing(
       id: 'test-reminder',
       donorId: 'donor-1',
@@ -637,7 +637,7 @@ void main() {
     final events = <ClaimEvent>[];
     claimRepo.onEvent = events.add;
 
-    // Process reminders at exactly 30 minutes before expiry
+    
     claimRepo.processReminders();
 
     expect(events.length, 1);
@@ -645,7 +645,7 @@ void main() {
     expect(events.first.claim.id, r.claim!.id);
     expect(claimRepo.getById(r.claim!.id)!.reminderSent, isTrue);
 
-    // Process again -> should not fire again
+    
     claimRepo.processReminders();
     expect(events.length, 1);
   });
@@ -722,18 +722,18 @@ void main() {
       quantity: 3,
     );
 
-    // getIncomingFor
+    
     final incoming = claimRepo.getIncomingFor('donor-query');
     expect(incoming.length, 2);
-    // newest first
+    
     expect(incoming.first.id, r2.claim!.id);
 
-    // getByClaimant
+    
     final claimantAClaims = claimRepo.getByClaimant('claimant-a');
     expect(claimantAClaims.length, 1);
     expect(claimantAClaims.first.id, r1.claim!.id);
 
-    // totalAcceptedQuantity
+    
     expect(claimRepo.totalAcceptedQuantity('claimant-a'), 0);
     claimRepo.acceptClaim(r1.claim!.id, actorId: 'donor-query');
     expect(claimRepo.totalAcceptedQuantity('claimant-a'), 2);

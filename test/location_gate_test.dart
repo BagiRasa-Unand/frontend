@@ -104,7 +104,7 @@ void main() {
     });
 
     testWidgets('renders permissionNeeded variant and taps IZINKAN calls requestPermission', (tester) async {
-      tester.view.physicalSize = const Size(1170, 2703); // 390x901 @ 3.0x
+      tester.view.physicalSize = const Size(1170, 2703); 
       tester.view.devicePixelRatio = 3.0;
       addTearDown(() {
         tester.view.resetPhysicalSize();
@@ -123,7 +123,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Check text in permissionNeeded variant
+      
       expect(find.text('Izinkan akses lokasi'), findsOneWidget);
       expect(find.text('Izinkan akses lokasi'), findsOneWidget);
       expect(find.text('Izinkan lokasi'), findsOneWidget);
@@ -132,7 +132,7 @@ void main() {
       expect(find.text('Hitung rute dan waktu tempuh'), findsOneWidget);
       expect(find.text('Sampai sebelum batas waktu'), findsOneWidget);
 
-      // Tap primary action button (IZINKAN)
+      
       final buttonFinder = find.text('Izinkan lokasi');
       await tester.ensureVisible(buttonFinder);
       await tester.tap(buttonFinder);
@@ -160,12 +160,12 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Check text in gpsOff variant
+      
       expect(find.text('GPS sedang mati'), findsOneWidget);
       expect(find.text('GPS sedang mati'), findsOneWidget);
       expect(find.text('Aktifkan GPS'), findsOneWidget);
 
-      // Tap primary action button (AKTIFKAN GPS)
+      
       final buttonFinder = find.text('Aktifkan GPS');
       await tester.ensureVisible(buttonFinder);
       await tester.tap(buttonFinder);
@@ -194,12 +194,12 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Check text in deniedForever variant
+      
       expect(find.text('Izin lokasi diblokir'), findsOneWidget);
       expect(find.text('Izin lokasi diblokir'), findsOneWidget);
       expect(find.text('Buka pengaturan'), findsOneWidget);
 
-      // Tap primary action button (BUKA PENGATURAN)
+      
       final buttonFinder = find.text('Buka pengaturan');
       await tester.ensureVisible(buttonFinder);
       await tester.tap(buttonFinder);
@@ -222,7 +222,7 @@ void main() {
 
       final controller = LocationGateController(service: service);
 
-      // allowManual = false
+      
       await tester.pumpWidget(buildTestWidget(
         service: service,
         controller: controller,
@@ -231,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pilih lokasi manual'), findsNothing);
 
-      // allowManual = true
+      
       await tester.pumpWidget(buildTestWidget(
         service: service,
         controller: controller,

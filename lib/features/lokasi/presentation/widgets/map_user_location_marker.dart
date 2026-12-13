@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-/// The user's position: a dot with a white ring inside a soft halo.
+
 class MapUserLocationMarker extends StatelessWidget {
   const MapUserLocationMarker({super.key});
 

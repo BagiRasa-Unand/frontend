@@ -31,7 +31,7 @@ void main() {
     unit: 'porsi',
     pickupPointId: 'pp-001',
     createdAt: now.subtract(const Duration(hours: 1)),
-    expiresAt: now.add(const Duration(hours: 2)), // 14:00
+    expiresAt: now.add(const Duration(hours: 2)), 
   );
 
   final pickupPoint = PickupPoint(
@@ -250,7 +250,7 @@ void main() {
       );
       claimRepo.acceptClaim(claimRes.claim!.id, actorId: 'donor-vendor');
 
-      // Add notification with refId = claimRes.claim!.id
+      
       notifRepo.add(
         AppNotification(
           id: 'test-notif-1',
@@ -283,7 +283,7 @@ void main() {
       await tester.tap(find.text('Klaim diterima!'));
       await tester.pumpAndSettle();
 
-      // Verified navigated to ClaimDetailScreen
+      
       expect(find.text('Detail klaim'), findsOneWidget);
     });
 
@@ -293,7 +293,7 @@ void main() {
       final notifRepo = NotificationRepository();
       final pickupRepo = PickupPointRepository();
 
-      // Notification with non-existent refId
+      
       notifRepo.add(
         AppNotification(
           id: 'test-notif-deleted',
@@ -326,7 +326,7 @@ void main() {
       await tester.tap(find.text('Klaim diterima!'));
       await tester.pumpAndSettle();
 
-      // SnackBar shows "Klaim tidak ditemukan"
+      
       expect(find.text('Klaim tidak ditemukan'), findsOneWidget);
     });
   });

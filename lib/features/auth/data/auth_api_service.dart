@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_config.dart';
 
-/// Existing account summary returned by GET /auth/check-email.
+
 class ExistingAccountInfo {
   const ExistingAccountInfo({
     required this.fullName,
@@ -18,7 +18,7 @@ class ExistingAccountInfo {
   final List<String> roles;
 }
 
-/// User + tokens returned by /auth/login and /auth/register.
+
 class AuthResult {
   const AuthResult({
     required this.userId,
@@ -35,19 +35,19 @@ class AuthResult {
   final String fullName;
   final String email;
 
-  /// Active role of this session.
+  
   final String role;
 
-  /// Every role the account has (one or two).
+  
   final List<String> roles;
   final String accessToken;
   final String? refreshToken;
 
-  /// True when multiple separate accounts share the same email & password.
+  
   final bool multiAccount;
 }
 
-/// Thrown with a message that can be shown to the user as is.
+
 class AuthException implements Exception {
   const AuthException(this.message);
 
@@ -62,7 +62,7 @@ class AuthApiService {
 
   final http.Client _client;
 
-  /// [role] picks the active role for an account that has two.
+  
   Future<AuthResult> login({
     required String email,
     required String password,
@@ -75,7 +75,7 @@ class AuthApiService {
     });
   }
 
-  /// [roles] holds one or both backend roles: PENERIMA (mahasiswa), DONATUR.
+  
   Future<AuthResult> register({
     required String fullName,
     required String email,
@@ -92,8 +92,8 @@ class AuthApiService {
     });
   }
 
-  /// GET /auth/check-email?email=...: returns existing profile info for
-  /// auto-filling registration when adding a second role to the same email.
+  
+  
   Future<ExistingAccountInfo?> checkEmail(String email) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/auth/check-email')
@@ -119,14 +119,14 @@ class AuthApiService {
     }
   }
 
-  /// POST /auth/switch-role: new tokens for another role of the same account.
-  /// [accessToken] overrides the saved session (used right after login,
-  /// before the session is stored).
+  
+  
+  
   Future<AuthResult> switchRole(String role, {String? accessToken}) {
     return _post('/auth/switch-role', {'role': role}, accessToken: accessToken);
   }
 
-  /// POST /auth/device-token so the backend can push to this device.
+  
   Future<bool> registerDeviceToken(
     String fcmToken, {
     String platform = 'android',

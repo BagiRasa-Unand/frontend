@@ -20,7 +20,7 @@ import '../../lokasi/presentation/pickup_point_list_screen.dart';
 import '../../notifikasi/data/notification_repository.dart';
 import '../../notifikasi/presentation/notification_screen.dart';
 
-/// Profil — who you are, two real numbers, and the places you manage.
+
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
 
@@ -30,8 +30,8 @@ class ProfileTab extends StatelessWidget {
       listenable: AppSession.instance,
       builder: (context, _) {
         final listings = context.watch<FoodListingRepository>();
-        // Donors: portions shared from their listings (same number as Riwayat
-        // donasi). Students: portions from their accepted claims.
+        
+        
         final saved = kIsDonor
             ? listings.statsFor(kCurrentUserId).totalSaved
             : context.watch<ClaimRepository>().totalAcceptedQuantity(
@@ -171,8 +171,8 @@ class ProfileTab extends StatelessWidget {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
-  /// Pindah akun: pick the other role, get a token for it, and rebuild the
-  /// app so the menus follow the new role.
+  
+  
   Future<void> _switchRole(BuildContext context) async {
     final session = AppSession.instance;
     final role = await showRolePickerSheet(
@@ -430,8 +430,8 @@ class _MenuRow extends StatelessWidget {
   }
 }
 
-/// Bar chart of accepted portions over the last seven days, today on the
-/// right in solid green.
+
+
 class _SavedChart extends StatelessWidget {
   const _SavedChart({
     required this.perDay,

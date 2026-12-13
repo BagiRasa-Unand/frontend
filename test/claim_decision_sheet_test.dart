@@ -65,7 +65,7 @@ void main() {
         final listing = makeListing(remaining: 5);
         foodRepo.add(listing);
         pickupRepo.add(makePickupPoint());
-        await tester.pump(); // let the (fake) create-sync finish first
+        await tester.pump(); 
 
         final submitRes = claimRepo.submitClaim(
           listing: listing,
@@ -101,36 +101,36 @@ void main() {
           ),
         );
 
-        // Open sheet
+        
         await tester.tap(find.text('Buka Sheet'));
         await tester.pumpAndSettle();
 
-        // Check Texts
+        
         expect(find.text('Terima klaim ini?'), findsOneWidget);
         expect(find.text('Budi Santoso'), findsOneWidget);
         expect(find.text('3 porsi · Nasi Ayam Bakar Madu'), findsOneWidget);
 
-        // Consequence: real numbers (5 - 3 = 2 porsi)
+        
         expect(
           find.textContaining('Sisa donasi tetap 2 porsi'),
           findsOneWidget,
         );
 
-        // Primary Button
+        
         expect(find.text('Terima klaim'), findsOneWidget);
         expect(find.text('Batal'), findsOneWidget);
 
-        // Tap YA, TERIMA KLAIM
+        
         await tester.tap(find.text('Terima klaim'));
         await tester.pumpAndSettle();
 
-        // Sheet should close and SnackBar appears
+        
         expect(find.text('Terima klaim ini?'), findsNothing);
         expect(find.text('Klaim diterima'), findsOneWidget);
 
-        // Claim status updated
+        
         expect(claimRepo.getById(claim.id)!.status, ClaimStatus.diterima);
-        // Food remaining decreased
+        
         expect(foodRepo.getById(listing.id)!.quantityRemaining, 2);
       },
     );
@@ -194,15 +194,15 @@ void main() {
       expect(find.text('Porsi sudah habis'), findsOneWidget);
       expect(find.text('Tolak klaim'), findsOneWidget);
 
-      // Select reason chip
+      
       await tester.tap(find.text('Porsi sudah habis'));
       await tester.pumpAndSettle();
 
-      // Tap YA, TOLAK
+      
       await tester.tap(find.text('Tolak klaim'));
       await tester.pumpAndSettle();
 
-      // Sheet closed and snackbar appears
+      
       expect(find.text('Tolak klaim ini?'), findsNothing);
       expect(find.text('Klaim ditolak'), findsOneWidget);
 
@@ -228,7 +228,7 @@ void main() {
 
       final submitRes = claimRepo.submitClaim(
         listing: listing,
-        claimantId: kCurrentUserId, // current user is claimant
+        claimantId: kCurrentUserId, 
         claimantName: 'Current User',
         quantity: 2,
       );
@@ -351,7 +351,7 @@ void main() {
       final claimRepo = ClaimRepository(foodRepo: foodRepo, clock: () => now);
       final pickupRepo = PickupPointRepository();
 
-      // Listing owned by a DIFFERENT donor, so kCurrentUserId is not allowed to accept
+      
       final listing = makeListing(donorId: 'other-donor-123', remaining: 2);
       foodRepo.add(listing);
 
@@ -394,11 +394,11 @@ void main() {
 
       expect(find.text('Terima klaim ini?'), findsOneWidget);
 
-      // Tap YA, TERIMA KLAIM -> will fail because actor is not donor
+      
       await tester.tap(find.text('Terima klaim'));
       await tester.pumpAndSettle();
 
-      // Sheet should STILL BE OPEN and show error SnackBar
+      
       expect(find.text('Terima klaim ini?'), findsOneWidget);
       expect(find.textContaining('Hanya pemilik donasi'), findsOneWidget);
     });

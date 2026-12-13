@@ -11,12 +11,12 @@ import 'auth_widgets.dart';
 import 'register_screen.dart';
 import 'role_picker_screen.dart';
 
-/// Masuk — green hero, then a card with email and password against
-/// POST /auth/login, and a secondary button to create an account.
+
+
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key, this.controller});
 
-  /// Injectable for tests.
+  
   final AuthController? controller;
 
   @override
@@ -55,7 +55,7 @@ class _LoginBodyState extends State<_LoginBody> {
     if (step == LoginStep.signedIn) return enterApp(context);
     if (step != LoginStep.chooseRole) return;
 
-    // Two-role account: ask which side of BagiRasa to open on a dedicated screen.
+    
     await Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => RolePickerScreen(controller: c)));
@@ -167,7 +167,7 @@ class _LoginBodyState extends State<_LoginBody> {
   }
 }
 
-/// Shown while kDemoAuth is on: the offline demo accounts.
+
 class _DemoAccounts extends StatelessWidget {
   const _DemoAccounts();
 

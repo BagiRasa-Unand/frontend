@@ -8,9 +8,9 @@ import '../core/theme/app_text_styles.dart';
 import '../core/widgets/main_shell.dart';
 import '../features/auth/presentation/login_screen.dart';
 
-/// Splash — animated logo, wordmark and one line, then a soft fade into the app
-/// (signed in) or the login screen.
-/// Tap anywhere to skip the wait.
+
+
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -31,8 +31,8 @@ class _SplashScreenState extends State<SplashScreen>
         curve: Interval(begin, end, curve: curve),
       );
 
-  // Soft green disc grows behind the logo, the logo pops in with a slight
-  // overshoot, then the wordmark rises and the footer fades in.
+  
+  
   late final Animation<double> _disc = _step(0, 0.55, Curves.easeOutCubic);
   late final Animation<double> _logoFade = _step(0.15, 0.4, Curves.easeOut);
   late final Animation<double> _logoScale = Tween<double>(
@@ -65,7 +65,7 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _goHome() async {
     if (_navigated) return;
     _navigated = true;
-    // The session was restored in main() before the app started.
+    
     final signedIn = kBypassAuth || AppSession.instance.isSignedIn;
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -118,9 +118,9 @@ class _SplashScreenState extends State<SplashScreen>
                                 child: ScaleTransition(
                                   scale: _logoScale,
                                   child: Image.asset(
-                                    // 480px mark cut from assets/logo.png (6250px,
-                                    // 5.7 MB, white wordmark), which stays the
-                                    // launcher icon source.
+                                    
+                                    
+                                    
                                     'assets/images/logo_splash.png',
                                     width: 140,
                                     fit: BoxFit.contain,

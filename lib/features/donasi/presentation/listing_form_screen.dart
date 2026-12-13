@@ -20,8 +20,8 @@ import '../logic/listing_form_controller.dart';
 import 'widgets/food_photo.dart';
 import 'widgets/photo_source_sheet.dart';
 
-/// Form Tambah/Ubah Donasi — grouped sections like Form Titik Pengambilan:
-/// photo, name & notes, type, portions, deadline, pickup point, one save.
+
+
 class ListingFormScreen extends StatelessWidget {
   const ListingFormScreen({super.key, this.listing});
 
@@ -158,8 +158,8 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
   @override
   Widget build(BuildContext context) {
     final c = context.watch<ListingFormController>();
-    // Only active points can take new donations (see "Aktifkan sekarang" on
-    // the pickup point form); keep the current one when editing.
+    
+    
     final points = context
         .watch<PickupPointRepository>()
         .getAll()
@@ -298,7 +298,7 @@ class _ListingFormBodyState extends State<_ListingFormBody> {
   }
 }
 
-/// 2×2 Duolingo-style tiles; the selected one is green with a 3D edge.
+
 class _FoodTypeGrid extends StatelessWidget {
   const _FoodTypeGrid({required this.selected, required this.onSelect});
 
@@ -485,7 +485,7 @@ class _QuantityCard extends StatelessWidget {
   }
 }
 
-/// Round outlined button with a solid bottom edge that presses down.
+
 class _RoundStepButton extends StatefulWidget {
   const _RoundStepButton({
     required this.icon,
@@ -551,7 +551,7 @@ class _RoundStepButtonState extends State<_RoundStepButton> {
   }
 }
 
-/// Pickup points as a single-choice list with a checkmark, plus "add new".
+
 class _PickupPointPicker extends StatelessWidget {
   const _PickupPointPicker({
     required this.points,

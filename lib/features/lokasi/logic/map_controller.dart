@@ -9,11 +9,11 @@ import '../data/map_listing.dart';
 import '../data/pickup_point.dart';
 import '../data/pickup_point_repository.dart';
 
-/// Filter chips on the map.
+
 enum MapFilterType { semua, terdekat, segeraHabis, makananBerat, camilan }
 
-/// State for the map tab: active donations, search, filter, selection and
-/// the user's position (only when actually known).
+
+
 class MapNotifier extends ChangeNotifier {
   MapNotifier(this._pickupRepo, this._foodRepo) {
     _sync();
@@ -35,7 +35,7 @@ class MapNotifier extends ChangeNotifier {
   String? get selectedListingId => _selectedListingId;
   LatLng? get userLocation => _userLocation;
 
-  /// Only available or almost-gone donations appear on the map.
+  
   void _sync() {
     final now = DateTime.now();
     _all = _foodRepo
@@ -62,8 +62,8 @@ class MapNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Real distance from the user to the listing's pickup point, or null when
-  /// the user's position (or the point) is unknown.
+  
+  
   double? distanceTo(MapListing listing) {
     final user = _userLocation;
     final point = _pickupRepo.getById(listing.pickupPointId);
@@ -92,8 +92,8 @@ class MapNotifier extends ChangeNotifier {
       case MapFilterType.semua:
         break;
       case MapFilterType.terdekat:
-        // Without a position there is nothing to sort by; the screen asks
-        // for location before selecting this filter.
+        
+        
         list.sort(
           (a, b) => (distanceTo(a) ?? double.infinity).compareTo(
             distanceTo(b) ?? double.infinity,
@@ -111,13 +111,13 @@ class MapNotifier extends ChangeNotifier {
     return list;
   }
 
-  /// Pickup points that have at least one listing after filtering.
+  
   List<PickupPoint> get activePickupPoints {
     final ids = filteredListings.map((l) => l.pickupPointId).toSet();
     return _pickupRepo.getAll().where((p) => ids.contains(p.id)).toList();
   }
 
-  /// Urgent if any listing at the point is almost gone.
+  
   MapListingStatus statusForPickupPoint(String pickupPointId) {
     return filteredListings.any(
           (l) =>
@@ -128,7 +128,7 @@ class MapNotifier extends ChangeNotifier {
         : MapListingStatus.tersedia;
   }
 
-  /// Portions still available at the point (across filtered listings).
+  
   int portionCountForPickupPoint(String pickupPointId) => filteredListings
       .where((l) => l.pickupPointId == pickupPointId)
       .fold(0, (sum, l) => sum + l.portionCount);

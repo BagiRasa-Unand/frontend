@@ -22,8 +22,8 @@ import '../data/claim_repository.dart';
 import '../logic/claim_detail_controller.dart';
 import 'widgets/claim_decision_sheet.dart';
 
-/// Detail Klaim — status first (mascot + one sentence), then the claim code,
-/// the food, and the pickup info. One action at the bottom per status.
+
+
 class ClaimDetailScreen extends StatelessWidget {
   const ClaimDetailScreen({super.key, required this.claimId});
 
@@ -100,9 +100,9 @@ class _ClaimDetailBody extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Top bar
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.onBack});
@@ -149,7 +149,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Demo-only: switch the displayed status (kShowDemoControls).
+
 class _DemoStatusSwitcher extends StatelessWidget {
   const _DemoStatusSwitcher({required this.controller});
 
@@ -175,9 +175,9 @@ class _DemoStatusSwitcher extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Status hero
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _StatusHero extends StatelessWidget {
   const _StatusHero({
@@ -329,9 +329,9 @@ class _HeroConfig {
   final String subtitle;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Cards
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
@@ -355,7 +355,7 @@ class _Card extends StatelessWidget {
 class _ClaimCodeCard extends StatelessWidget {
   const _ClaimCodeCard({required this.code});
 
-  /// Null while the claim has not been synced to the server yet.
+  
   final String? code;
 
   @override
@@ -499,7 +499,7 @@ class _FoodCard extends StatelessWidget {
   }
 }
 
-/// Grouped rows (iOS style) + pickup map.
+
 class _InfoCard extends StatelessWidget {
   const _InfoCard({
     required this.claim,
@@ -697,9 +697,9 @@ class _MiniMap extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Bottom action
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _ActionBar extends StatelessWidget {
   const _ActionBar({
@@ -777,9 +777,9 @@ class _ActionBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Not found
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _NotFound extends StatelessWidget {
   const _NotFound();
@@ -827,9 +827,9 @@ class _NotFound extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 String _dateTime(DateTime value, DateTime now) {
   final time =

@@ -10,8 +10,8 @@ import '../../klaim/data/claim_repository.dart';
 import '../data/food_listing.dart';
 import '../data/food_listing_repository.dart';
 
-/// Asks for confirmation, then deletes [listing]. A listing with portions
-/// already claimed cannot be deleted; the sheet then only explains why.
+
+
 Future<void> showDeleteListingSheet(
   BuildContext context,
   FoodListing listing,

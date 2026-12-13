@@ -74,7 +74,7 @@ void main() {
       expect(kIsDonor, isTrue);
       expect(ApiConfig.headers()['Authorization'], 'Bearer access-abc');
 
-      // Restored on the next launch.
+      
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('session.accessToken'), 'access-abc');
     });
@@ -95,7 +95,7 @@ void main() {
       expect(await c.login(email: 'rina@unand.ac.id', password: 'rahasia123'),
           LoginStep.chooseRole);
       expect(c.rolesToChoose, ['PENERIMA', 'DONATUR']);
-      expect(AppSession.instance.isSignedIn, isFalse); // nothing saved yet
+      expect(AppSession.instance.isSignedIn, isFalse); 
 
       expect(await c.completeLogin('DONATUR'), isTrue);
       final sw = requests.last;
@@ -189,7 +189,7 @@ void main() {
       c.toggleRole(AccountRole.donatur);
       expect(c.rolesLabel, 'Mahasiswa & Donatur');
       c.toggleRole(AccountRole.mahasiswa);
-      c.toggleRole(AccountRole.donatur); // last one stays
+      c.toggleRole(AccountRole.donatur); 
       expect(c.roles, {AccountRole.donatur});
       c.toggleRole(AccountRole.mahasiswa);
 
@@ -261,13 +261,13 @@ void main() {
         return _ok('DONATUR');
       });
       c.toggleRole(AccountRole.donatur);
-      c.toggleRole(AccountRole.mahasiswa); // DONATUR only
+      c.toggleRole(AccountRole.mahasiswa); 
 
       final info = await c.lookupEmail('nusa@unand.ac.id');
       expect(info?.fullName, 'Nusa');
       expect(info?.phone, '081234567890');
 
-      // Changing name or phone is rejected.
+      
       expect(
         c.validateIdentity(
           fullName: 'Nusa Beda',
@@ -288,7 +288,7 @@ void main() {
       );
       expect(c.errorFor('phone'), contains('081234567890'));
 
-      // Exact match passes.
+      
       expect(
         c.validateIdentity(
           fullName: 'Nusa',
@@ -322,7 +322,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1/3'), findsOneWidget);
-      // Donor only: add Donatur, remove Mahasiswa.
+      
       await tester.tap(find.text('Donatur'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mahasiswa'));
@@ -330,7 +330,7 @@ void main() {
       await tester.tap(find.text('Lanjut'));
       await tester.pumpAndSettle();
 
-      // Step 2 label follows the chosen role; empty submit stays on step 2.
+      
       expect(find.text('2/3'), findsOneWidget);
       expect(find.text('Nama usaha atau nama kamu'), findsOneWidget);
       await tester.tap(find.text('Lanjut'));
@@ -344,7 +344,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('3/3'), findsOneWidget);
-      expect(find.text('siti@mail.com'), findsOneWidget); // summary, lower-cased
+      expect(find.text('siti@mail.com'), findsOneWidget); 
       await tester.enterText(find.byType(TextField), 'rahasia123');
       await tester.pump();
       expect(find.text('Cukup'), findsOneWidget);

@@ -1,16 +1,16 @@
 import '../../../core/app_session.dart';
 import 'auth_api_service.dart';
 
-/// Offline stand-in for the auth endpoints, used while [kDemoAuth] is on so
-/// the app can be tried without the backend and PostgreSQL. Every demo
-/// account uses the development user id, so the app's sample data (created
-/// for that id) shows up after login.
+
+
+
+
 class DemoAuthApiService extends AuthApiService {
   DemoAuthApiService();
 
   static const password = 'demo1234';
 
-  /// email → (name, roles). The first role is the main one.
+  
   static const accounts = {
     'mahasiswa@bagirasa.com': ('Ahmad Fadillah', ['PENERIMA']),
     'donatur@bagirasa.com': ('Warung Bu Siti', ['DONATUR']),

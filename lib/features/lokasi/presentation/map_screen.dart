@@ -15,8 +15,8 @@ import 'widgets/map_rescue_bottom_sheet.dart';
 import 'widgets/map_search_filter_bar.dart';
 import 'widgets/map_user_location_marker.dart';
 
-/// Peta — full-screen map with donation pins, a floating search + chips,
-/// a "my location" button and a draggable list of donations.
+
+
 class MapScreen extends StatelessWidget {
   const MapScreen({super.key});
 
@@ -35,7 +35,7 @@ class MapScreen extends StatelessWidget {
 class _MapScreenBody extends StatelessWidget {
   const _MapScreenBody();
 
-  /// Asks for the position (location gate if needed). Returns true when known.
+  
   Future<bool> _locateUser(BuildContext context, MapNotifier notifier) async {
     final result = await ensureLocation(context, allowManual: false);
     if (result.cancelled || result.position == null) return false;
@@ -48,7 +48,7 @@ class _MapScreenBody extends StatelessWidget {
     MapNotifier notifier,
     MapFilterType filter,
   ) async {
-    // "Terdekat" needs a real position to sort by.
+    
     if (filter == MapFilterType.terdekat && notifier.userLocation == null) {
       if (!await _locateUser(context, notifier)) {
         if (!context.mounted) return;
@@ -80,7 +80,7 @@ class _MapScreenBody extends StatelessWidget {
           FlutterMap(
             mapController: notifier.mapController,
             options: const MapOptions(
-              initialCenter: kCampusCenter, // initial camera only
+              initialCenter: kCampusCenter, 
               initialZoom: 16.5,
               minZoom: 14,
               maxZoom: 18.5,

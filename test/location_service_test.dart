@@ -75,7 +75,7 @@ void main() {
       fakePlatform.permission = LocationPermission.deniedForever;
       expect(await service.checkStatus(), LocationStatus.serviceDisabled);
 
-      // requestPermission also returns serviceDisabled when service is off
+      
       fakePlatform.permission = LocationPermission.always;
       expect(await service.requestPermission(), LocationStatus.serviceDisabled);
     });
@@ -152,7 +152,7 @@ void main() {
       const p2 = LatLng(-0.9140, 100.4590);
       expect(LocationService.distanceMeters(p1, p2), closeTo(0.0, 0.01));
 
-      // Two points separated by ~0.001 degree latitude (~111.3 meters)
+      
       const p3 = LatLng(-0.9130, 100.4590);
       final dist = LocationService.distanceMeters(p1, p3);
       expect(dist, closeTo(111.3, 1.0));

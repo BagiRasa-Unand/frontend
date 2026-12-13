@@ -5,7 +5,7 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../logic/map_controller.dart';
 
-/// Floating search field (Apple Maps style) with Duolingo-style filter chips.
+
 class MapSearchFilterBar extends StatelessWidget {
   const MapSearchFilterBar({
     super.key,

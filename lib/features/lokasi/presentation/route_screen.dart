@@ -17,8 +17,8 @@ import 'location_gate_view.dart';
 import 'widgets/map_user_location_marker.dart';
 import 'widgets/route_bottom_card.dart';
 
-/// Rute — full-screen map with two floating round buttons and one bottom
-/// sheet. Distances/times that are not from OSRM are labelled as estimates.
+
+
 class RouteScreen extends StatelessWidget {
   const RouteScreen({
     super.key,
@@ -258,7 +258,7 @@ class _FloatingRoundButton extends StatelessWidget {
   }
 }
 
-/// Green pin with a white ring and a small tail.
+
 class _DestinationPin extends StatelessWidget {
   const _DestinationPin();
 

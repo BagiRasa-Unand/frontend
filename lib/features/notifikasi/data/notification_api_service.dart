@@ -12,7 +12,7 @@ class NotificationApiService {
 
   final http.Client _client;
 
-  /// 1. GET /api/v1/notifications (Daftar notifikasi pengguna aktif dari backend)
+  
   Future<List<AppNotification>?> getNotifications() async {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/notifications');
@@ -43,7 +43,7 @@ class NotificationApiService {
     return null;
   }
 
-  /// 2. PATCH /api/v1/notifications/:id/read (Tandai telah dibaca)
+  
   Future<bool> markAsRead(String id) async {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/notifications/$id/read');

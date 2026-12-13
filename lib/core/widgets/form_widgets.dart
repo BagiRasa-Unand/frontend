@@ -4,9 +4,9 @@ import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 
-/// Shared building blocks for the grouped (iOS Settings-style) forms.
 
-/// Centered title with a round back button on the left.
+
+
 class FormTopBar extends StatelessWidget {
   const FormTopBar({super.key, required this.title, required this.onBack});
 
@@ -50,7 +50,7 @@ class FormTopBar extends StatelessWidget {
   }
 }
 
-/// Section title above a card, with an optional trailing hint and error line.
+
 class FormSection extends StatelessWidget {
   const FormSection({
     super.key,
@@ -111,7 +111,7 @@ class FormSection extends StatelessWidget {
   }
 }
 
-/// White rounded group whose children are separated by hairlines.
+
 class FormGroup extends StatelessWidget {
   const FormGroup({super.key, required this.children, this.dividerIndent = 16});
 
@@ -146,7 +146,7 @@ class FormGroup extends StatelessWidget {
   }
 }
 
-/// Borderless text field with an optional small label above it.
+
 class FormTextRow extends StatelessWidget {
   const FormTextRow({
     super.key,
@@ -217,7 +217,7 @@ class FormTextRow extends StatelessWidget {
   }
 }
 
-/// Tappable row with a label and a value pill on the right (time, date...).
+
 class FormValueRow extends StatelessWidget {
   const FormValueRow({
     super.key,
@@ -233,7 +233,7 @@ class FormValueRow extends StatelessWidget {
   final VoidCallback onTap;
   final bool hasError;
 
-  /// True when [value] is a prompt ("Pilih waktu") rather than a real value.
+  
   final bool placeholder;
 
   @override
@@ -279,8 +279,8 @@ class FormValueRow extends StatelessWidget {
   }
 }
 
-/// Empty: a tappable "add photo" tile. With [preview]: the photo with
-/// Ganti / Hapus pills.
+
+
 class FormPhotoTile extends StatelessWidget {
   const FormPhotoTile({
     super.key,

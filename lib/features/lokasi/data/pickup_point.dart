@@ -1,7 +1,7 @@
-/// Status operasional sebuah titik pengambilan makanan.
+
 enum PickupPointStatus { aktif, tutup, nonAktif }
 
-/// Model data untuk satu titik pengambilan makanan.
+
 class PickupPoint {
   const PickupPoint({
     required this.id,
@@ -23,15 +23,15 @@ class PickupPoint {
   final double latitude;
   final double longitude;
 
-  /// Format "HH:mm", contoh: "08:00"
+  
   final String openTime;
 
-  /// Format "HH:mm", contoh: "17:00"
+  
   final String closeTime;
 
   final String note;
 
-  /// Relative asset path atau null.
+  
   final String? photoPath;
 
   final int activeListingCount;

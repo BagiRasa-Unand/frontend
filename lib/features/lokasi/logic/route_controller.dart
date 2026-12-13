@@ -8,11 +8,11 @@ import '../data/location_service.dart';
 import '../data/route_service.dart';
 import 'countdown_controller.dart';
 
-/// Presentation state for the route navigation view.
+
 enum RouteViewState { loading, ready, needsLocation }
 
-/// Controller managing route fetching, transport mode toggling, live position
-/// tracking, and arrival detection.
+
+
 class RouteController extends ChangeNotifier {
   RouteController({
     required this.routeService,
@@ -64,10 +64,10 @@ class RouteController extends ChangeNotifier {
 
   StreamSubscription<LatLng>? _positionSubscription;
 
-  /// Sets the initial user coordinates.
-  ///
-  /// If [pos] is null, switches to [RouteViewState.needsLocation].
-  /// Otherwise, fetches the route between [pos] and [destination].
+  
+  
+  
+  
   void setInitialLocation(LatLng? pos) {
     if (pos == null) {
       _currentPosition = null;
@@ -80,7 +80,7 @@ class RouteController extends ChangeNotifier {
     fetchRoute();
   }
 
-  /// Fetches the route from the current position to the destination.
+  
   Future<void> fetchRoute() async {
     if (_currentPosition == null) {
       _state = RouteViewState.needsLocation;
@@ -101,14 +101,14 @@ class RouteController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Toggles transport mode between walking and motor.
+  
   void toggleMode(TravelMode newMode) {
     if (_mode == newMode) return;
     _mode = newMode;
     fetchRoute();
   }
 
-  /// Starts live GPS subscription to update coordinates and distance during travel.
+  
   void startFollowing() {
     _isFollowing = true;
     _hasArrived = false;
@@ -135,7 +135,7 @@ class RouteController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Stops live following subscription.
+  
   void stopFollowing() {
     _isFollowing = false;
     _positionSubscription?.cancel();
@@ -143,7 +143,7 @@ class RouteController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Re-evaluates current route.
+  
   void refresh() {
     fetchRoute();
   }

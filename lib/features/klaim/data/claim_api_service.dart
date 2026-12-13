@@ -68,7 +68,7 @@ class ClaimApiService {
     );
   }
 
-  /// 1. POST /api/v1/claims (Ajukan Klaim Baru)
+  
   Future<Claim?> createClaim({
     required String donationId,
     required int portionCount,
@@ -111,7 +111,7 @@ class ClaimApiService {
     return null;
   }
 
-  /// 2. GET /api/v1/claims/my-claims (Riwayat Klaim Saya)
+  
   Future<List<Claim>?> getMyClaims() async {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/claims/my-claims');
@@ -143,7 +143,7 @@ class ClaimApiService {
     return null;
   }
 
-  /// 3. GET /api/v1/claims/incoming (Permintaan Masuk untuk Pendonor)
+  
   Future<List<Claim>?> getIncomingClaims() async {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/claims/incoming');
@@ -177,10 +177,10 @@ class ClaimApiService {
     return null;
   }
 
-  /// 4. PATCH /api/v1/claims/:id/decision (Terima atau Tolak Klaim)
+  
   Future<Claim?> decideClaim({
     required String claimId,
-    required String action, // 'ACCEPT' or 'REJECT'
+    required String action, 
     String? reason,
   }) async {
     try {
@@ -218,7 +218,7 @@ class ClaimApiService {
     return null;
   }
 
-  /// 5. PATCH /api/v1/claims/:id/cancel (Batalkan Klaim)
+  
   Future<Claim?> cancelClaim({required String claimId, String? reason}) async {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/claims/$claimId/cancel');
@@ -253,7 +253,7 @@ class ClaimApiService {
     return null;
   }
 
-  /// 6. POST /api/v1/claims/verify (Verifikasi Pengambilan Fisik)
+  
   Future<Claim?> verifyPickup({required String claimCode}) async {
     try {
       final url = Uri.parse('${ApiConfig.baseUrl}/claims/verify');

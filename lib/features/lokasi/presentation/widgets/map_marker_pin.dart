@@ -5,8 +5,8 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/map_listing.dart';
 
-/// Map pin: a round badge with the portions left (green, amber when almost
-/// gone) and a small tail. The point's name shows only when selected.
+
+
 class MapMarkerPin extends StatelessWidget {
   const MapMarkerPin({
     super.key,

@@ -8,7 +8,7 @@ import '../../data/route_service.dart';
 import '../../logic/countdown_controller.dart';
 import '../../logic/route_controller.dart';
 
-/// Bottom sheet for the route screen: destination, ETA, mode, one action.
+
 class RouteBottomCard extends StatelessWidget {
   const RouteBottomCard({
     super.key,
@@ -210,7 +210,7 @@ class _Destination extends StatelessWidget {
   }
 }
 
-/// Compact live countdown, coloured by urgency.
+
 class _CountdownPill extends StatelessWidget {
   const _CountdownPill({required this.controller});
 
@@ -268,7 +268,7 @@ class _CountdownPill extends StatelessWidget {
   }
 }
 
-/// Big "6 mnt · 450 m" line, Apple Maps style.
+
 class _Eta extends StatelessWidget {
   const _Eta({required this.controller});
 
@@ -351,7 +351,7 @@ class _Tag extends StatelessWidget {
   }
 }
 
-/// Segmented control: neutral track, selected segment white with a 3D edge.
+
 class _ModeSwitch extends StatelessWidget {
   const _ModeSwitch({required this.mode, required this.onChanged});
 

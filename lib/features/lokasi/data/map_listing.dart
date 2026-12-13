@@ -1,9 +1,9 @@
 import '../../donasi/data/food_listing.dart';
 
-/// Availability shown on the map.
+
 enum MapListingStatus { tersedia, segeraHabis }
 
-/// An active donation as shown on the map. Built only from real data.
+
 class MapListing {
   const MapListing({
     required this.id,

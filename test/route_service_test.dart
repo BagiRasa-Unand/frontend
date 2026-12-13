@@ -32,7 +32,7 @@ void main() {
 
     test('successful parse correctly swaps lng/lat to LatLng', () async {
       final client = MockClient((request) async {
-        // verify User-Agent header
+        
         expect(request.headers['User-Agent'], 'BagiRasa/1.0 (student project)');
         return http.Response(validOsmResponse, 200);
       });
@@ -45,7 +45,7 @@ void main() {
       expect(result.duration, const Duration(seconds: 179));
       expect(result.points.length, 2);
 
-      // Verify GeoJSON [lng, lat] swapped to LatLng(latitude, longitude)
+      
       expect(result.points[0].latitude, -0.9140);
       expect(result.points[0].longitude, 100.4590);
       expect(result.points[1].latitude, -0.9130);
@@ -115,10 +115,10 @@ void main() {
       expect(walkingResult.distanceMeters, closeTo(straightLineDist, 0.01));
       expect(walkingResult.duration.inSeconds, equals((straightLineDist / 1.4).round()));
 
-      // Different point to not hit cache/rate limit
+      
       const origin2 = LatLng(-0.9200, 100.4500);
       const dest2 = LatLng(-0.9100, 100.4600);
-      // Wait or provide mock clock
+      
       DateTime fakeTime = DateTime(2026, 1, 1, 12, 0, 0);
       final serviceWithClock = RouteService(
         client: client,
@@ -144,7 +144,7 @@ void main() {
       expect(res1.isEstimate, isFalse);
 
       final res2 = await service.getRoute(origin, destination, TravelMode.walking);
-      expect(requestCount, 1); // Not incremented, served from cache
+      expect(requestCount, 1); 
       expect(res2.distanceMeters, res1.distanceMeters);
       expect(res2.duration, res1.duration);
     });
@@ -163,24 +163,24 @@ void main() {
         clock: () => fakeTime,
       );
 
-      // First call hits client
+      
       const pair1Dest = LatLng(-0.9150, 100.4580);
       final r1 = await service.getRoute(origin, pair1Dest, TravelMode.walking);
       expect(requestCount, 1);
       expect(r1.isEstimate, isFalse);
 
-      // Advance clock by only 500ms (< 1 second) and use different coordinates (not cached)
+      
       fakeTime = fakeTime.add(const Duration(milliseconds: 500));
       const pair2Dest = LatLng(-0.9160, 100.4570);
       final r2 = await service.getRoute(origin, pair2Dest, TravelMode.walking);
-      expect(requestCount, 1); // Client was NOT called
-      expect(r2.isEstimate, isTrue); // Fallback estimate returned
+      expect(requestCount, 1); 
+      expect(r2.isEstimate, isTrue); 
 
-      // Advance clock by another 600ms (total 1100ms > 1 second from last request)
+      
       fakeTime = fakeTime.add(const Duration(milliseconds: 600));
       const pair3Dest = LatLng(-0.9170, 100.4560);
       final r3 = await service.getRoute(origin, pair3Dest, TravelMode.walking);
-      expect(requestCount, 2); // Client was called now!
+      expect(requestCount, 2); 
       expect(r3.isEstimate, isFalse);
     });
   });

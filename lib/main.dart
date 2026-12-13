@@ -17,8 +17,8 @@ import 'features/lokasi/data/location_service.dart';
 import 'features/lokasi/data/pickup_point_repository.dart';
 import 'features/notifikasi/data/notification_repository.dart';
 
-/// Kunci navigator global agar NotificationService dapat membuka layar
-/// ketika notifikasi ditekan saat aplikasi di background maupun terminated.
+
+
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final NotificationService notificationService = NotificationService(
   navigatorKey,
@@ -31,11 +31,11 @@ Future<void> main() async {
     '✅ Firebase terhubung ke project: ${Firebase.app().options.projectId}',
   );
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  // Restore the saved login first, so repositories created below already
-  // send the user's token on their first requests.
+  
+  
   await AppSession.instance.restore();
   await notificationService.init();
-  // Lock to portrait – BagiRasa is portrait-only (390 × 844 baseline).
+  
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -50,7 +50,7 @@ class BagiRasaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // Singleton repository shared across the whole app.
+        
         ChangeNotifierProvider(create: (_) => LocationService()),
         ChangeNotifierProvider(create: (_) => PickupPointRepository()),
         ChangeNotifierProvider(create: (_) => FoodListingRepository()),
@@ -83,7 +83,7 @@ class BagiRasaApp extends StatelessWidget {
               notifRepo: notifRepo,
               navigatorKey: navigatorKey,
             );
-            // Sinkronisasi data riwayat klaim dari server backend jika online
+            
             repo.syncFromBackend();
             if (kShowDemoControls) {
               WidgetsBinding.instance.addPostFrameCallback((_) {

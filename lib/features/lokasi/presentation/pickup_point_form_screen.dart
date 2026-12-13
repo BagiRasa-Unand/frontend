@@ -20,12 +20,12 @@ import '../logic/pickup_point_form_notifier.dart';
 import 'location_gate_view.dart';
 import 'manual_location_picker_screen.dart';
 
-/// Form Titik Pengambilan — grouped sections (iOS Settings style):
-/// location, details, hours, note, photo, status. One save button.
+
+
 class PickupPointFormScreen extends StatelessWidget {
   const PickupPointFormScreen({super.key, this.point});
 
-  /// null = create mode, non-null = edit mode.
+  
   final PickupPoint? point;
 
   @override
@@ -275,13 +275,13 @@ class _FormBodyState extends State<_FormBody> {
     );
   }
 
-  /// "13:00" → "13.00"
+  
   String _clock(String hhmm) => hhmm.replaceAll(':', '.');
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Status switch
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _SwitchRow extends StatelessWidget {
   const _SwitchRow({
@@ -326,9 +326,9 @@ class _SwitchRow extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Location
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _LocationCard extends StatelessWidget {
   const _LocationCard({

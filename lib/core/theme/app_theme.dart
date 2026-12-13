@@ -3,12 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Builds the single light [ThemeData] for BagiRasa.
-///
-/// Key decisions:
-/// - Background = [AppColors.background] (#FFF8F0).
-/// - Uses Material 3 with **no** elevation tint/shadow on cards, etc.
-/// - Base text theme wired to Nunito Sans.
+
+
+
+
+
+
 abstract class AppTheme {
   static ThemeData get light {
     final base = ThemeData(
@@ -42,9 +42,9 @@ abstract class AppTheme {
         inversePrimary: AppColors.primarySoft,
       ),
       scaffoldBackgroundColor: AppColors.background,
-      // ── Typography ────────────────────────────────────────────────────────
+      
       textTheme: GoogleFonts.nunitoSansTextTheme(),
-      // ── No elevation shadows on cards / app bars ──────────────────────────
+      
       cardTheme: const CardThemeData(
         elevation: 0,
         shadowColor: Colors.transparent,
@@ -72,7 +72,7 @@ abstract class AppTheme {
         actionTextColor: Colors.white,
         disabledActionTextColor: AppColors.textSecondary,
       ),
-      // Disable global elevation on ElevatedButton; use ChunkyButton instead.
+      
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(elevation: 0),
       ),

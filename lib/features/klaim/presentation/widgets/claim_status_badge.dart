@@ -5,8 +5,8 @@ import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/claim.dart';
 
-/// Soft status pill for a claim. One style everywhere: tinted background,
-/// darker text, small icon. Green = accepted, amber = waiting, red = rejected.
+
+
 class ClaimStatusBadge extends StatelessWidget {
   const ClaimStatusBadge({super.key, required this.status});
 

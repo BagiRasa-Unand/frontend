@@ -10,8 +10,8 @@ import '../logic/pickup_point_list_notifier.dart';
 import 'delete_pickup_point_sheet.dart';
 import 'pickup_point_form_screen.dart';
 
-/// Kelola Titik Pengambilan — two stat tiles, then one card per point with an
-/// open/closed switch and Ubah / Hapus actions. One add button at the bottom.
+
+
 class PickupPointListScreen extends StatelessWidget {
   const PickupPointListScreen({super.key});
 

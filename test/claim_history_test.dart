@@ -68,7 +68,7 @@ void main() {
       foodRepo.add(l3);
       foodRepo.add(l4);
 
-      // Claim 1: Accepted (qty 2)
+      
       final c1Res = claimRepo.submitClaim(
         listing: l1,
         claimantId: kCurrentUserId,
@@ -77,7 +77,7 @@ void main() {
       );
       claimRepo.acceptClaim(c1Res.claim!.id, actorId: 'donor-vendor');
 
-      // Claim 2: Accepted (qty 3)
+      
       final c2Res = claimRepo.submitClaim(
         listing: l2,
         claimantId: kCurrentUserId,
@@ -86,7 +86,7 @@ void main() {
       );
       claimRepo.acceptClaim(c2Res.claim!.id, actorId: 'donor-vendor');
 
-      // Claim 3: Rejected (qty 1)
+      
       final c3Res = claimRepo.submitClaim(
         listing: l3,
         claimantId: kCurrentUserId,
@@ -95,7 +95,7 @@ void main() {
       );
       claimRepo.rejectClaim(c3Res.claim!.id, actorId: 'donor-vendor', reason: 'Stok habis');
 
-      // Claim 4: Cancelled (qty 1)
+      
       final c4Res = claimRepo.submitClaim(
         listing: l4,
         claimantId: kCurrentUserId,
@@ -110,19 +110,19 @@ void main() {
         pickupRepo: pickupRepo,
       );
 
-      // totalSaved = 2 + 3 = 5
+      
       expect(controller.totalSaved, 5);
       expect(controller.level, 1);
-      expect(controller.remainingToNextLevel, 1); // target 6, remaining 1
+      expect(controller.remainingToNextLevel, 1); 
       expect(controller.levelProgress, closeTo(5 / 6, 0.001));
 
-      // Counts per filter
+      
       expect(controller.countFor(ClaimHistoryFilter.semua), 4);
       expect(controller.countFor(ClaimHistoryFilter.diterima), 2);
       expect(controller.countFor(ClaimHistoryFilter.ditolak), 1);
       expect(controller.countFor(ClaimHistoryFilter.dibatalkan), 1);
 
-      // Filter switching
+      
       expect(controller.claims.length, 4);
 
       controller.setFilter(ClaimHistoryFilter.diterima);
@@ -217,23 +217,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Header
+      
       expect(find.text('Riwayat klaim'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // Progress card
+      
       expect(find.text('2 porsi'), findsOneWidget);
       expect(find.text('makanan sudah kamu selamatkan'), findsOneWidget);
       expect(find.text('Pemula'), findsOneWidget);
       expect(find.text('Selamatkan 4 porsi lagi untuk jadi Penyelamat.'), findsOneWidget);
 
-      // Filter chips
+      
       expect(find.text('Semua'), findsOneWidget);
       expect(find.text('Diterima'), findsWidgets);
       expect(find.text('Ditolak'), findsOneWidget);
       expect(find.text('Dibatalkan'), findsOneWidget);
 
-      // Food card
+      
       expect(find.text('Nasi Ayam Bakar'), findsOneWidget);
     });
 
@@ -251,11 +251,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Initially empty because no claims exist
+      
       expect(find.text('Belum ada riwayat klaim'), findsOneWidget);
       expect(find.text('Semua makanan yang pernah kamu klaim akan tercatat di sini.'), findsOneWidget);
 
-      // Add a claim
+      
       final l1 = makeListing(id: 'food-1', name: 'Paket Aneka Jajan');
       foodRepo.add(l1);
       final res = claimRepo.submitClaim(
@@ -311,7 +311,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(entry, findsOneWidget);
 
-      // Tap button and verify navigation to ClaimHistoryScreen
+      
       await tester.tap(entry);
       await tester.pumpAndSettle();
 

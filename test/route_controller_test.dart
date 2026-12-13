@@ -113,7 +113,7 @@ void main() {
       expect(controller.mode, TravelMode.walking);
       expect(fakeRouteService.lastMode, TravelMode.walking);
 
-      // Toggle to motor
+      
       controller.toggleMode(TravelMode.motor);
       await Future<void>.delayed(Duration.zero);
 
@@ -121,7 +121,7 @@ void main() {
       expect(fakeRouteService.fetchCount, 2);
       expect(fakeRouteService.lastMode, TravelMode.motor);
 
-      // Toggling to same mode does not re-fetch
+      
       controller.toggleMode(TravelMode.motor);
       expect(fakeRouteService.fetchCount, 2);
 
@@ -143,7 +143,7 @@ void main() {
       controller.startFollowing();
       expect(controller.isFollowing, isTrue);
 
-      // Emit new coordinate along route
+      
       const midPoint = LatLng(-0.916000, 100.459000);
       fakeLocationPlatform.emitPosition(midPoint);
       await Future<void>.delayed(Duration.zero);
@@ -151,7 +151,7 @@ void main() {
       expect(controller.currentPosition, equals(midPoint));
       expect(controller.remainingDistanceMeters, isNotNull);
 
-      // Stop following
+      
       controller.stopFollowing();
       expect(controller.isFollowing, isFalse);
 
@@ -177,13 +177,13 @@ void main() {
       expect(controller.hasArrived, isFalse);
       expect(arrivedCalled, isFalse);
 
-      // Position ~200m away: -0.916000 vs -0.914000
+      
       fakeLocationPlatform.emitPosition(const LatLng(-0.916000, 100.459000));
       await Future<void>.delayed(Duration.zero);
       expect(controller.hasArrived, isFalse);
       expect(arrivedCalled, isFalse);
 
-      // Position ~15m away: ~0.00013 degrees latitude difference is ~14.4m
+      
       fakeLocationPlatform.emitPosition(const LatLng(-0.914130, 100.459000));
       await Future<void>.delayed(Duration.zero);
 

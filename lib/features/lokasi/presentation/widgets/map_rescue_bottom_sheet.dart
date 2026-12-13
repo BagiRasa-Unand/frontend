@@ -6,7 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../donasi/presentation/widgets/food_photo.dart';
 import '../../data/map_listing.dart';
 
-/// Draggable sheet listing the donations shown on the map.
+
 class MapRescueBottomSheet extends StatelessWidget {
   const MapRescueBottomSheet({
     super.key,
@@ -20,7 +20,7 @@ class MapRescueBottomSheet extends StatelessWidget {
   final List<MapListing> listings;
   final String? selectedListingId;
 
-  /// Real distance in meters, or null when the user's position is unknown.
+  
   final double? Function(MapListing listing) distanceOf;
   final ValueChanged<String> onSelectListing;
   final ValueChanged<MapListing> onOpenListing;
@@ -114,7 +114,7 @@ class _Header extends StatelessWidget {
                   style: AppTextStyles.sectionTitle,
                 ),
               ),
-              // Required on every map screen.
+              
               Text(
                 '© OpenStreetMap contributors',
                 style: AppTextStyles.caption.copyWith(fontSize: 10),

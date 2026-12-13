@@ -3,10 +3,10 @@ import 'package:latlong2/latlong.dart';
 
 import '../data/location_service.dart';
 
-/// Presentation gate states corresponding to device location status.
+
 enum LocationGateState { permissionNeeded, permissionDeniedForever, gpsOff }
 
-/// Pure function mapping [LocationStatus] to [LocationGateState].
+
 LocationGateState gateStateFor(LocationStatus status) {
   switch (status) {
     case LocationStatus.serviceDisabled:
@@ -19,10 +19,10 @@ LocationGateState gateStateFor(LocationStatus status) {
   }
 }
 
-/// Controller managing UI state and action handlers for the Location Gate screen.
-///
-/// Implements [WidgetsBindingObserver] to observe app lifecycle transitions and
-/// automatically re-evaluates location/GPS readiness when returning from device settings.
+
+
+
+
 class LocationGateController extends ChangeNotifier
     with WidgetsBindingObserver {
   LocationGateController({
@@ -44,7 +44,7 @@ class LocationGateController extends ChangeNotifier
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  /// Initial or manual evaluation of location status.
+  
   Future<void> checkStatus() async {
     _isLoading = true;
     notifyListeners();
@@ -63,7 +63,7 @@ class LocationGateController extends ChangeNotifier
     notifyListeners();
   }
 
-  /// Handles the primary action button tap according to current [gateState].
+  
   Future<void> handlePrimaryAction() async {
     switch (_gateState) {
       case LocationGateState.permissionNeeded:

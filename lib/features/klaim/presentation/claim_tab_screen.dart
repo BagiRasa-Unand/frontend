@@ -14,8 +14,8 @@ import 'claim_history_screen.dart';
 import 'widgets/claim_card.dart';
 import 'widgets/incoming_claim_row.dart';
 
-/// Tab Klaim (mahasiswa): large title, impact line and "Klaim saya".
-/// Tab Permintaan (donatur): the claims waiting on this donor's listings.
+
+
 class ClaimTabScreen extends StatelessWidget {
   const ClaimTabScreen({super.key});
 
@@ -74,9 +74,9 @@ class _ClaimTabBody extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Header & summary
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _Header extends StatelessWidget {
   const _Header({required this.title, this.onHistory});
@@ -162,10 +162,10 @@ class _ImpactLine extends StatelessWidget {
   }
 }
 
-/// Neutral track; the selected segment is white with a 3D bottom edge.
-// ─────────────────────────────────────────────────────────────────────────────
-// Lists
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
+
 
 class _MyClaims extends StatelessWidget {
   const _MyClaims({required this.controller});
@@ -308,7 +308,7 @@ class _DonationGroup extends StatelessWidget {
   }
 }
 
-/// Duolingo-style chip, same as Beranda's category chips.
+
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     required this.label,
@@ -400,9 +400,9 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Demo-only controls (kShowDemoControls)
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _DemoControls extends StatelessWidget {
   const _DemoControls({required this.controller});

@@ -6,7 +6,7 @@ import '../../lokasi/data/pickup_point_repository.dart';
 import '../../notifikasi/data/app_notification.dart';
 import '../data/claim.dart';
 
-/// Pure function that maps a [ClaimEvent] to an [AppNotification] (or null).
+
 AppNotification? mapClaimEventToNotification(
   ClaimEvent event, {
   FoodListingRepository? foodRepo,
@@ -17,7 +17,7 @@ AppNotification? mapClaimEventToNotification(
 }) {
   final claim = event.claim;
 
-  // Return null when claim.claimantId != kCurrentUserId, because this app has a single in-memory user.
+  
   if (claim.claimantId != kCurrentUserId) {
     return null;
   }
@@ -111,7 +111,7 @@ AppNotification? mapClaimEventToNotification(
       );
 
     case ClaimEventType.reminderDue:
-      // TODO(stub): reminders are in-app only and fire only while the app is running; OS-level scheduled notifications are not implemented
+      
       final minutesLeft = resolvedFood != null
           ? resolvedFood.expiresAt
                 .difference(currentTime)

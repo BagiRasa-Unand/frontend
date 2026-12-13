@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/pickup_point.dart';
 import '../data/pickup_point_repository.dart';
 
-/// Notifier that manages form state and validation for creating or editing
-/// a [PickupPoint].
+
+
 class PickupPointFormNotifier extends ChangeNotifier {
   PickupPointFormNotifier({this.point}) {
     if (point != null) {
@@ -24,7 +24,7 @@ class PickupPointFormNotifier extends ChangeNotifier {
       _closeTime = '16:30';
       _note = '';
       _photoPath = null;
-      // No pin until the donor sets one: kCampusCenter is never a position.
+      
       _latitude = null;
       _longitude = null;
       _autoActivate = true;
@@ -51,7 +51,7 @@ class PickupPointFormNotifier extends ChangeNotifier {
   String? _timeError;
   bool _hasAttemptedSubmit = false;
 
-  // ── Getters ────────────────────────────────────────────────────────────────
+  
 
   String get name => _name;
   String get address => _address;
@@ -69,7 +69,7 @@ class PickupPointFormNotifier extends ChangeNotifier {
   String? get timeError => _timeError;
   bool get hasAttemptedSubmit => _hasAttemptedSubmit;
 
-  // ── Setters & Mutations ───────────────────────────────────────────────────
+  
 
   void setName(String val) {
     _name = val;
@@ -127,7 +127,7 @@ class PickupPointFormNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ── Validation ─────────────────────────────────────────────────────────────
+  
 
   bool _validateName() {
     if (_name.trim().isEmpty) {
@@ -190,7 +190,7 @@ class PickupPointFormNotifier extends ChangeNotifier {
     return isNameValid && isAddressValid && isPinValid && isTimeValid;
   }
 
-  // ── Persistence ───────────────────────────────────────────────────────────
+  
 
   PickupPoint save(PickupPointRepository repo) {
     final status = _autoActivate

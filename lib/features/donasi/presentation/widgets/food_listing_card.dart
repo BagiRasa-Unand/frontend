@@ -7,11 +7,11 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../data/food_listing.dart';
 import 'food_photo.dart';
 
-/// Clean list card for one food listing on Beranda.
-///
-/// Flat white surface on the grey page, one photo, two lines of text, one
-/// meta row. The whole card is the tap target; the small chunky "Klaim" pill
-/// is the only coloured element, so the list stays quiet.
+
+
+
+
+
 class FoodListingCard extends StatelessWidget {
   const FoodListingCard({
     super.key,
@@ -162,7 +162,7 @@ class _ListingDetails extends StatelessWidget {
   String _actionLabel() => switch (status) {
     ListingStatus.habisDiklaim => kIsDonor ? 'Lihat' : 'Antre',
     ListingStatus.kadaluarsa => 'Usai',
-    // Donors cannot claim; they can only look.
+    
     _ => kIsDonor ? 'Lihat' : 'Klaim',
   };
 
@@ -177,7 +177,7 @@ class _ListingDetails extends StatelessWidget {
   }
 }
 
-/// Time-left pill. Neutral by default; amber only when the listing is urgent.
+
 class _TimePill extends StatelessWidget {
   const _TimePill({required this.status, required this.text});
 
@@ -223,7 +223,7 @@ class _TimePill extends StatelessWidget {
   }
 }
 
-/// Small Duolingo-style pill with a solid bottom edge that presses down.
+
 class _ClaimPill extends StatefulWidget {
   const _ClaimPill({
     required this.label,

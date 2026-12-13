@@ -3,10 +3,10 @@ import 'package:latlong2/latlong.dart';
 
 export 'package:geolocator/geolocator.dart' show LocationPermission;
 
-/// Abstraction layer for location platform operations.
-///
-/// Wraps native location APIs so that tests can easily inject fakes,
-/// and no other file outside this adapter imports the `geolocator` package directly.
+
+
+
+
 abstract class LocationPlatform {
   Future<bool> isServiceEnabled();
   Future<geo.LocationPermission> checkPermission();
@@ -17,7 +17,7 @@ abstract class LocationPlatform {
   Future<bool> openAppSettings();
 }
 
-/// Default implementation of [LocationPlatform] wrapping [geo.Geolocator].
+
 class GeolocatorLocationPlatform implements LocationPlatform {
   const GeolocatorLocationPlatform();
 

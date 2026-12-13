@@ -18,7 +18,7 @@ import '../data/notification_repository.dart';
 
 enum _NotificationFilter { semua, newListing, claimStatus, reminder }
 
-/// Notifikasi — unread first, then earlier messages, in quiet grouped lists.
+
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -458,8 +458,8 @@ class _EmptyNotifications extends StatelessWidget {
   }
 }
 
-/// Push (FCM) status and the device's Firebase Installation ID, kept out of
-/// the main list but still reachable for testing from the Firebase Console.
+
+
 class _PushInfoSheet extends StatelessWidget {
   const _PushInfoSheet();
 

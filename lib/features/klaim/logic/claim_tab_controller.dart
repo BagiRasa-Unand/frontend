@@ -35,7 +35,7 @@ class ClaimTabController extends ChangeNotifier {
   DateTime _now = DateTime.now();
 
   bool _simulateEmpty = false;
-  int _incomingFilterIndex = 0; // 0: Perlu diputuskan, 1: Sudah diputuskan
+  int _incomingFilterIndex = 0; 
 
   DateTime get now => _now;
   bool get simulateEmpty => _simulateEmpty;
@@ -56,7 +56,7 @@ class ClaimTabController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // --- Data Accessors ---
+  
 
   FoodListing? getListing(String listingId) => foodRepo.getById(listingId);
 
@@ -87,13 +87,13 @@ class ClaimTabController extends ChangeNotifier {
 
     final raw = claimRepo.getIncomingFor(kCurrentUserId);
     if (_incomingFilterIndex == 0) {
-      // Perlu diputuskan: menunggu & antre
+      
       return raw.where((c) {
         return c.status == ClaimStatus.menunggu ||
             c.status == ClaimStatus.antre;
       }).toList();
     } else {
-      // Sudah diputuskan: diterima, ditolak, dibatalkan
+      
       return raw.where((c) {
         return c.status == ClaimStatus.diterima ||
             c.status == ClaimStatus.ditolak ||
@@ -110,7 +110,7 @@ class ClaimTabController extends ChangeNotifier {
     return map;
   }
 
-  // --- Actions ---
+  
 
   void cancelClaim(BuildContext context, String claimId) {
     final result = claimRepo.cancelClaim(claimId, actorId: kCurrentUserId);
@@ -125,7 +125,7 @@ class ClaimTabController extends ChangeNotifier {
     }
   }
 
-  // --- Demo Actions (only if kShowDemoControls) ---
+  
 
   void simulateAccept(BuildContext context, String claimId, String donorId) {
     final result = claimRepo.acceptClaim(claimId, actorId: donorId);
@@ -158,7 +158,7 @@ class ClaimTabController extends ChangeNotifier {
   }
 
   void simulateIncomingClaim(BuildContext context, {required bool fullStock}) {
-    // Submit a claim from dummy claimant 'Dewi' on one of current user's listings
+    
     final myListings = foodRepo.getByDonor(kCurrentUserId).where((l) {
       return l.quantityRemaining > 0 && l.expiresAt.isAfter(_now);
     }).toList();

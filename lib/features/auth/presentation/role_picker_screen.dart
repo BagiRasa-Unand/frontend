@@ -8,8 +8,8 @@ import '../../../core/theme/app_text_styles.dart';
 import '../logic/auth_controller.dart';
 import 'auth_widgets.dart';
 
-/// Full-screen role picker shown right after login when an account has
-/// multiple roles (e.g. both Mahasiswa and Donatur).
+
+
 class RolePickerScreen extends StatelessWidget {
   const RolePickerScreen({
     super.key,
@@ -19,7 +19,7 @@ class RolePickerScreen extends StatelessWidget {
 
   final AuthController controller;
 
-  /// Optional override for widget tests that don't mount the full MainShell.
+  
   final VoidCallback? onSignedIn;
 
   @override

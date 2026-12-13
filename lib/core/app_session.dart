@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The signed-in user, restored from the device on launch and saved after
-/// login/register. Until someone signs in, the values match the backend's
-/// development fallback user (see auth.middleware.js), so screens and tests
-/// that run without a login keep working.
+
+
+
+
 class AppSession extends ChangeNotifier {
   AppSession._();
 
@@ -33,18 +33,18 @@ class AppSession extends ChangeNotifier {
   String get fullName => _fullName;
   String get email => _email;
 
-  /// Active backend role: PENERIMA, DONATUR, RELAWAN or ADMIN.
+  
   String get role => _role;
 
-  /// Every role this account has. One account can be both PENERIMA and
-  /// DONATUR; the active [role] decides which menus are shown.
+  
+  
   List<String> get roles => _roles;
   bool get hasMultipleRoles => _roles.length > 1;
   bool get isDonor => _role == 'DONATUR';
   String? get accessToken => _accessToken;
   bool get isSignedIn => _accessToken != null;
 
-  /// Reads a saved session. Returns true when the user is signed in.
+  
   Future<bool> restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -124,18 +124,18 @@ class AppSession extends ChangeNotifier {
     }
   }
 
-  /// Exposed for a future token refresh flow.
+  
   String? get refreshToken => _refreshToken;
 }
 
-/// Shortcuts used throughout the app.
+
 String get kCurrentUserId => AppSession.instance.userId;
 String get kCurrentUserName => AppSession.instance.fullName;
 bool get kIsDonor => AppSession.instance.isDonor;
 
 const bool kShowDemoControls = false;
 
-/// Label shown to users for a backend role.
+
 String roleLabel(String role) => switch (role) {
   'DONATUR' => 'Donatur',
   'RELAWAN' => 'Relawan',
@@ -143,15 +143,15 @@ String roleLabel(String role) => switch (role) {
   _ => 'Mahasiswa',
 };
 
-/// Development switch: login and register work offline with demo accounts
-/// (see DemoAuthApiService), so the frontend runs without the backend.
-/// Accounts, all with password demo1234:
-///   mahasiswa@bagirasa.com, donatur@bagirasa.com, dual@bagirasa.com (dua peran)
-/// Set to false to log in against the real backend.
+
+
+
+
+
 const bool kDemoAuth = false;
 
-/// Development switch: skip the login/register screens and open the app as
-/// the backend's development user (Warung Bu Siti, donatur). Useful while no
-/// PostgreSQL database is running. Set to false to use real login.
-// const bool kBypassAuth = false;
+
+
+
+
 const bool kBypassAuth = false;

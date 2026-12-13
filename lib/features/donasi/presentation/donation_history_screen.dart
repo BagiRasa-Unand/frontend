@@ -13,8 +13,8 @@ import 'listing_detail_screen.dart';
 import 'widgets/food_photo.dart';
 import 'widgets/status_badge.dart';
 
-/// Riwayat donasi — three real numbers, status filters, and every listing
-/// this donor has published with how much of it was shared.
+
+
 class DonationHistoryScreen extends StatelessWidget {
   const DonationHistoryScreen({super.key});
 
@@ -249,7 +249,7 @@ class _HistoryCard extends StatelessWidget {
     final progress = total == 0
         ? 0.0
         : (shared / total).clamp(0.0, 1.0).toDouble();
-    // Date first: long pickup point names would otherwise hide it.
+    
     final subtitle = [
       _dateText(listing.createdAt),
       if (pickupPointName != null && pickupPointName!.isNotEmpty)

@@ -12,8 +12,8 @@ import '../../klaim/data/claim_repository.dart';
 import '../../lokasi/data/pickup_point_repository.dart';
 import '../../notifikasi/data/notification_repository.dart';
 
-/// Soft green header with the logo mark, wordmark and tagline, plus two
-/// faint circles for depth. The form card overlaps its rounded bottom.
+
+
 class AuthHero extends StatelessWidget {
   const AuthHero({super.key});
 
@@ -103,7 +103,7 @@ class _Circle extends StatelessWidget {
   );
 }
 
-/// White rounded card holding a form.
+
 class AuthCard extends StatelessWidget {
   const AuthCard({super.key, required this.child});
 
@@ -129,8 +129,8 @@ class AuthCard extends StatelessWidget {
   }
 }
 
-/// Filled text field with a label, leading icon, green focus ring and an
-/// inline error, styled like the app's chips and buttons.
+
+
 class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
@@ -243,7 +243,7 @@ class AuthTextField extends StatelessWidget {
   }
 }
 
-/// Server message with the worried Rasi mascot, Duolingo style.
+
 class AuthErrorBanner extends StatelessWidget {
   const AuthErrorBanner({super.key, required this.message});
 
@@ -284,7 +284,7 @@ class AuthErrorBanner extends StatelessWidget {
   }
 }
 
-/// Eye button that toggles password visibility.
+
 class PasswordToggle extends StatelessWidget {
   const PasswordToggle({super.key, required this.visible, required this.onTap});
 
@@ -305,7 +305,7 @@ class PasswordToggle extends StatelessWidget {
   }
 }
 
-/// Thin line with a centred word, e.g. "Belum punya akun?".
+
 class AuthDivider extends StatelessWidget {
   const AuthDivider({super.key, required this.text});
 
@@ -329,9 +329,9 @@ class AuthDivider extends StatelessWidget {
   }
 }
 
-/// Replaces the whole stack with the app after a successful login/register,
-/// reloading the shared repositories with the new user's token (they first
-/// loaded before anyone signed in) and registering this device for push.
+
+
+
 void enterApp(BuildContext context) {
   _reloadForSignedInUser(context);
   Navigator.of(context).pushAndRemoveUntil(
@@ -352,7 +352,7 @@ void _reloadForSignedInUser(BuildContext context) {
     try {
       return Provider.of<T>(context, listen: false);
     } catch (_) {
-      return null; // not provided (e.g. in widget tests)
+      return null; 
     }
   }
 
@@ -363,12 +363,12 @@ void _reloadForSignedInUser(BuildContext context) {
   try {
     notificationService.syncDeviceToken();
   } catch (_) {
-    // Firebase is not initialised (tests, web preview): nothing to register.
+    
   }
 }
 
-/// Duolingo-style choice card: soft green fill, green outline and a chunky
-/// bottom edge when picked.
+
+
 class RoleChoiceCard extends StatelessWidget {
   const RoleChoiceCard({
     super.key,
@@ -463,7 +463,7 @@ class RoleChoiceCard extends StatelessWidget {
   }
 }
 
-/// Icon and one line for a backend role, shared by the role cards.
+
 IconData roleIcon(String role) =>
     role == 'DONATUR' ? Icons.storefront_rounded : Icons.school_rounded;
 
@@ -471,9 +471,9 @@ String roleDescription(String role) => role == 'DONATUR'
     ? 'Bagikan makanan berlebih dan putuskan permintaan yang masuk.'
     : 'Temukan makanan berlebih di sekitar kampus dan klaim porsimu.';
 
-/// Bottom sheet to switch between an account's roles from Profil ("Pindah akun").
-/// Shows selectable "Akun Mahasiswa" / "Akun Donatur" cards and confirms via
-/// explicit Batal / Konfirmasi buttons. Returns the picked role, or null.
+
+
+
 Future<String?> showRolePickerSheet(
   BuildContext context, {
   required List<String> roles,

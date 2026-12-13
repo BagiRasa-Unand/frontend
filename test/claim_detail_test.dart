@@ -110,7 +110,7 @@ void main() {
       controller.setSimulatedStatus(ClaimStatus.diterima);
       expect(controller.effectiveStatus, ClaimStatus.diterima);
 
-      controller.setSimulatedStatus(ClaimStatus.diterima); // toggle off
+      controller.setSimulatedStatus(ClaimStatus.diterima); 
       expect(controller.effectiveStatus, ClaimStatus.menunggu);
 
       controller.dispose();
@@ -155,31 +155,31 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Header
+      
       expect(find.text('Detail klaim'), findsOneWidget);
 
-      // Hero Card
+      
       expect(find.text('Menunggu persetujuan'), findsOneWidget);
       expect(find.text('Sebentar lagi'), findsOneWidget);
 
-      // Listing Card
+      
       expect(find.text('3 porsi diklaim'), findsOneWidget);
       expect(find.text('Nasi Ayam Bakar Madu'), findsOneWidget);
-      // Fabricated data must not come back.
+      
       expect(find.text('Halal'), findsNothing);
 
-      // Pickup Card
+      
       expect(find.text('Titik pengambilan'), findsOneWidget);
       expect(find.text('250m dari lokasimu'), findsNothing);
       expect(find.text('Lihat rute'), findsOneWidget);
 
-      // Time & Code Card
-      // Not synced to the server yet: no made-up code.
+      
+      
       expect(find.textContaining('Kode klaim muncul setelah'), findsOneWidget);
       expect(find.text('Diajukan'), findsOneWidget);
       expect(find.text('Batas ambil'), findsOneWidget);
 
-      // Bottom Button
+      
       expect(find.text('Batalkan klaim'), findsOneWidget);
     });
 
@@ -196,7 +196,7 @@ void main() {
       final listing = makeListing(remaining: 2);
       foodRepo.add(listing);
 
-      // First claim takes all available
+      
       claimRepo.submitClaim(
         listing: listing,
         claimantId: 'user-dummy',
@@ -204,7 +204,7 @@ void main() {
         quantity: 2,
       );
 
-      // Second claim enters queue
+      
       final queueClaim = claimRepo.submitClaim(
         listing: listing,
         claimantId: 'user-queued',
@@ -350,7 +350,7 @@ void main() {
 
 
 
-/// Phone-width but tall test surface so the whole detail page is built.
+
 void _useTallView(WidgetTester tester) {
   tester.view.physicalSize = const Size(1170, 6000);
   tester.view.devicePixelRatio = 3;

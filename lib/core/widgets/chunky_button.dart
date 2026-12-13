@@ -4,34 +4,34 @@ import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 
-/// Variant enum for [ChunkyButton].
+
 enum ChunkyButtonVariant { primary, danger, neutral }
 
-/// A full-width, 48-px-tall button with a solid "chunky" bottom edge.
-///
-/// The bottom edge is rendered via a [BoxShadow] with `blurRadius: 0` and
-/// `offset: Offset(0, edge)`, giving it a raised, tactile appearance.
-/// On press the button shifts down by [edge] pixels and the shadow disappears,
-/// simulating a physical key press.
-///
-/// ### Parameters
-/// | Param     | Default              | Description                         |
-/// |-----------|----------------------|-------------------------------------|
-/// | [label]   | required             | Button text                         |
-/// | [onTap]   | required             | Tap callback (null = disabled)      |
-/// | [variant] | [ChunkyButtonVariant.primary] | Colour variant          |
-/// | [edge]    | `4`                  | Bottom-shadow height in logical px  |
-/// | [icon]    | `null`               | Optional leading icon widget        |
-///
-/// ### Example
-/// ```dart
-/// ChunkyButton(
-///   label: 'Ambil Makanan',
-///   onTap: () => _handleTap(),
-///   variant: ChunkyButtonVariant.primary,
-///   icon: const Icon(Icons.check_rounded, size: 18, color: Colors.white),
-/// )
-/// ```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 class ChunkyButton extends StatefulWidget {
   const ChunkyButton({
     super.key,
@@ -67,7 +67,7 @@ class ChunkyButton extends StatefulWidget {
 class _ChunkyButtonState extends State<ChunkyButton> {
   bool _pressed = false;
 
-  // ── colour helpers ────────────────────────────────────────────────────────
+  
 
   Color get _fill {
     if (widget.onTap == null) return AppColors.border;
@@ -98,7 +98,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
     };
   }
 
-  // ── gesture handlers ─────────────────────────────────────────────────────
+  
 
   void _onTapDown(TapDownDetails _) => setState(() => _pressed = true);
   void _onTapUp(TapUpDetails _) => setState(() => _pressed = false);
@@ -116,7 +116,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         curve: Curves.easeOut,
-        // Reserve vertical space for the shadow so nothing shifts in layout.
+        
         margin: EdgeInsets.only(bottom: widget.edge),
         transform: Matrix4.translationValues(0, yOffset, 0),
         height: widget.height,

@@ -11,7 +11,7 @@ import '../data/location_service.dart';
 import '../logic/location_gate_controller.dart';
 import 'manual_location_picker_screen.dart';
 
-/// Result object returned by location resolution workflows.
+
 class LocationGateResult {
   const LocationGateResult({
     this.position,
@@ -32,10 +32,10 @@ class LocationGateResult {
   }
 }
 
-/// Checks location readiness before a location-dependent action.
-///
-/// Returns immediately when permission is granted and a position is read;
-/// otherwise opens [LocationGateScreen].
+
+
+
+
 Future<LocationGateResult> ensureLocation(
   BuildContext context, {
   bool allowManual = false,
@@ -58,8 +58,8 @@ Future<LocationGateResult> ensureLocation(
   return result ?? LocationGateResult.cancelled();
 }
 
-/// Izin Lokasi — mascot, one title, one sentence, one main action.
-/// The state (permission / blocked / GPS off) always comes from the device.
+
+
 class LocationGateScreen extends StatefulWidget {
   const LocationGateScreen({super.key, this.allowManual = false});
 
@@ -154,7 +154,7 @@ class _LocationGateScreenState extends State<LocationGateScreen> {
   }
 }
 
-/// Reusable body: content centred, actions pinned to the bottom.
+
 class LocationGateView extends StatelessWidget {
   const LocationGateView({
     super.key,

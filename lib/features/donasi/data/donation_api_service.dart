@@ -13,7 +13,7 @@ class DonationApiService {
 
   final http.Client _client;
 
-  /// 1. GET /api/v1/donations (Daftar donasi aktif dari PostgreSQL)
+  
   Future<List<FoodListing>?> getDonations({
     String? categoryId,
     String? pickupPointId,
@@ -61,7 +61,7 @@ class DonationApiService {
     return null;
   }
 
-  /// 2. POST /api/v1/donations (Buat Donasi Baru + Upload Foto Multipart)
+  
   Future<FoodListing?> createDonation(
     FoodListing listing, {
     String? imagePath,
@@ -93,7 +93,7 @@ class DonationApiService {
         } catch (_) {}
       }
 
-      // Kasus A: Upload file fisik lokal (Android / iOS / Desktop)
+      
       final isLocalFile =
           cleanPath.isNotEmpty &&
           !kIsWeb &&
@@ -102,7 +102,7 @@ class DonationApiService {
           !cleanPath.startsWith('data:image/') &&
           File(cleanPath).existsSync();
 
-      // Kasus B: Upload Base64 (Flutter Web)
+      
       final isBase64 = cleanPath.startsWith('data:image/');
 
       if (isLocalFile || isBase64) {
@@ -167,7 +167,7 @@ class DonationApiService {
           );
         }
       } else {
-        // Fallback JSON request biasa jika tanpa file gambar
+        
         final res = await _client
             .post(
               uri,
@@ -198,7 +198,7 @@ class DonationApiService {
     return null;
   }
 
-  /// 3. PUT /api/v1/donations/:id (Perbarui Donasi)
+  
   Future<FoodListing?> updateDonation(FoodListing listing) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/${listing.id}');
@@ -222,7 +222,7 @@ class DonationApiService {
     return null;
   }
 
-  /// 4. PATCH /api/v1/donations/:id/cancel (Batalkan Donasi)
+  
   Future<bool> cancelDonation(String id) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/$id/cancel');
@@ -236,7 +236,7 @@ class DonationApiService {
     }
   }
 
-  /// 5. GET /api/v1/donations/stats (Statistik Penyelamatan Makanan)
+  
   Future<DonorStats?> getStats() async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/stats');
@@ -248,7 +248,7 @@ class DonationApiService {
         final data = decoded['data'];
         if (data != null) {
           return DonorStats(
-            // Field names from donasi.service.js getStats.
+            
             totalSaved: data['totalSaved'] as int? ?? 0,
             totalListings: data['totalListings'] as int? ?? 0,
             expiredCount: data['expiredCount'] as int? ?? 0,

@@ -9,7 +9,7 @@ import '../../lokasi/data/pickup_point_repository.dart';
 import '../data/claim.dart';
 import '../data/claim_repository.dart';
 
-/// Controller untuk mengelola state dan data layar Detail Klaim (Module B).
+
 class ClaimDetailController extends ChangeNotifier {
   ClaimDetailController({
     required this.claimId,
@@ -41,38 +41,38 @@ class ClaimDetailController extends ChangeNotifier {
   DateTime get now => _now;
   ClaimStatus? get simulatedStatus => _simulatedStatus;
 
-  /// Membaca claim saat ini berdasarkan id langsung dari [ClaimRepository].
+  
   Claim? get claim => claimRepository.getById(claimId);
 
-  /// Membaca data listing terkait dari [FoodListingRepository].
+  
   FoodListing? get listing {
     final c = claim;
     if (c == null) return null;
     return foodRepository.getById(c.listingId);
   }
 
-  /// Membaca data titik temu terkait dari [PickupPointRepository].
+  
   PickupPoint? get pickupPoint {
     final l = listing;
     if (l == null) return null;
     return pickupPointRepository.getById(l.pickupPointId);
   }
 
-  /// Posisi antrean (1-based) jika status klaim adalah antre.
+  
   int? get queuePosition {
     final c = claim;
     if (c == null) return null;
     return claimRepository.queuePosition(c.id);
   }
 
-  /// Status klaim yang efektif ditampilkan (mendukung override simulasi saat demo).
+  
   ClaimStatus get effectiveStatus =>
       _simulatedStatus ?? (claim?.status ?? ClaimStatus.menunggu);
 
-  /// Pickup code from the backend, or null while the claim is not synced.
+  
   String? get claimCode => claim?.code;
 
-  /// Mengubah status simulasi untuk keperluan demo kontrol.
+  
   void setSimulatedStatus(ClaimStatus? status) {
     if (_simulatedStatus == status) {
       _simulatedStatus = null;

@@ -16,8 +16,8 @@ import 'listing_detail_screen.dart';
 import 'listing_form_screen.dart';
 import 'widgets/food_listing_card.dart';
 
-/// Beranda — clean layout: large title, one hero card, search + filter,
-/// category chips, then the list. One accent colour, lots of air.
+
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -105,9 +105,9 @@ class _HomeScreenBody extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Header
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _Header extends StatelessWidget {
   const _Header({required this.unreadCount, required this.onNotifications});
@@ -213,9 +213,9 @@ class _CircleIconButton extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Hero
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _HeroCard extends StatelessWidget {
   const _HeroCard({required this.activePortions});
@@ -304,9 +304,9 @@ class _PortionPill extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Search + filters
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _SearchRow extends StatelessWidget {
   const _SearchRow({required this.controller});
@@ -456,7 +456,7 @@ class _CategoryChips extends StatelessWidget {
               selected: controller.foodType == type,
               onTap: () => controller.toggleFoodType(type),
             ),
-          // TODO: remove for final build
+          
           if (kShowDemoControls)
             _CategoryChip(
               label: 'Demo +30m',
@@ -469,7 +469,7 @@ class _CategoryChips extends StatelessWidget {
   }
 }
 
-/// Duolingo-style chip: outlined with a solid bottom edge; selected = accent.
+
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({
     required this.label,
@@ -631,9 +631,9 @@ class _SheetLabel extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// List
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading({required this.count});
@@ -713,9 +713,9 @@ class _EmptyResults extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Donate button
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _DonateButton extends StatelessWidget {
   const _DonateButton();

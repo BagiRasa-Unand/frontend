@@ -11,9 +11,9 @@ import '../../data/claim.dart';
 import '../claim_detail_screen.dart';
 import 'claim_status_badge.dart';
 
-/// One claim as a white card: photo, status, name, pickup point, and one
-/// status line with the action that fits (pickup time, queue, or cancel).
-/// [isHistory] shows the date and the reject/cancel reason instead.
+
+
+
 class ClaimCard extends StatelessWidget {
   const ClaimCard({
     super.key,
@@ -214,7 +214,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Accepted claim: deadline + a small chunky button to the countdown.
+
 class _PickupLine extends StatelessWidget {
   const _PickupLine({
     required this.deadline,

@@ -9,7 +9,7 @@ import '../../../core/widgets/chunky_button.dart';
 import '../data/pickup_point.dart';
 import '../data/pickup_point_repository.dart';
 
-/// Asks for confirmation, then deletes [point] from [PickupPointRepository].
+
 Future<void> showDeletePickupPointSheet(
   BuildContext context,
   PickupPoint point,
@@ -32,7 +32,7 @@ Future<void> showDeletePickupPointSheet(
   );
 }
 
-/// Mascot, one question, the point's name, an optional warning, two actions.
+
 class _DeleteSheet extends StatelessWidget {
   const _DeleteSheet({required this.point});
 

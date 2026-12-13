@@ -12,10 +12,10 @@ import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 
-/// Tab shell. The menus follow the active role:
-/// mahasiswa — Beranda, Peta, Klaim, Profil;
-/// donatur — Beranda, Permintaan (incoming claims), Profil. Donors do not
-/// claim food, so they get neither the map nor "Klaim saya".
+
+
+
+
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialIndex = 0});
 
@@ -74,7 +74,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    // Real badge: incoming claims waiting for this donor's decision.
+    
     final pending = kIsDonor
         ? context.watch<ClaimRepository>().pendingIncomingCount(kCurrentUserId)
         : 0;
@@ -107,8 +107,8 @@ class _TabItem {
   final Widget screen;
 }
 
-/// White bar with a hairline on top. The selected tab gets a filled icon on a
-/// soft green pill; unselected tabs are quiet grey outlines.
+
+
 class _BottomNav extends StatelessWidget {
   const _BottomNav({
     required this.currentIndex,

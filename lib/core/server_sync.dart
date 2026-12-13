@@ -9,10 +9,10 @@ import '../features/notifikasi/data/app_notification.dart';
 import '../features/notifikasi/data/notification_repository.dart';
 import 'app_session.dart';
 
-/// Refreshes the shared data from the backend every [interval] while someone
-/// is signed in, so changes made on another account show up without
-/// reopening the app: edited or deleted donations, new incoming claims,
-/// claim decisions and new notifications (with a banner for new ones).
+
+
+
+
 class ServerSync {
   ServerSync._();
 

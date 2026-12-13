@@ -8,13 +8,13 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/chunky_button.dart';
 import '../data/pickup_point_repository.dart';
 
-/// Pilih Lokasi Manual — the pin stays in the centre and the user moves the
-/// map under it (Apple Maps style). Pops with the chosen [LatLng], or null.
-///
-/// When [initialPosition] is given (editing an existing pin) the map opens
-/// there and it can be confirmed as is. Otherwise [kCampusCenter] is only the
-/// initial camera, never a chosen position: the confirm button stays disabled
-/// until the user has moved the map.
+
+
+
+
+
+
+
 class ManualLocationPickerScreen extends StatefulWidget {
   const ManualLocationPickerScreen({super.key, this.initialPosition});
 
@@ -64,7 +64,7 @@ class _ManualLocationPickerScreenState
               ],
             ),
           ),
-          // Centre pin — the tip sits exactly on the map centre.
+          
           IgnorePointer(
             child: Center(
               child: Padding(
@@ -119,7 +119,7 @@ class _ManualLocationPickerScreenState
   }
 }
 
-/// Green pin with a white ring; lifts slightly while the map is dragged.
+
 class _CenterPin extends StatelessWidget {
   const _CenterPin({required this.lifted});
 
@@ -166,7 +166,7 @@ class _CenterPin extends StatelessWidget {
               ],
             ),
           ),
-          // Ground dot marks the exact point.
+          
           Container(
             width: 8,
             height: 4,

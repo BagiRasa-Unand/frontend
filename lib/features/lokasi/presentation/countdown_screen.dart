@@ -12,12 +12,12 @@ import '../../../core/widgets/chunky_button.dart';
 import '../logic/countdown_controller.dart';
 import 'route_screen.dart';
 
-/// Shows demo chips to jump between the four countdown levels.
-/// Keep `false` for the final build.
+
+
 const bool kShowCountdownDemoControls = false;
 
-/// Hitung Mundur Pengambilan — a ring timer, one status line, the claim code,
-/// and one action. Only data passed in by the caller is shown.
+
+
 class CountdownScreen extends StatelessWidget {
   const CountdownScreen({
     super.key,
@@ -34,11 +34,11 @@ class CountdownScreen extends StatelessWidget {
   final String listingName;
   final String pickupPointName;
 
-  /// When null, the "Lihat rute" action is hidden.
+  
   final String? pickupPointId;
   final String? merchantName;
 
-  /// Claim code shown to staff. When null, the code card is hidden.
+  
   final String? orderCode;
   final Duration totalWindow;
 
@@ -110,9 +110,9 @@ class _CountdownBody extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Top bar
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.onBack});
@@ -159,7 +159,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Demo-only: jump to each level (kShowCountdownDemoControls).
+
 class _DemoLevels extends StatelessWidget {
   const _DemoLevels({required this.controller});
 
@@ -190,9 +190,9 @@ class _DemoLevels extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Ring timer
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 Color _levelColor(CountdownLevel level) => switch (level) {
   CountdownLevel.normal => AppColors.primary,
@@ -221,7 +221,7 @@ class _RingTimer extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Solid white disc with a soft 3D bottom edge (Duolingo touch).
+          
           Container(
             width: _size,
             height: _size,
@@ -281,7 +281,7 @@ class _RingTimer extends StatelessWidget {
     );
   }
 
-  /// "24:35" under an hour, "1:24:35" above.
+  
   String _timerText(Duration d) {
     final m = (d.inMinutes % 60).toString().padLeft(2, '0');
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
@@ -382,9 +382,9 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Cards
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _CodeCard extends StatelessWidget {
   const _CodeCard({required this.code, required this.muted});
@@ -560,9 +560,9 @@ class _Divider extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Bottom action
-// ─────────────────────────────────────────────────────────────────────────────
+
+
+
 
 class _ActionBar extends StatelessWidget {
   const _ActionBar({

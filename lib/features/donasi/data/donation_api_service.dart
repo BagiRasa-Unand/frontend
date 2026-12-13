@@ -13,7 +13,6 @@ class DonationApiService {
 
   final http.Client _client;
 
-  
   Future<List<FoodListing>?> getDonations({
     String? categoryId,
     String? pickupPointId,
@@ -61,7 +60,6 @@ class DonationApiService {
     return null;
   }
 
-  
   Future<FoodListing?> createDonation(
     FoodListing listing, {
     String? imagePath,
@@ -86,26 +84,9 @@ class DonationApiService {
           break;
       }
 
-      String cleanPath = imagePath ?? '';
-      if (cleanPath.startsWith('file://')) {
-        try {
-          cleanPath = Uri.parse(cleanPath).toFilePath();
-        } catch (_) {}
-      }
+      final photo = await _photoMultipartFile(_normalizeImagePath(imagePath));
 
-      
-      final isLocalFile =
-          cleanPath.isNotEmpty &&
-          !kIsWeb &&
-          !cleanPath.startsWith('http') &&
-          !cleanPath.startsWith('assets') &&
-          !cleanPath.startsWith('data:image/') &&
-          File(cleanPath).existsSync();
-
-      
-      final isBase64 = cleanPath.startsWith('data:image/');
-
-      if (isLocalFile || isBase64) {
+      if (photo != null) {
         final request = http.MultipartRequest('POST', uri)
           ..headers.addAll(ApiConfig.headers());
         request.fields['title'] = listing.name;
@@ -117,34 +98,7 @@ class DonationApiService {
         request.fields['pickupEndAt'] = listing.expiresAt.toIso8601String();
         request.fields['expiresAt'] = listing.expiresAt.toIso8601String();
         request.fields['isHalal'] = 'true';
-
-        if (isLocalFile) {
-          final ext = cleanPath.split('.').last.toLowerCase();
-          final subType = (ext == 'png' || ext == 'webp') ? ext : 'jpeg';
-          final file = await http.MultipartFile.fromPath(
-            'photos',
-            cleanPath,
-            contentType: MediaType('image', subType),
-          );
-          request.files.add(file);
-        } else if (isBase64) {
-          final separator = cleanPath.indexOf(',');
-          if (separator > 0) {
-            String subType = 'jpeg';
-            final header = cleanPath.substring(0, separator);
-            if (header.contains('png')) subType = 'png';
-            if (header.contains('webp')) subType = 'webp';
-
-            final bytes = base64Decode(cleanPath.substring(separator + 1));
-            final file = http.MultipartFile.fromBytes(
-              'photos',
-              bytes,
-              filename: 'upload.$subType',
-              contentType: MediaType('image', subType),
-            );
-            request.files.add(file);
-          }
-        }
+        request.files.add(photo);
 
         final streamed = await request.send().timeout(
           const Duration(seconds: 15),
@@ -167,7 +121,6 @@ class DonationApiService {
           );
         }
       } else {
-        
         final res = await _client
             .post(
               uri,
@@ -198,23 +151,47 @@ class DonationApiService {
     return null;
   }
 
-  
   Future<FoodListing?> updateDonation(FoodListing listing) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/${listing.id}');
-      final res = await _client
-          .put(
-            uri,
-            headers: ApiConfig.headers(json: true),
-            body: jsonEncode(listing.toJson()),
+      final photo = await _photoMultipartFile(
+        _normalizeImagePath(listing.photoPath),
+      );
+      final http.Response res;
+
+      if (photo != null) {
+        final request = http.MultipartRequest('PUT', uri)
+          ..headers.addAll(ApiConfig.headers())
+          ..fields.addAll(
+            listing.toJson().map(
+              (key, value) => MapEntry(key, value.toString()),
+            ),
           )
-          .timeout(ApiConfig.timeout);
+          ..files.add(photo);
+        final streamed = await _client
+            .send(request)
+            .timeout(const Duration(seconds: 45));
+        res = await http.Response.fromStream(streamed)
+            .timeout(const Duration(seconds: 45));
+      } else {
+        res = await _client
+            .put(
+              uri,
+              headers: ApiConfig.headers(json: true),
+              body: jsonEncode(listing.toJson()),
+            )
+            .timeout(ApiConfig.timeout);
+      }
 
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
         if (decoded['data'] != null) {
           return FoodListing.fromJson(decoded['data'] as Map<String, dynamic>);
         }
+      } else {
+        debugPrint(
+          '⚠️ [BE Error] updateDonation status ${res.statusCode}: ${res.body}',
+        );
       }
     } catch (e) {
       debugPrint('⚠️ [Network Error] Gagal update donasi ke backend: $e');
@@ -222,7 +199,54 @@ class DonationApiService {
     return null;
   }
 
-  
+  String _normalizeImagePath(String? imagePath) {
+    var cleanPath = imagePath ?? '';
+    if (cleanPath.startsWith('file://')) {
+      try {
+        cleanPath = Uri.parse(cleanPath).toFilePath();
+      } catch (_) {}
+    }
+    return cleanPath;
+  }
+
+  Future<http.MultipartFile?> _photoMultipartFile(String imagePath) async {
+    if (imagePath.startsWith('data:image/')) {
+      final separator = imagePath.indexOf(',');
+      if (separator <= 0) return null;
+
+      final header = imagePath.substring(0, separator).toLowerCase();
+      final subType = header.contains('png')
+          ? 'png'
+          : header.contains('webp')
+          ? 'webp'
+          : 'jpeg';
+      return http.MultipartFile.fromBytes(
+        'photos',
+        base64Decode(imagePath.substring(separator + 1)),
+        filename: 'upload.$subType',
+        contentType: MediaType('image', subType),
+      );
+    }
+
+    final isLocalFile =
+        imagePath.isNotEmpty &&
+        !kIsWeb &&
+        !imagePath.startsWith('http') &&
+        !imagePath.startsWith('assets') &&
+        File(imagePath).existsSync();
+    if (!isLocalFile) return null;
+
+    final extension = imagePath.split('.').last.toLowerCase();
+    final subType = (extension == 'png' || extension == 'webp')
+        ? extension
+        : 'jpeg';
+    return http.MultipartFile.fromPath(
+      'photos',
+      imagePath,
+      contentType: MediaType('image', subType),
+    );
+  }
+
   Future<bool> cancelDonation(String id) async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/$id/cancel');
@@ -236,7 +260,6 @@ class DonationApiService {
     }
   }
 
-  
   Future<DonorStats?> getStats() async {
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/donations/stats');
@@ -248,7 +271,6 @@ class DonationApiService {
         final data = decoded['data'];
         if (data != null) {
           return DonorStats(
-            
             totalSaved: data['totalSaved'] as int? ?? 0,
             totalListings: data['totalListings'] as int? ?? 0,
             expiredCount: data['expiredCount'] as int? ?? 0,

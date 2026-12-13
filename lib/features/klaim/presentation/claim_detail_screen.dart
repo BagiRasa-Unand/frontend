@@ -55,8 +55,6 @@ class _ClaimDetailBody extends StatelessWidget {
     if (claim == null || listing == null) return const _NotFound();
 
     final status = controller.effectiveStatus;
-    final isActive =
-        status != ClaimStatus.ditolak && status != ClaimStatus.dibatalkan;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -74,7 +72,7 @@ class _ClaimDetailBody extends StatelessWidget {
               queuePosition: controller.queuePosition,
             ),
             const SizedBox(height: 24),
-            if (isActive) ...[
+            if (status == ClaimStatus.diterima) ...[
               _ClaimCodeCard(code: controller.claimCode),
               const SizedBox(height: 12),
             ],

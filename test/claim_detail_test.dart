@@ -175,7 +175,8 @@ void main() {
 
       
       
-      expect(find.textContaining('Kode klaim muncul setelah'), findsOneWidget);
+      expect(find.textContaining('Kode klaim muncul setelah'), findsNothing);
+      expect(find.text('Kode klaim'), findsNothing);
       expect(find.text('Diajukan'), findsOneWidget);
       expect(find.text('Batas ambil'), findsOneWidget);
 
@@ -229,6 +230,7 @@ void main() {
 
       expect(find.text('Antrean ke-1'), findsOneWidget);
       expect(find.text('Kamu dalam antrean'), findsOneWidget);
+      expect(find.text('Kode klaim'), findsNothing);
       expect(find.text('Batalkan klaim'), findsOneWidget);
     });
 

@@ -94,15 +94,21 @@ class DonationApiService {
         request.fields['categoryId'] = categoryId.toString();
         request.fields['pickupPointId'] = listing.pickupPointId;
         request.fields['totalPortions'] = listing.quantityTotal.toString();
-        request.fields['pickupStartAt'] = listing.createdAt.toIso8601String();
-        request.fields['pickupEndAt'] = listing.expiresAt.toIso8601String();
-        request.fields['expiresAt'] = listing.expiresAt.toIso8601String();
+        request.fields['pickupStartAt'] = listing.createdAt
+            .toUtc()
+            .toIso8601String();
+        request.fields['pickupEndAt'] = listing.expiresAt
+            .toUtc()
+            .toIso8601String();
+        request.fields['expiresAt'] = listing.expiresAt
+            .toUtc()
+            .toIso8601String();
         request.fields['isHalal'] = 'true';
         request.files.add(photo);
 
-        final streamed = await request.send().timeout(
-          const Duration(seconds: 15),
-        );
+        final streamed = await _client
+            .send(request)
+            .timeout(const Duration(seconds: 15));
         final res = await http.Response.fromStream(streamed);
 
         if (res.statusCode == 201 || res.statusCode == 200) {

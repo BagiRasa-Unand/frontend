@@ -24,6 +24,7 @@ void main() {
       expect(request.fields['title'], 'Makanan baru');
       expect(request.fields['description'], 'Deskripsi baru');
       expect(request.fields['totalPortions'], '4');
+      expect(request.fields['expiresAt'], endsWith('Z'));
       expect(request.files, hasLength(1));
       expect(request.files.single.field, 'photos');
       expect(result?.photoPath, contains('/uploads/donations/updated.jpg'));
@@ -42,6 +43,26 @@ void main() {
       expect(jsonDecode(request.body)['title'], 'Makanan baru');
     });
   });
+
+  test('sends a new donation deadline in UTC when uploading a photo', () async {
+    final directory = await Directory.systemTemp.createTemp();
+    addTearDown(() => directory.delete(recursive: true));
+    final photo = File('${directory.path}${Platform.pathSeparator}new.jpg');
+    await photo.writeAsBytes([1, 2, 3]);
+
+    final client = _RecordingClient();
+    final service = DonationApiService(client: client);
+    final listing = _listing(photo.path);
+
+    await service.createDonation(listing, imagePath: photo.path);
+
+    final request = client.request! as http.MultipartRequest;
+    expect(
+      request.fields['pickupEndAt'],
+      listing.expiresAt.toUtc().toIso8601String(),
+    );
+    expect(request.fields['expiresAt'], endsWith('Z'));
+  });
 }
 
 FoodListing _listing(String photoPath) => FoodListing(
@@ -55,8 +76,8 @@ FoodListing _listing(String photoPath) => FoodListing(
   quantityRemaining: 4,
   photoPath: photoPath,
   pickupPointId: 'pickup-1',
-  createdAt: DateTime.utc(2026, 12, 13),
-  expiresAt: DateTime.utc(2026, 12, 14),
+  createdAt: DateTime(2026, 12, 13),
+  expiresAt: DateTime(2026, 12, 14),
 );
 
 class _RecordingClient extends http.BaseClient {

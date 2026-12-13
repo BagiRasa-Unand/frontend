@@ -197,9 +197,9 @@ class FoodListing {
       'pickupPointId': pickupPointId,
       'totalPortions': quantityTotal,
       'remainingPortions': quantityRemaining,
-      'pickupStartAt': createdAt.toIso8601String(),
-      'pickupEndAt': expiresAt.toIso8601String(),
-      'expiresAt': expiresAt.toIso8601String(),
+      'pickupStartAt': createdAt.toUtc().toIso8601String(),
+      'pickupEndAt': expiresAt.toUtc().toIso8601String(),
+      'expiresAt': expiresAt.toUtc().toIso8601String(),
     };
   }
 }
